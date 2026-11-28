@@ -53,6 +53,7 @@ from .tables import (
     WatchPosition,
 )
 from .view import DEFAULT_MAPPING, DataViewFileSystem, ViewEntry
+from .writable import SinkBinding, SinkDataSource
 
 __version__ = "0.10.0"
 
@@ -100,6 +101,8 @@ __all__ = [
     "SchemaProvenance",
     "SchemaRef",
     "SchemaResolverRegistry",
+    "SinkBinding",
+    "SinkDataSource",
     "SinkOptions",
     "SourceIdentity",
     "TableSnapshot",
