@@ -47,7 +47,7 @@ type Result<T> = std::result::Result<T, OperationError>;
 type Encoder = ParquetPartWriter<Box<dyn FnMut(EncodedPart) -> crate::Result<()> + Send>>;
 const DESCRIPTOR_HEADER: &[u8] = b"fsspec-data/candidate/1\n";
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum WriteMode {
     Create,
     Append,

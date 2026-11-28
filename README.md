@@ -25,6 +25,8 @@ For application work, [connect a batch producer or consumer](docs/how-to-integra
 [resolve schemas from files and registries](docs/how-to-resolve-schemas.md).
 [Write and read saved table versions](docs/how-to-write-tables.md) covers manifest-published
 Parquet tables, positioned writes, and recovery.
+[Use a sink through a data view](docs/how-to-bind-sinks.md) connects configured table writers
+to logical source paths while preserving their backend options and receipts.
 [Convert Xarray and Zarr resources](docs/how-to-convert-resources.md) covers native
 resource routes and converter registration.
 

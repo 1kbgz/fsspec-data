@@ -14,6 +14,7 @@ from fsspec.implementations.chained import ChainedFileSystem
 from .describe import DataSource, Facet, FileDataSource, Node
 from .interchange import DEFAULT_REGISTRY, DataFormat, SchemaPolicy, plan_schema
 from .schema import SchemaInput, SchemaProvenance, normalize_schema, resolve_schema
+from .sink import DataSink, DataWriter
 
 DEFAULT_MAPPING: dict[str, list[str]] = {
     "table": ["raw", "parquet"],
@@ -58,7 +59,8 @@ class DataViewFileSystem(ChainedFileSystem):
     Raw files pass writes and deletes to the wrapped filesystem unchanged: opening a raw
     file, or a new name under a directory, with ``"wb"``, ``"ab"``, or ``"xb"`` writes the
     node's path, and ``rm_file`` removes it. Writing or removing a rendered file raises
-    ``PermissionError``. A view built from a ``source`` without a filesystem is read-only.
+    ``PermissionError``. A view built from a ``source`` without a filesystem cannot write
+    raw bytes; ``sink(path)`` can still return an explicitly configured table sink.
     """
 
     protocol = "dataview"
@@ -130,6 +132,17 @@ class DataViewFileSystem(ChainedFileSystem):
         if entry is None:
             raise FileNotFoundError(path)
         return entry
+
+    def sink(self, path: str) -> DataSink[Any, DataWriter[Any, Any, Any]]:
+        """Resolve a table rendering to its configured sink, without opening a writer.
+
+        Writes use the supplied Arrow schema and logical table positions. View schema
+        conversions and read limits do not apply. Invalidate the view after publication.
+        """
+        entry = self.resolve(path)
+        if entry.facet not in {"table", "raw"} or Facet.TABLE not in entry.node.writable:
+            raise PermissionError(f"{path}: no writable table facet")
+        return self.source.sink(entry.node.path)
 
     def ls(self, path: str, detail: bool = True, **kwargs: Any):
         del kwargs

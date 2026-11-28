@@ -17,6 +17,7 @@ from fsspec import AbstractFileSystem
 
 from .async_scan import AsyncDecodedBatchStream, scan_parquet_async
 from .interchange import DEFAULT_REGISTRY, DataFormat, DecodedBatchStream, _rust
+from .sink import DataSink, DataWriter
 
 
 class Facet(str, Enum):
@@ -43,11 +44,17 @@ class Node:
     path: str
     facets: frozenset[Facet]
     native_format: DataFormat | None = None
+    writable: frozenset[Facet] = frozenset()
 
-    def __init__(self, path: str, facets: Iterable[Facet | str], native_format: DataFormat | str | None = None) -> None:
+    def __init__(
+        self, path: str, facets: Iterable[Facet | str], native_format: DataFormat | str | None = None, *, writable: Iterable[Facet | str] = ()
+    ) -> None:
         object.__setattr__(self, "path", path)
         object.__setattr__(self, "facets", frozenset(Facet(facet) for facet in facets))
         object.__setattr__(self, "native_format", DataFormat(native_format) if native_format is not None else None)
+        object.__setattr__(self, "writable", frozenset(Facet(facet) for facet in writable))
+        if not self.writable <= self.facets:
+            raise ValueError("writable facets must also be offered by the node")
 
     def has(self, facet: Facet | str) -> bool:
         return Facet(facet) in self.facets
@@ -140,6 +147,10 @@ class DataSource:
         """Scan asynchronously with selection and limits; requires backend support."""
         raise NotImplementedError("this data source does not support asynchronous scans")
 
+    def sink(self, path: str) -> DataSink[Any, DataWriter[Any, Any, Any]]:
+        """Return an explicitly configured table sink; sources are read-only by default."""
+        raise NotImplementedError(f"{path}: this source has no table sink")
+
     def open_raw(self, path: str) -> BinaryIO:
         raise FacetNotSupportedError(path, Facet.RAW)
 
@@ -229,8 +240,9 @@ class FileDataSource(DataSource):
 
             def fetch(ranges):
                 nonlocal condition, first_read
-                if hasattr(self.fs, "read_ranges"):
-                    result = self.fs.read_ranges(path, ranges, condition=condition)
+                read_ranges = getattr(self.fs, "read_ranges", None)
+                if callable(read_ranges):
+                    result = read_ranges(path, ranges, condition=condition)
                     if first_read:
                         if result.validator is not None:
                             from fsspec_rs import Match

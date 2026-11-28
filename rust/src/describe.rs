@@ -53,6 +53,8 @@ pub struct Node {
     pub facets: BTreeSet<Facet>,
     /// The encoding of the raw bytes when they hold the node's rows, such as a CSV object.
     pub native_format: Option<DataFormat>,
+    /// Facets with explicitly supported writes; independent of storage permissions.
+    pub writable: BTreeSet<Facet>,
 }
 
 impl Node {
@@ -61,6 +63,7 @@ impl Node {
             path: path.into(),
             facets: facets.into_iter().collect(),
             native_format: None,
+            writable: BTreeSet::new(),
         }
     }
 

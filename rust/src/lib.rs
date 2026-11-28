@@ -19,6 +19,8 @@ mod plan;
 mod scan_identity;
 mod schema;
 pub mod sink;
+mod writable;
+pub use writable::{SinkBinding, SinkDataSource, WritableDataSource};
 mod stream;
 mod table_scan;
 pub mod watch;
