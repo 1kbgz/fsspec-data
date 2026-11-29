@@ -41,7 +41,7 @@ removes it. A new name under a directory of the view maps to the same name under
 directory's node, including parents the view does not list, such as a new key prefix in a
 `kafka+records` topic; the wrapped filesystem decides whether it can create them. Closing a
 written file clears the view's cached listings and sizes. Removing a rendered file or writing
-metadata, schema, or index entries raises `PermissionError`. Parquet and CSV table renderings
+metadata, schema, or index entries raises `PermissionError`. Table renderings using the built-in codecs
 accept [encoded writes](#encoded-table-writes) when the logical node has an explicit sink
 binding. A view built from a `source` alone can use these bindings but cannot write raw bytes.
 
@@ -577,7 +577,8 @@ no protocol factory or automatic inference of transactional table writes from fi
 ## Encoded table writes
 
 `DataViewFileSystem.open(path, "wb" | "ab", **options)` returns an `EncodedTableFile` for an
-existing Parquet or CSV table rendering whose logical node advertises a writable table facet.
+existing Arrow IPC, Parquet, CSV, JSONL, or Avro table rendering whose logical node advertises
+a writable table facet.
 `wb` opens the bound sink in `replace` mode; `ab` opens it in `append` mode. Unsupported sink
 modes fail before accepting input. Each handle accepts one complete encoded file. Append
 decodes that file and appends its rows; it does not concatenate Parquet bytes or CSV headers.
@@ -595,9 +596,17 @@ abort requires the direct binary handle from `view.open(...)`. Text/compression 
 update/exclusive modes, and `autocommit=False` / fsspec transactions are unsupported for
 rendered table writes. Existing raw-file operations retain their backend behavior.
 
-The logical destination schema is captured when opening the writer. Parquet's embedded schema
-must match it through an exact schema plan. CSV requires a UTF-8 header matching destination
-field names and order and decodes values with the destination schema. Schema-converted views
+The logical destination schema is captured when opening the writer. Embedded schemas in
+Parquet, Arrow IPC streams, and Avro object container files must match it through an exact
+schema plan. CSV requires a UTF-8 header matching destination field names and order and
+decodes values with the destination schema. JSONL uses that schema with strict field checking:
+unexpected fields, including inside structs and lists, fail instead of being discarded.
+Missing nullable fields become null; missing or null non-nullable fields fail. The ordinary
+JSONL read codec retains its existing permissive field selection behavior. A rendered `.json`
+array is not a JSONL codec and does not accept writes. Arrow IPC file-format input is not an
+IPC stream, and trailing bytes after an IPC stream are rejected. Avro uploads validate block
+counts, sizes, and sync markers before decoding; an incomplete final block fails even if the
+ordinary Avro read decoder would accept it as end of file. Schema-converted views
 reject writes; their read transformations are not inverted. View `row_limit` and `byte_limit`
 do not truncate input. The view's positive `batch_size` controls decoding.
 
@@ -637,7 +646,7 @@ successful publication exposes `publication_receipt` and `write_handle` on the e
 the handle remains committed and cannot publish again. Direct writers obtained from `sink()`
 still require caller-managed cache refresh.
 
-See [write Parquet or CSV through a data view](how-to-write-view-files.md).
+See [write table files through a data view](how-to-write-view-files.md).
 
 ## Shared sink interfaces
 
