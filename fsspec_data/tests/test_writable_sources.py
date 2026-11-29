@@ -127,7 +127,7 @@ def test_mode_rejection_precedes_any_backend_effect():
         SinkBinding(Destination(), modes=["overwrite"])  # ty: ignore[invalid-argument-type]
 
 
-def test_view_resolves_typed_sink_without_enabling_byte_writes(bound):
+def test_view_resolves_typed_sink_and_enforces_bound_modes(bound):
     source, binding, table = bound
     batch = pa.record_batch({"id": [1, 2]})
     with binding.open_writer(batch.schema) as writer:
@@ -144,7 +144,7 @@ def test_view_resolves_typed_sink_without_enabling_byte_writes(bound):
     for path in ["orders.metadata.json", "orders.schema.json", "other.parquet", "notes", ""]:
         with pytest.raises(PermissionError):
             view.sink(path)
-    with pytest.raises(PermissionError):
+    with pytest.raises(NotImplementedError, match="replace"):
         view.open("orders.parquet", "wb")
     with pytest.raises(NotImplementedError):
         view.sink("orders.parquet").open_writer(batch.schema, mode="replace")

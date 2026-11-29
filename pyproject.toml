@@ -229,6 +229,7 @@ pages = [
     "docs/how-to-rust.md",
     "docs/how-to-write-tables.md",
     "docs/how-to-bind-sinks.md",
+    "docs/how-to-write-view-files.md",
     "docs/manifest-tables.md",
     "docs/api.md",
     "docs/resources.md",

@@ -66,6 +66,9 @@ class SinkDataSource(DataSource):
     def children(self, path: str) -> list[Node]:
         return [self._node(node) for node in self.source.children(path)]
 
+    def invalidate_cache(self, path: str | None = None) -> None:
+        self.source.invalidate_cache(path)
+
     def sink(self, path: str) -> SinkBinding[Any, Any]:
         try:
             node = self.source.describe(path)

@@ -147,6 +147,9 @@ class DataSource:
         """Scan asynchronously with selection and limits; requires backend support."""
         raise NotImplementedError("this data source does not support asynchronous scans")
 
+    def invalidate_cache(self, path: str | None = None) -> None:
+        """Refresh cached descriptions or reads after publication, if this source caches."""
+
     def sink(self, path: str) -> DataSink[Any, DataWriter[Any, Any, Any]]:
         """Return an explicitly configured table sink; sources are read-only by default."""
         raise NotImplementedError(f"{path}: this source has no table sink")
@@ -167,6 +170,9 @@ class FileDataSource(DataSource):
     def __init__(self, fs: AbstractFileSystem, sample_size: int = 1024 * 1024) -> None:
         self.fs = fs
         self.sample_size = sample_size
+
+    def invalidate_cache(self, path: str | None = None) -> None:
+        self.fs.invalidate_cache(path)
 
     def _node(self, info: dict[str, Any]) -> Node:
         path = self.fs._strip_protocol(info["name"])

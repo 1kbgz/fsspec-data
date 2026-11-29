@@ -15,6 +15,7 @@ from .describe import DataSource, Facet, FileDataSource, Node
 from .interchange import DEFAULT_REGISTRY, DataFormat, SchemaPolicy, plan_schema
 from .schema import SchemaInput, SchemaProvenance, normalize_schema, resolve_schema
 from .sink import DataSink, DataWriter
+from .view_write import EncodedTableFile
 
 DEFAULT_MAPPING: dict[str, list[str]] = {
     "table": ["raw", "parquet"],
@@ -58,9 +59,10 @@ class DataViewFileSystem(ChainedFileSystem):
 
     Raw files pass writes and deletes to the wrapped filesystem unchanged: opening a raw
     file, or a new name under a directory, with ``"wb"``, ``"ab"``, or ``"xb"`` writes the
-    node's path, and ``rm_file`` removes it. Writing or removing a rendered file raises
-    ``PermissionError``. A view built from a ``source`` without a filesystem cannot write
-    raw bytes; ``sink(path)`` can still return an explicitly configured table sink.
+    node's path, and ``rm_file`` removes it. Removing a rendered file or writing a metadata,
+    schema, or index entry raises ``PermissionError``. Table renderings in Parquet
+    or CSV accept binary writes through an explicitly bound sink. A view built from a
+    ``source`` without a filesystem cannot write raw bytes.
     """
 
     protocol = "dataview"
@@ -165,6 +167,16 @@ class DataViewFileSystem(ChainedFileSystem):
         self._listings.clear()
         self._sizes.clear()
 
+    def open(self, path, mode="rb", block_size=None, cache_options=None, compression=None, **kwargs):
+        if any(flag in mode for flag in ("w", "a", "x", "+")):
+            try:
+                entry = self.resolve(path)
+            except FileNotFoundError:
+                entry = None
+            if entry is not None and entry.facet == "table" and (mode not in {"wb", "ab"} or compression is not None):
+                raise NotImplementedError("rendered table writes require wb or ab without a compression wrapper")
+        return super().open(path, mode, block_size=block_size, cache_options=cache_options, compression=compression, **kwargs)
+
     def _open(
         self,
         path: str,
@@ -174,8 +186,33 @@ class DataViewFileSystem(ChainedFileSystem):
         cache_options: dict[str, Any] | None = None,
         **kwargs: Any,
     ):
-        del block_size, autocommit, cache_options, kwargs
+        del block_size, cache_options
         if mode != "rb":
+            try:
+                entry = self.resolve(path)
+            except FileNotFoundError:
+                entry = None
+            if entry is not None and entry.facet == "table":
+                if mode not in {"wb", "ab"} or not autocommit:
+                    raise NotImplementedError("rendered table writes require wb or ab with autocommit=True")
+                if self.converts:
+                    raise NotImplementedError("writes through schema-converted views are not supported")
+                sink = self.sink(path)
+
+                def invalidate():
+                    self.invalidate_cache()
+                    self.source.invalidate_cache(entry.node.path)
+
+                return EncodedTableFile(
+                    sink,
+                    self.source.schema(entry.node.path),
+                    entry.form,
+                    mode,
+                    invalidate=invalidate,
+                    spool_max_size=self.spool_max_size,
+                    batch_size=self.batch_size,
+                    **kwargs,
+                )
             fs, target = self._writable_path(path)
             return _InvalidatingFile(fs.open(target, mode), self)
         path = self._view_path(path)
