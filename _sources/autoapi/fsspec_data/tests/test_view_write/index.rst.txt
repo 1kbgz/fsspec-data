@@ -52,6 +52,7 @@ Functions
    fsspec_data.tests.test_view_write.test_avro_write_rejects_bad_sync_marker
    fsspec_data.tests.test_view_write.test_avro_write_accepts_multiple_complete_blocks
    fsspec_data.tests.test_view_write.test_avro_write_accepts_compressed_blocks
+   fsspec_data.tests.test_view_write.test_avro_record_count_mismatch_aborts_write
 
 
 Module Contents
@@ -130,4 +131,6 @@ Module Contents
 .. py:function:: test_avro_write_accepts_multiple_complete_blocks(view)
 
 .. py:function:: test_avro_write_accepts_compressed_blocks(view)
+
+.. py:function:: test_avro_record_count_mismatch_aborts_write(view, count)
 

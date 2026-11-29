@@ -1,0 +1,24 @@
+fsspec_data.tests.test_avro_container
+=====================================
+
+.. py:module:: fsspec_data.tests.test_avro_container
+
+.. autoapi-nested-parse::
+
+   Run malformed Avro reads outside pytest so a decoder regression cannot hang CI.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_avro_container.test_avro_record_count_mismatch_returns_error
+
+
+Module Contents
+---------------
+
+.. py:function:: test_avro_record_count_mismatch_returns_error(count, batch_size)
+
