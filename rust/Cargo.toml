@@ -18,6 +18,8 @@ arrow = "60.1.0"
 arrow-schema = { version = "60.1.0", features = ["serde"] }
 arrow-avro = { version = "60.1.0", default-features = false, features = ["deflate", "snappy", "zstd"] }
 bytes = "1"
+csv = "1"
+tempfile = "3"
 crc32fast = "1"
 flate2 = "1"
 snap = "1"
