@@ -14,7 +14,7 @@ from typing import Any, BinaryIO, Self, cast
 
 import pyarrow as pa
 
-from .interchange import DEFAULT_REGISTRY, SchemaPolicy, plan_schema
+from .interchange import DEFAULT_REGISTRY, DataFormat, DecodedBatchStream, SchemaPolicy, _rust, plan_schema
 from .sink import DataSink, DataWriter
 
 
@@ -41,8 +41,8 @@ class EncodedTableFile:
         key: str | None = None,
         sink_options: Any = None,
     ) -> None:
-        if format not in {"parquet", "csv"}:
-            raise NotImplementedError("encoded table writes currently support Parquet and CSV")
+        if format not in {value.value for value in DataFormat}:
+            raise NotImplementedError("encoded table writes require a supported table codec")
         for name, value in (
             ("spool_max_size", spool_max_size),
             ("batch_size", batch_size),
@@ -140,7 +140,13 @@ class EncodedTableFile:
             finally:
                 text.detach()
             self._buffer.seek(0)
-        stream = DEFAULT_REGISTRY.get(self._format).iter_batches(cast(BinaryIO, self._buffer), schema=self._schema, batch_size=self._batch_size)
+        if self._format == "avro":
+            _rust.validate_avro_write(self._buffer)
+        if self._format == "jsonl":
+            schema, native = _rust.decode_jsonl_write(self._buffer, self._schema, self._batch_size)
+            stream = DecodedBatchStream(schema, native)
+        else:
+            stream = DEFAULT_REGISTRY.get(self._format).iter_batches(cast(BinaryIO, self._buffer), schema=self._schema, batch_size=self._batch_size)
         try:
             plan = plan_schema(stream.schema, self._schema, SchemaPolicy.EXACT)
             # Bind all batch keys to this entire input and segmentation. Changed retries
@@ -153,6 +159,8 @@ class EncodedTableFile:
                 batch = plan.apply_batch(batch)
                 self.writer.write_batch(batch, expected_position=position, key=f"view:{identity}:{index}")
                 position += batch.num_rows
+            if self._format == "arrow" and self._buffer.tell() != self._size:
+                raise ValueError("trailing bytes after the Arrow IPC stream")
             if position == self.expected_position and position != self.writer.position:
                 raise ValueError("empty input expected_position does not match the writer position")
         finally:

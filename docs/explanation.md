@@ -65,7 +65,7 @@ integration packages add routes without adding their dependencies or release cad
 `fsspec-data`.
 
 `DataViewFileSystem` is the façade for tabular conversion, of one file or of a whole
-backend. Explicit sink bindings let Parquet and CSV table renderings decode writes into Arrow
+backend. Explicit sink bindings let the built-in table renderings decode writes into Arrow
 batches; raw files pass writes to the wrapped filesystem. Native resource conversion uses
 `ConverterRegistry` directly because its output may not satisfy a file-like `open()` contract.
 

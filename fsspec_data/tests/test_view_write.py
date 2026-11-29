@@ -9,6 +9,8 @@ from fsspec_data import DEFAULT_REGISTRY, DataViewFileSystem, ManifestTable, Sin
 from fsspec_data.tests.test_tables import s3_store  # noqa: F401
 from fsspec_data.tests.test_writable_sources import Tables
 
+FORMATS = ["parquet", "csv", "arrow", "jsonl", "avro"]
+
 
 def encode(values, format="parquet"):
     batch = pa.record_batch({"id": values}, schema=pa.schema([("id", pa.int64())]))
@@ -25,7 +27,7 @@ def make_view(table, **kwargs):
             self.invalidated.append(path)
 
     source = SinkDataSource(CachedTables(table), {"orders": SinkBinding(table, modes={"append", "replace"})})
-    return DataViewFileSystem(source=source, mapping={"table": ["parquet", "csv", "jsonl"]}, **kwargs)
+    return DataViewFileSystem(source=source, mapping={"table": [*FORMATS, "json"]}, **kwargs)
 
 
 @pytest.fixture
@@ -41,7 +43,7 @@ def rows(view):
     return pq.read_table(io.BytesIO(view.cat_file("orders.parquet"))).column("id").to_pylist()
 
 
-@pytest.mark.parametrize("format", ["parquet", "csv"])
+@pytest.mark.parametrize("format", FORMATS)
 def test_replace_append_flush_close_and_cache_refresh(view, format):
     assert rows(view) == [1, 2]
     old_size = view.info("orders.parquet")["size"]
@@ -95,18 +97,20 @@ def test_context_exception_drop_and_discard_preserve_original(view):
     assert rows(view) == [1, 2]
 
 
-def test_append_retry_uses_stable_keys_positions_and_whole_input(view):
-    payload = encode([3, 4])
+@pytest.mark.parametrize("format", FORMATS)
+def test_append_retry_uses_stable_keys_positions_and_whole_input(view, format):
+    path = f"orders.{format}"
+    payload = encode([3, 4], format)
     for _ in range(2):
-        with view.open("orders.parquet", "ab", expected_position=2, key="upload") as file:
+        with view.open(path, "ab", expected_position=2, key="upload") as file:
             file.write(payload)
     assert rows(view) == [1, 2, 3, 4]
     # Adding a batch to a reused upload identity cannot silently append its suffix.
     for values in ([3, 4, 5], [8, 9]):
-        with pytest.raises(OSError) as failure, view.open("orders.parquet", "ab", expected_position=2, key="upload") as file:
-            file.write(encode(values))
+        with pytest.raises(OSError) as failure, view.open(path, "ab", expected_position=2, key="upload") as file:
+            file.write(encode(values, format))
         assert getattr(failure.value, "kind", None) == "conflict"
-    with pytest.raises(OSError) as failure, view.open("orders.parquet", "ab", expected_position=99, key="gap") as file:
+    with pytest.raises(OSError) as failure, view.open(path, "ab", expected_position=99, key="gap") as file:
         file.write(payload)
     assert getattr(failure.value, "kind", None) == "gap"
     assert rows(view) == [1, 2, 3, 4]
@@ -180,8 +184,8 @@ def test_unsupported_write_modes(view, mode, options):
 def test_non_table_unsupported_codecs_and_converted_views(view):
     with pytest.raises(PermissionError):
         view.open("orders.schema.json", "wb")
-    with pytest.raises(NotImplementedError, match="Parquet and CSV"):
-        view.open("orders.jsonl", "wb")
+    with pytest.raises(NotImplementedError, match="supported table codec"):
+        view.open("orders.json", "wb")
     converted = make_view(view.source.sinks["orders"].sink, requested_schema=pa.schema([("id", pa.int64())]))
     with pytest.raises(NotImplementedError, match="schema-converted"):
         converted.open("orders.parquet", "wb")
@@ -196,9 +200,10 @@ def test_read_limits_do_not_truncate_written_input(view):
     assert rows(view) == [3, 4, 5]
 
 
-def test_empty_encoded_table_replaces_with_zero_rows(view):
-    with view.open("orders.parquet", "wb") as file:
-        file.write(encode([]))
+@pytest.mark.parametrize("format", FORMATS)
+def test_empty_encoded_table_replaces_with_zero_rows(view, format):
+    with view.open(f"orders.{format}", "wb") as file:
+        file.write(encode([], format))
     assert rows(view) == []
     assert not file.receipt.complete
 
@@ -209,13 +214,14 @@ def test_pyarrow_writer_uses_binary_file_interface(view):
     assert rows(view) == [5, 6]
 
 
-def test_uncertain_publication_retains_writer_and_resolves_without_replay(s3_store, monkeypatch):  # noqa: F811
+@pytest.mark.parametrize("format", FORMATS)
+def test_uncertain_publication_retains_writer_and_resolves_without_replay(s3_store, monkeypatch, format):  # noqa: F811
     table, state, _ = s3_store
     with table.open_writer(pa.schema([("id", pa.int64())])) as writer:
         writer.write_batch(pa.record_batch({"id": [1, 2]}), expected_position=0, key="initial")
     view = make_view(table)
-    file = view.open("orders.parquet", "ab")
-    file.write(encode([3, 4]))
+    file = view.open(f"orders.{format}", "ab")
+    file.write(encode([3, 4], format))
     token = file.recovery_token
     state["lose_ack"] = True
 
@@ -242,7 +248,8 @@ def test_uncertain_publication_retains_writer_and_resolves_without_replay(s3_sto
     assert rows(view) == [1, 2, 3, 4]
 
 
-def test_sqlite_rendered_file_replace_append_and_retry(tmp_path):
+@pytest.mark.parametrize("format", FORMATS)
+def test_sqlite_rendered_file_replace_append_and_retry(tmp_path, format):
     db = pytest.importorskip("fsspec_db")
     if not hasattr(db, "SQLiteTableSink"):
         pytest.skip("requires fsspec-db SQLiteTableSink")
@@ -253,17 +260,18 @@ def test_sqlite_rendered_file_replace_append_and_retry(tmp_path):
     fs = db.SQLiteDatabaseFileSystem(database=database, skip_instance_cache=True)
     path = fs.describe("main/orders").path
     source = SinkDataSource(fs, {path: SinkBinding(sink, modes={"replace", "append"})})
-    view = DataViewFileSystem("main", source=source, mapping={"table": ["parquet", "csv"]}, batch_size=1)
+    view = DataViewFileSystem("main", source=source, mapping={"table": FORMATS}, batch_size=1)
     assert rows(view) == [1, 2]
-    with view.open("orders.parquet", "wb") as file:
-        file.write(encode([9]))
+    with view.open(f"orders.{format}", "wb") as file:
+        file.write(encode([9], format))
     assert rows(view) == [9]
+    payload = encode([10, 11], format)
     for _ in range(2):
-        with view.open("orders.csv", "ab", key="upload", expected_position=1) as file:
-            file.write(b"id\n10\n11\n")
+        with view.open(f"orders.{format}", "ab", key="upload", expected_position=1) as file:
+            file.write(payload)
     assert rows(view) == [9, 10, 11]
-    with pytest.raises(RuntimeError), view.open("orders.parquet", "wb") as file:
-        file.write(encode([5]))
+    with pytest.raises(RuntimeError), view.open(f"orders.{format}", "wb") as file:
+        file.write(encode([5], format))
         raise RuntimeError("stop")
     assert rows(view) == [9, 10, 11]
 
@@ -359,3 +367,121 @@ def test_bound_file_source_refreshes_cached_backend_metadata():
     assert source.metadata("orders.csv")["size"] == 1
     source.invalidate_cache("orders.csv")
     assert source.metadata("orders.csv")["size"] == 2
+
+
+@pytest.mark.parametrize("format", ["arrow", "avro"])
+def test_embedded_write_schema_rejects_unexpected_fields(view, format):
+    payload = DEFAULT_REGISTRY.get(format).encode_batches([pa.record_batch({"other": [3]})])
+    with pytest.raises(ValueError), view.open(f"orders.{format}", "wb") as file:
+        file.write(payload)
+    assert rows(view) == [1, 2]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b'{"id":3}\n{"id":4,"extra":5}\n',
+        b'{"id":3}\n{"id":"not an integer"}\n',
+        b'{"id":3}\n{"id":',
+        b'{"id":3}\ngarbage',
+    ],
+)
+def test_jsonl_write_rejects_lossy_or_malformed_input(view, payload):
+    with pytest.raises(ValueError), view.open("orders.jsonl", "wb") as file:
+        file.write(payload)
+    assert rows(view) == [1, 2]
+
+
+def test_jsonl_strict_writes_preserve_permissive_projection_reads(view):
+    schema = pa.schema([("id", pa.int64())])
+    payload = b'{"id":3,"extra":4}\n'
+    decoded = DEFAULT_REGISTRY.get("jsonl").decode_batches(payload, schema=schema)
+    assert pa.Table.from_batches(decoded.batches).to_pylist() == [{"id": 3}]
+    with pytest.raises(ValueError), view.open("orders.jsonl", "ab") as file:
+        file.write(payload)
+    assert rows(view) == [1, 2]
+
+
+@pytest.mark.parametrize(
+    "schema,payload",
+    [
+        (pa.schema([("item", pa.struct([("id", pa.int64())]))]), b'{"item":{"id":1,"extra":2}}\n'),
+        (pa.schema([("items", pa.list_(pa.struct([("id", pa.int64())])))]), b'{"items":[{"id":1,"extra":2}]}\n'),
+        (pa.schema([pa.field("id", pa.int64(), nullable=False)]), b"{}\n"),
+        (pa.schema([pa.field("id", pa.int64(), nullable=False)]), b'{"id":null}\n'),
+    ],
+)
+def test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls(schema, payload):
+    from fsspec_data.interchange import _rust
+
+    _, stream = _rust.decode_jsonl_write(io.BytesIO(payload), schema, 1)
+    with pytest.raises(ValueError):
+        list(stream)
+
+
+def test_jsonl_nullable_fields_can_be_absent(view):
+    with view.open("orders.jsonl", "ab") as file:
+        file.write(b'{}\n{"id":3}\n')
+    assert rows(view) == [1, 2, None, 3]
+
+
+@pytest.mark.parametrize("format", ["arrow", "avro"])
+@pytest.mark.parametrize("damage", ["truncate", "trailing"])
+def test_binary_write_rejects_incomplete_or_trailing_input(view, format, damage):
+    payload = encode([3, 4], format)
+    payload = payload[:-10] if damage == "truncate" else payload + b"garbage"
+    with pytest.raises((ValueError, OSError)), view.open(f"orders.{format}", "wb") as file:
+        file.write(payload)
+    assert rows(view) == [1, 2]
+
+
+@pytest.mark.parametrize("format", ["arrow", "jsonl", "avro"])
+def test_additional_formats_enforce_decoded_batch_bound(view, format):
+    with pytest.raises(ValueError, match="max_batch_bytes"), view.open(f"orders.{format}", "wb", max_batch_bytes=1) as file:
+        file.write(encode([3, 4], format))
+    assert rows(view) == [1, 2]
+
+
+@pytest.mark.parametrize("suffix", [b"\x80", b"\x02\x02", b"\x01\x00", b"\x00\x01", b"\xff" * 10, b"\x02" + b"\xfe" + b"\xff" * 8 + b"\x01"])
+def test_avro_write_rejects_invalid_block_framing_after_valid_records(view, suffix):
+    with pytest.raises((OSError, ValueError)), view.open("orders.avro", "wb") as file:
+        file.write(encode([3, 4], "avro") + suffix)
+    assert rows(view) == [1, 2]
+
+
+def test_avro_write_rejects_bad_sync_marker(view):
+    payload = bytearray(encode([3, 4], "avro"))
+    payload[-1] ^= 1
+    with pytest.raises(OSError, match="sync marker"), view.open("orders.avro", "wb") as file:
+        file.write(payload)
+    assert rows(view) == [1, 2]
+
+
+def test_avro_write_accepts_multiple_complete_blocks(view):
+    payload = encode([3, 4], "avro")
+    header_size = payload.index(payload[-16:]) + 16
+    with view.open("orders.avro", "wb") as file:
+        file.write(payload + payload[header_size:])
+    assert rows(view) == [3, 4, 3, 4]
+
+
+def test_avro_write_accepts_compressed_blocks(view):
+    import zlib
+
+    def avro_bytes(value):
+        size = len(value) << 1
+        encoded = bytearray()
+        while size > 127:
+            encoded.append((size & 127) | 128)
+            size >>= 7
+        return bytes(encoded) + bytes([size]) + value
+
+    schema = b'{"type":"record","name":"row","fields":[{"name":"id","type":["null","long"]}]}'
+    sync = b"0123456789abcdef"
+    header = b"Obj\x01\x04" + avro_bytes(b"avro.schema") + avro_bytes(schema)
+    header += avro_bytes(b"avro.codec") + avro_bytes(b"deflate") + b"\x00" + sync
+    compressor = zlib.compressobj(wbits=-15)
+    block = compressor.compress(b"\x02\x06\x02\x08") + compressor.flush()
+    with view.open("orders.avro", "wb") as file:
+        file.write(header + b"\x04" + avro_bytes(block) + sync)
+    assert rows(view) == [3, 4]

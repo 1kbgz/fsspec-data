@@ -10,7 +10,7 @@ Convert tabular formats and reconcile Arrow schemas over fsspec.
 `fsspec-data` plans schema mappings and executes them over Arrow record batches.
 Codecs handle Arrow IPC, Parquet, CSV, and JSONL. The `dataview` filesystem
 exposes converted files, schemas, and metadata of any source and passes writes to raw files
-through to it. Bound table sinks accept Parquet and CSV file writes. A separate converter
+through to it. Bound table sinks accept Arrow IPC, Parquet, CSV, JSONL, and Avro file writes. A separate converter
 registry handles resources such as Xarray datasets and Zarr stores.
 
 ## Start here
@@ -27,7 +27,7 @@ For application work, [connect a batch producer or consumer](docs/how-to-integra
 Parquet tables, positioned writes, and recovery.
 [Use a sink through a data view](docs/how-to-bind-sinks.md) connects configured table writers
 to logical source paths while preserving their backend options and receipts.
-[Write Parquet or CSV through a data view](docs/how-to-write-view-files.md) covers file handles,
+[Write table files through a data view](docs/how-to-write-view-files.md) covers file handles,
 append retries, and publication recovery.
 [Convert Xarray and Zarr resources](docs/how-to-convert-resources.md) covers native
 resource routes and converter registration.

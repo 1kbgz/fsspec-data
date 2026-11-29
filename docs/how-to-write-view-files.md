@@ -1,4 +1,4 @@
-# How to write Parquet or CSV through a data view
+# How to write table files through a data view
 
 Start with an existing table and a `DataViewFileSystem` whose source binds that table's sink,
 as in [use a sink through a data view](how-to-bind-sinks.md). Include `replace` and `append`
@@ -69,3 +69,28 @@ After a process restart, use the backend's standalone recovery API with the save
 Replacement uploads recover through this token, not by opening another `wb` handle.
 See [encoded table writes](api.md#encoded-table-writes) for supported modes, limits, and
 cleanup errors after publication.
+
+To write Arrow IPC streams, JSONL, or Avro object container files, expose those renderings and
+encode the input with the matching codec. Keep the destination's existing schema:
+
+```python
+from fsspec_data import DEFAULT_REGISTRY
+
+view = DataViewFileSystem("main", source=source,
+                          mapping={"table": ["parquet", "arrow", "jsonl", "avro"]})
+for format, value in [("arrow", 14), ("jsonl", 15), ("avro", 16)]:
+    batch = pa.record_batch({"id": [value]})
+    payload = DEFAULT_REGISTRY.get(format).encode_batches([batch])
+    with view.open(f"orders.{format}", "ab") as file:
+        file.write(payload)
+```
+
+JSONL writes reject fields outside the destination schema, including nested fields. Remove
+unwanted fields explicitly before encoding. Use `.jsonl` for newline-delimited records;
+`.json` renderings contain arrays and remain read-only. For append retries, retain the exact
+encoded bytes instead of encoding them again: container metadata, such as Avro sync markers,
+can change between encodings and produce a different upload identity.
+
+Kafka bindings must use the message-value schema; Kafka envelope columns
+such as offset and timestamp are not sink fields. Kafka's current sink supports append,
+not replacement.

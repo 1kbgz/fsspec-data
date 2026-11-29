@@ -4,6 +4,7 @@ mod async_tables;
 mod scan_identity;
 mod shared_reads;
 mod tables;
+mod view_write;
 
 use std::collections::HashMap;
 use std::io::{self, Cursor, Read, Seek, SeekFrom, Write};
@@ -531,6 +532,7 @@ fn to_python_error(error: InterchangeError) -> PyErr {
 fn fsspec_data(m: &Bound<PyModule>) -> PyResult<()> {
     async_parquet::register(m)?;
     tables::register(m)?;
+    view_write::register(m)?;
     scan_identity::register(m)?;
     m.add_function(wrap_pyfunction!(avro_arrow_schema, m)?)?;
     m.add_function(wrap_pyfunction!(codec_capabilities, m)?)?;
