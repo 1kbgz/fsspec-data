@@ -673,6 +673,11 @@ impl FileSystem for DataViewFileSystem {
         }
         target.commit()
     }
+    fn mv(&self, src: &str, dst: &str) -> FsResult<()> {
+        let source = self.raw_target(src, false).map_err(fs_error)?;
+        let target = self.raw_target(dst, true).map_err(fs_error)?;
+        self.raw_fs.as_ref().unwrap().mv(&source, &target)
+    }
     fn mkdir(&self, _: &str, _: bool) -> FsResult<()> {
         Err(FsError::NotSupported(
             "create source directories through the underlying filesystem".into(),

@@ -96,6 +96,8 @@ fn raw_bytes_pass_through_and_aliases_cannot_delete_source_data() {
     view.pipe_file("new.txt", b"new").unwrap();
     assert_eq!(fs.cat_file("notes.txt", None, None).unwrap(), b"after");
     assert!(view.rm_file("orders.parquet").is_err());
+    assert!(view.mv("orders.parquet", "notes.txt").is_err());
+    assert_eq!(fs.cat_file("notes.txt", None, None).unwrap(), b"after");
     view.rm_file("new.txt").unwrap();
     assert!(!fs.exists("new.txt").unwrap());
     assert!(view.open("../escape", OpenMode::Write, None).is_err());
