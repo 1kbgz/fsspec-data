@@ -733,6 +733,8 @@ dependencies = [
  "arrow-avro",
  "arrow-schema",
  "bytes",
+ "crc32fast",
+ "flate2",
  "fsspec_rs",
  "futures",
  "futures-timer",
@@ -740,11 +742,13 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "snap",
  "thiserror",
  "tokio",
  "tokio-util",
  "ureq",
  "uuid",
+ "zstd",
 ]
 
 [[package]]
