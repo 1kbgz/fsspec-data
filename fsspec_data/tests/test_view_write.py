@@ -485,3 +485,14 @@ def test_avro_write_accepts_compressed_blocks(view):
     with view.open("orders.avro", "wb") as file:
         file.write(header + b"\x04" + avro_bytes(block) + sync)
     assert rows(view) == [3, 4]
+
+
+@pytest.mark.parametrize("count", [0, 1, 3])
+def test_avro_record_count_mismatch_aborts_write(view, count):
+    payload = bytearray(encode([3, 4], "avro"))
+    block_start = payload.index(payload[-16:]) + 16
+    assert payload[block_start] == 4
+    payload[block_start] = count * 2
+    with pytest.raises((ValueError, OSError)), view.open("orders.avro", "wb") as file:
+        file.write(payload)
+    assert rows(view) == [1, 2]

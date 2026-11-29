@@ -1,6 +1,7 @@
 mod async_parquet;
 pub mod async_tables;
 mod avro;
+mod avro_container;
 pub mod cleanup;
 mod codec;
 #[cfg(feature = "confluent")]

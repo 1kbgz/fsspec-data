@@ -1,4 +1,4 @@
-use std::io::{BufReader, Cursor, Write};
+use std::io::{Cursor, Write};
 
 use arrow::array::RecordBatch;
 use arrow::compute::concat_batches;
@@ -83,16 +83,9 @@ impl Codec for AvroCodec {
         options: StreamOptions,
         cancellation: CancellationToken,
     ) -> Result<DecodedStream> {
-        let reader = ReaderBuilder::new()
-            .with_batch_size(options.batch_size)
-            .build(BufReader::new(reader))?;
+        let reader = crate::avro_container::ContainerReader::new(reader, options.batch_size)?;
         let schema = reader.schema();
-        DecodedStream::new(
-            schema,
-            Box::new(reader.map(|batch| batch.map_err(InterchangeError::from))),
-            options,
-            cancellation,
-        )
+        DecodedStream::new(schema, Box::new(reader), options, cancellation)
     }
 
     fn start_writer<'a>(
