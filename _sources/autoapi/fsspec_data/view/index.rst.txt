@@ -90,7 +90,8 @@ Module Contents
    Raw files pass writes and deletes to the wrapped filesystem unchanged: opening a raw
    file, or a new name under a directory, with ``"wb"``, ``"ab"``, or ``"xb"`` writes the
    node's path, and ``rm_file`` removes it. Writing or removing a rendered file raises
-   ``PermissionError``. A view built from a ``source`` without a filesystem is read-only.
+   ``PermissionError``. A view built from a ``source`` without a filesystem cannot write
+   raw bytes; ``sink(path)`` can still return an explicitly configured table sink.
 
    Create and configure file-system instance
 
@@ -225,6 +226,15 @@ Module Contents
    .. py:method:: resolve(path: str) -> ViewEntry
 
       The node, facet, and form a view path renders.
+
+
+
+   .. py:method:: sink(path: str) -> fsspec_data.sink.DataSink[Any, fsspec_data.sink.DataWriter[Any, Any, Any]]
+
+      Resolve a table rendering to its configured sink, without opening a writer.
+
+      Writes use the supplied Arrow schema and logical table positions. View schema
+      conversions and read limits do not apply. Invalidate the view after publication.
 
 
 

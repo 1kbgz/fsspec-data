@@ -517,6 +517,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../docs/how-to-bind-sinks.html">
+      <span class="fd-link-text">Use a table sink through a data view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../docs/manifest-tables.html">
       <span class="fd-link-text">Manifest table reference</span>
     </a>
@@ -729,12 +734,22 @@ window.runMermaid = runMermaid;</script>
       <span class="fd-link-text">fsspec_data.tests.test_watch</span>
     </a>
   </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_writable_sources/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_writable_sources</span>
+    </a>
+  </li>
 </ul>
     </details>
   </li>
   <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/view/index.html">
       <span class="fd-link-text">fsspec_data.view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/writable/index.html">
+      <span class="fd-link-text">fsspec_data.writable</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -797,6 +812,7 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.async_scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncDecodedBatchStream</span><span class="p">,</span> <span class="n">scan_parquet_async</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.interchange</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_REGISTRY</span><span class="p">,</span> <span class="n">DataFormat</span><span class="p">,</span> <span class="n">DecodedBatchStream</span><span class="p">,</span> <span class="n">_rust</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.sink</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSink</span><span class="p">,</span> <span class="n">DataWriter</span>
 
 
 <div class="viewcode-block" id="Facet">
@@ -831,11 +847,17 @@ window.runMermaid = runMermaid;</script>
     <span class="n">path</span><span class="p">:</span> <span class="nb">str</span>
     <span class="n">facets</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="n">Facet</span><span class="p">]</span>
     <span class="n">native_format</span><span class="p">:</span> <span class="n">DataFormat</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">writable</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="n">Facet</span><span class="p">]</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">()</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">facets</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Facet</span> <span class="o">|</span> <span class="nb">str</span><span class="p">],</span> <span class="n">native_format</span><span class="p">:</span> <span class="n">DataFormat</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">facets</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Facet</span> <span class="o">|</span> <span class="nb">str</span><span class="p">],</span> <span class="n">native_format</span><span class="p">:</span> <span class="n">DataFormat</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">writable</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Facet</span> <span class="o">|</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"path"</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"facets"</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">Facet</span><span class="p">(</span><span class="n">facet</span><span class="p">)</span> <span class="k">for</span> <span class="n">facet</span> <span class="ow">in</span> <span class="n">facets</span><span class="p">))</span>
         <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"native_format"</span><span class="p">,</span> <span class="n">DataFormat</span><span class="p">(</span><span class="n">native_format</span><span class="p">)</span> <span class="k">if</span> <span class="n">native_format</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"writable"</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">Facet</span><span class="p">(</span><span class="n">facet</span><span class="p">)</span> <span class="k">for</span> <span class="n">facet</span> <span class="ow">in</span> <span class="n">writable</span><span class="p">))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">writable</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">facets</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"writable facets must also be offered by the node"</span><span class="p">)</span>
 
 <div class="viewcode-block" id="Node.has">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/index.html#fsspec_data.describe.Node.has">[docs]</a>
@@ -953,6 +975,13 @@ window.runMermaid = runMermaid;</script>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncDecodedBatchStream</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Scan asynchronously with selection and limits; requires backend support."""</span>
         <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"this data source does not support asynchronous scans"</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="DataSource.sink">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/index.html#fsspec_data.describe.DataSource.sink">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">sink</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DataSink</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">DataWriter</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""Return an explicitly configured table sink; sources are read-only by default."""</span>
+        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: this source has no table sink"</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="DataSource.open_raw">
@@ -1079,8 +1108,9 @@ window.runMermaid = runMermaid;</script>
 
             <span class="k">def</span><span class="w"> </span><span class="nf">fetch</span><span class="p">(</span><span class="n">ranges</span><span class="p">):</span>
                 <span class="k">nonlocal</span> <span class="n">condition</span><span class="p">,</span> <span class="n">first_read</span>
-                <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="s2">"read_ranges"</span><span class="p">):</span>
-                    <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="o">.</span><span class="n">read_ranges</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">ranges</span><span class="p">,</span> <span class="n">condition</span><span class="o">=</span><span class="n">condition</span><span class="p">)</span>
+                <span class="n">read_ranges</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="s2">"read_ranges"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">read_ranges</span><span class="p">):</span>
+                    <span class="n">result</span> <span class="o">=</span> <span class="n">read_ranges</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">ranges</span><span class="p">,</span> <span class="n">condition</span><span class="o">=</span><span class="n">condition</span><span class="p">)</span>
                     <span class="k">if</span> <span class="n">first_read</span><span class="p">:</span>
                         <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">validator</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                             <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_rs</span><span class="w"> </span><span class="kn">import</span> <span class="n">Match</span>

@@ -446,9 +446,10 @@ plan = plan_schema(
 ## Data sources
 
 `DataSource` is the contract a backend implements so its nodes can be rendered as files. It
-exists as a Python base class and a Rust trait with the same methods. `describe(path)`
+exists as a Python base class and a Rust trait with shared read operations. `describe(path)`
 returns a `Node` with its `path`, a set of `Facet`s, and a `native_format` when the node's raw
-bytes already encode its rows. `describe` also resolves paths that no listing returns.
+bytes already encode its rows. Its `writable` facets default to empty. `describe` also resolves
+paths that no listing returns.
 
 | Facet      | Method            | Returns                                                      |
 | ---------- | ----------------- | ------------------------------------------------------------ |
@@ -518,6 +519,60 @@ fetches and batches; it does not interrupt a synchronous request already in prog
 `.parquet`, `.pq`, `.csv`, `.jsonl`, `.ndjson`, and `.avro` to a format and returns `None` for
 anything else.
 
+## Writable source bindings
+
+`Node.writable` is the set of facets with explicitly supported writes. Existing constructors
+leave it empty. Python accepts `Node(path, facets, native_format=None, *, writable=())` and
+requires writable facets to also appear in `facets`. Rust `Node::new` initializes an empty
+`BTreeSet`; Rust struct literals must provide the new `writable` field. A marker describes
+backend support, not permissions, deployment certification, or whether a mode can succeed
+against the current table state.
+
+`SinkBinding(sink, *, modes)` binds an existing `DataSink` to a nonempty subset of `create`,
+`append`, and `replace`. `modes` is immutable. `open_writer(schema, mode="create", options=None)`
+rejects undeclared modes before calling the backend and otherwise returns the backend's
+writer unchanged. Options, receipts, recovery tokens, and error objects retain their concrete
+types. The underlying configured sink remains available as `binding.sink` for backend-specific
+operations such as recovery after reopening.
+
+`SinkDataSource(source, sinks)` adds explicit table sink bindings to a read source. `sinks`
+maps canonical logical node paths to `SinkBinding` objects and is copied into an immutable
+mapping. The adapter adds `Facet.TABLE` to a described table's `writable` set only when that
+canonical path has a binding. It replaces inherited table write markers with its own bindings;
+other facet markers are preserved. Reads, selection pushdown, and asynchronous scan options
+delegate directly to the original source.
+
+`source.sink(path)` returns the configured binding without opening a writer. Existing nodes
+must offer a table facet. Aliases resolve through `describe(path)` to the canonical node path.
+For a missing path, only an exact binding can open a create writer. Bound but unpublished
+paths are not added to read listings. Permission and backend failures are propagated rather
+than treated as missing destinations. Unbound paths raise `NotImplementedError`; the base
+Python `DataSource.sink` also raises `NotImplementedError`.
+
+Rust provides `SinkBinding<S>`, with `modes()` and `inner()` accessors, and
+`SinkDataSource<S>::new(Arc<dyn DataSource>, BTreeMap<String, SinkBinding<S>>)`. The optional
+`WritableDataSource` trait has an associated `Sink: DataSink` and `sink(path)` method. The
+read-only `DataSource` trait remains object-safe; Rust callers retain a typed writable source
+to open writers with backend-specific options and receipts. A Rust binding rejects unsupported
+modes with an `OperationError` whose kind is `ErrorKind::NotSupported`. A catalog uses one concrete sink type; heterogeneous
+sink erasure and registry dispatch are separate APIs.
+
+`DataViewFileSystem.sink(view_path)` resolves a table rendering, or a native raw alias of a
+table, to the source's configured sink. The logical table must advertise `Facet.TABLE` in
+`Node.writable`. Metadata, schema, index, directory, and unbound entries raise `PermissionError`.
+This method returns a sink; it does not decode encoded-file writes or apply the view's schema
+conversions and read limits to input batches. Input schemas and positions belong to the logical
+destination. Rendered-file `open(..., "wb")` and `open(..., "ab")` retain their existing behavior.
+
+A returned writer is the backend's original object, so publication does not invalidate read
+caches automatically. Refresh the view and any backend caches before reading after publication,
+including uncertain outcomes. Keep the writer and recovery token when a publication raises;
+bindings do not retry, reopen, or abort an uncertain commit on the caller's behalf.
+
+See [use a table sink through a data view](how-to-bind-sinks.md) for a SQLite example. There is
+no protocol factory or automatic inference of transactional table writes from filesystem
+`open`/`pipe_file` methods.
+
 ## Shared sink interfaces
 
 `DataSink` represents a configured destination for one logical table. `DataWriter` represents
@@ -558,8 +613,8 @@ successful receipts have separate purposes: tokens resolve attempts, while recei
 committed progress. Generic code must retain the concrete writer or return its token when a
 publication fails; it must not silently reopen and append the same work.
 
-These interfaces are synchronous. Database/Kafka sink adapters, write capabilities on source
-facets, schema evolution and the data-sink C ABI are not implemented by these interfaces.
+These interfaces are synchronous. Backend sink implementations can be attached through the
+explicit source bindings above. Schema evolution and the data-sink C ABI remain separate.
 
 ## Rust manifest snapshots
 

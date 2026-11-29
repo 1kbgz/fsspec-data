@@ -1,0 +1,81 @@
+fsspec_data.tests.test_writable_sources
+=======================================
+
+.. py:module:: fsspec_data.tests.test_writable_sources
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_writable_sources.Tables
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_writable_sources.bound
+   fsspec_data.tests.test_writable_sources.test_binding_preserves_backend_writer_receipts_and_restart_retries
+   fsspec_data.tests.test_writable_sources.test_writable_markers_use_canonical_paths_and_do_not_mutate_source
+   fsspec_data.tests.test_writable_sources.test_mode_rejection_precedes_any_backend_effect
+   fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_without_enabling_byte_writes
+   fsspec_data.tests.test_writable_sources.test_selection_and_async_options_reach_original_source_unchanged
+   fsspec_data.tests.test_writable_sources.test_view_native_table_alias_uses_same_binding
+
+
+Module Contents
+---------------
+
+.. py:class:: Tables(table)
+
+   Bases: :py:obj:`fsspec_data.DataSource`
+
+
+   A small catalog backed by real manifest tables for publication tests.
+
+
+   .. py:attribute:: table
+
+
+   .. py:method:: describe(path)
+
+      Describes the node at ``path``, including paths that no listing returns.
+
+
+
+   .. py:method:: children(path)
+
+      The children of a container. Encoded aliases of other nodes are left out, so a
+      view does not show the same rows twice.
+
+
+
+   .. py:method:: schema(path)
+
+
+   .. py:method:: scan(path, **options)
+
+
+   .. py:method:: metadata(path)
+
+
+   .. py:method:: open_raw(path)
+
+
+.. py:function:: bound(tmp_path)
+
+.. py:function:: test_binding_preserves_backend_writer_receipts_and_restart_retries(bound)
+
+.. py:function:: test_writable_markers_use_canonical_paths_and_do_not_mutate_source(bound)
+
+.. py:function:: test_mode_rejection_precedes_any_backend_effect()
+
+.. py:function:: test_view_resolves_typed_sink_without_enabling_byte_writes(bound)
+
+.. py:function:: test_selection_and_async_options_reach_original_source_unchanged()
+
+.. py:function:: test_view_native_table_alias_uses_same_binding(bound)
+

@@ -81,7 +81,7 @@ Module Contents
    .. py:attribute:: facet
 
 
-.. py:class:: Node(path: str, facets: collections.abc.Iterable[Facet | str], native_format: fsspec_data.interchange.DataFormat | str | None = None)
+.. py:class:: Node(path: str, facets: collections.abc.Iterable[Facet | str], native_format: fsspec_data.interchange.DataFormat | str | None = None, *, writable: collections.abc.Iterable[Facet | str] = ())
 
    A node in a backend's namespace and the facets it offers. ``native_format`` is the
    encoding of the raw bytes when they hold the node's rows, such as a CSV object.
@@ -99,6 +99,10 @@ Module Contents
       :type:  fsspec_data.interchange.DataFormat | None
       :value: None
 
+
+
+   .. py:attribute:: writable
+      :type:  frozenset[Facet]
 
 
    .. py:method:: has(facet: Facet | str) -> bool
@@ -152,6 +156,14 @@ Module Contents
 
 
       Scan asynchronously with selection and limits; requires backend support.
+
+
+
+   .. py:method:: sink(path: str) -> fsspec_data.sink.DataSink[Any, fsspec_data.sink.DataWriter[Any, Any, Any]]
+      :abstractmethod:
+
+
+      Return an explicitly configured table sink; sources are read-only by default.
 
 
 

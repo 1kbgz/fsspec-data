@@ -25,6 +25,7 @@ Submodules
    /autoapi/fsspec_data/tables/index
    /autoapi/fsspec_data/tests/index
    /autoapi/fsspec_data/view/index
+   /autoapi/fsspec_data/writable/index
    /autoapi/fsspec_data/xarray_zarr/index
 
 
@@ -100,6 +101,8 @@ Classes
    fsspec_data.WatchPosition
    fsspec_data.DataViewFileSystem
    fsspec_data.ViewEntry
+   fsspec_data.SinkBinding
+   fsspec_data.SinkDataSource
 
 
 Functions
@@ -311,6 +314,14 @@ Package Contents
 
 
 
+   .. py:method:: sink(path: str) -> fsspec_data.sink.DataSink[Any, fsspec_data.sink.DataWriter[Any, Any, Any]]
+      :abstractmethod:
+
+
+      Return an explicitly configured table sink; sources are read-only by default.
+
+
+
    .. py:method:: open_raw(path: str) -> BinaryIO
 
 
@@ -438,7 +449,7 @@ Package Contents
    .. py:method:: metadata(path: str) -> dict[str, Any]
 
 
-.. py:class:: Node(path: str, facets: collections.abc.Iterable[Facet | str], native_format: fsspec_data.interchange.DataFormat | str | None = None)
+.. py:class:: Node(path: str, facets: collections.abc.Iterable[Facet | str], native_format: fsspec_data.interchange.DataFormat | str | None = None, *, writable: collections.abc.Iterable[Facet | str] = ())
 
    A node in a backend's namespace and the facets it offers. ``native_format`` is the
    encoding of the raw bytes when they hold the node's rows, such as a CSV object.
@@ -456,6 +467,10 @@ Package Contents
       :type:  fsspec_data.interchange.DataFormat | None
       :value: None
 
+
+
+   .. py:attribute:: writable
+      :type:  frozenset[Facet]
 
 
    .. py:method:: has(facet: Facet | str) -> bool
@@ -1735,7 +1750,8 @@ Package Contents
    Raw files pass writes and deletes to the wrapped filesystem unchanged: opening a raw
    file, or a new name under a directory, with ``"wb"``, ``"ab"``, or ``"xb"`` writes the
    node's path, and ``rm_file`` removes it. Writing or removing a rendered file raises
-   ``PermissionError``. A view built from a ``source`` without a filesystem is read-only.
+   ``PermissionError``. A view built from a ``source`` without a filesystem cannot write
+   raw bytes; ``sink(path)`` can still return an explicitly configured table sink.
 
    Create and configure file-system instance
 
@@ -1870,6 +1886,15 @@ Package Contents
    .. py:method:: resolve(path: str) -> ViewEntry
 
       The node, facet, and form a view path renders.
+
+
+
+   .. py:method:: sink(path: str) -> fsspec_data.sink.DataSink[Any, fsspec_data.sink.DataWriter[Any, Any, Any]]
+
+      Resolve a table rendering to its configured sink, without opening a writer.
+
+      Writes use the supplied Arrow schema and logical table positions. View schema
+      conversions and read limits do not apply. Invalidate the view after publication.
 
 
 
@@ -2038,6 +2063,101 @@ Package Contents
       :type:  str | None
       :value: None
 
+
+
+.. py:class:: SinkBinding(sink: fsspec_data.sink.DataSink[_Options, _Writer], *, modes: collections.abc.Iterable[WriteMode])
+
+   Bases: :py:obj:`Generic`\ [\ :py:obj:`_Options`\ , :py:obj:`_Writer`\ ]
+
+
+   A configured sink with an explicit subset of its supported write modes.
+
+   Modes describe the adapter contract, not permission or current table state.
+   Options, writers, receipts, and recovery tokens retain their backend types.
+
+
+   .. py:attribute:: sink
+      :type:  fsspec_data.sink.DataSink[_Options, _Writer]
+
+
+   .. py:attribute:: modes
+      :type:  frozenset[WriteMode]
+
+
+   .. py:method:: open_writer(schema: pyarrow.Schema, *, mode: WriteMode = 'create', options: _Options | None = None) -> _Writer
+
+
+.. py:class:: SinkDataSource(source: fsspec_data.describe.DataSource, sinks: collections.abc.Mapping[str, SinkBinding[Any, Any]])
+
+   Bases: :py:obj:`fsspec_data.describe.DataSource`
+
+
+   Delegate reads to a source and bind selected logical paths to table sinks.
+
+   Existing destinations must offer a table facet. An exact binding for a missing
+   path can open a create writer; it does not add an unpublished node to listings.
+
+
+   .. py:attribute:: source
+
+
+   .. py:attribute:: sinks
+
+
+   .. py:method:: _node(node: fsspec_data.describe.Node) -> fsspec_data.describe.Node
+
+
+   .. py:method:: describe(path: str) -> fsspec_data.describe.Node
+
+      Describes the node at ``path``, including paths that no listing returns.
+
+
+
+   .. py:method:: children(path: str) -> list[fsspec_data.describe.Node]
+
+      The children of a container. Encoded aliases of other nodes are left out, so a
+      view does not show the same rows twice.
+
+
+
+   .. py:method:: sink(path: str) -> SinkBinding[Any, Any]
+
+      Return an explicitly configured table sink; sources are read-only by default.
+
+
+
+   .. py:method:: schema(path: str) -> pyarrow.Schema
+
+
+   .. py:method:: scan(path: str, *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
+
+
+   .. py:method:: scan_columns(path: str, columns: collections.abc.Sequence[str], *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
+
+      Scan top-level columns in requested order, preserving duplicates and row counts.
+
+      Existing backends use batch projection. Output limits apply after projection.
+
+
+
+   .. py:method:: scan_selected(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
+
+      Select columns and skip source rows before enforcing output limits.
+
+
+
+   .. py:method:: scan_async(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
+      :async:
+
+
+      Scan asynchronously with selection and limits; requires backend support.
+
+
+
+   .. py:method:: open_raw(path: str) -> BinaryIO
+
+
+   .. py:method:: metadata(path: str) -> dict[str, Any]
 
 
 .. py:data:: __version__

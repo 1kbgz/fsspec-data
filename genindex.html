@@ -517,6 +517,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="docs/how-to-bind-sinks.html">
+      <span class="fd-link-text">Use a table sink through a data view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="docs/manifest-tables.html">
       <span class="fd-link-text">Manifest table reference</span>
     </a>
@@ -729,12 +734,22 @@ window.runMermaid = runMermaid;</script>
       <span class="fd-link-text">fsspec_data.tests.test_watch</span>
     </a>
   </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="autoapi/fsspec_data/tests/test_writable_sources/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_writable_sources</span>
+    </a>
+  </li>
 </ul>
     </details>
   </li>
   <li class="fd-tree-item">
     <a class="fd-link" href="autoapi/fsspec_data/view/index.html">
       <span class="fd-link-text">fsspec_data.view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="autoapi/fsspec_data/writable/index.html">
+      <span class="fd-link-text">fsspec_data.writable</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -1078,12 +1093,12 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/async_scan/index.html#fsspec_data.async_scan._AsyncFileProvider._finish_close">_finish_close() (fsspec_data.async_scan._AsyncFileProvider method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema._format_from_url">_format_from_url() (in module fsspec_data.schema)</a>
 </li>
       <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view._FORMS">_FORMS (in module fsspec_data.view)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.PublicationReceipt._from_json">_from_json() (fsspec_data.PublicationReceipt class method)</a>
 
       <ul>
@@ -1181,6 +1196,10 @@ window.runMermaid = runMermaid;</script>
       <ul>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.FileDataSource._node">(fsspec_data.FileDataSource method)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource._node">(fsspec_data.SinkDataSource method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource._node">(fsspec_data.writable.SinkDataSource method)</a>
+</li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/converters/index.html#fsspec_data.converters._normalize_type">_normalize_type() (in module fsspec_data.converters)</a>
 </li>
@@ -1201,7 +1220,11 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/async_scan/index.html#fsspec_data.async_scan._open_scan">_open_scan() (in module fsspec_data.async_scan)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_sink_contract/index.html#fsspec_data.tests.test_sink_contract._Options">_Options (in module fsspec_data.tests.test_sink_contract)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable._Options">(in module fsspec_data.writable)</a>
 </li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/sink/index.html#fsspec_data.sink._Options_contra">_Options_contra (in module fsspec_data.sink)</a>
 </li>
       <li><a href="autoapi/fsspec_data/async_scan/index.html#fsspec_data.async_scan.AsyncDecodedBatchStream._owner">_owner (fsspec_data.async_scan.AsyncDecodedBatchStream attribute)</a>
@@ -1366,6 +1389,8 @@ window.runMermaid = runMermaid;</script>
       </ul></li>
       <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view._write_json">_write_json() (in module fsspec_data.view)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable._Writer">_Writer (in module fsspec_data.writable)</a>
+</li>
       <li><a href="autoapi/fsspec_data/sink/index.html#fsspec_data.sink._Writer_co">_Writer_co (in module fsspec_data.sink)</a>
 </li>
   </ul></td>
@@ -1510,6 +1535,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/tables/index.html#fsspec_data.tables.BatchReceipt">(class in fsspec_data.tables)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.bound">bound() (in module fsspec_data.tests.test_writable_sources)</a>
+</li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataViewFileSystem.byte_limit">byte_limit (fsspec_data.DataViewFileSystem attribute)</a>
 
       <ul>
@@ -1601,9 +1628,15 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.FileDataSource.children">(fsspec_data.FileDataSource method)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource.children">(fsspec_data.SinkDataSource method)</a>
+</li>
         <li><a href="autoapi/fsspec_data/tests/test_describe/index.html#fsspec_data.tests.test_describe.Catalog.children">(fsspec_data.tests.test_describe.Catalog method)</a>
 </li>
         <li><a href="autoapi/fsspec_data/tests/test_view/index.html#fsspec_data.tests.test_view.Catalog.children">(fsspec_data.tests.test_view.Catalog method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.Tables.children">(fsspec_data.tests.test_writable_sources.Tables method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.children">(fsspec_data.writable.SinkDataSource method)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/tests/test_async_sources/index.html#fsspec_data.tests.test_async_sources.AsyncFile.cleanup_gate">cleanup_gate (fsspec_data.tests.test_async_sources.AsyncFile attribute)</a>
@@ -1640,10 +1673,10 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_async_sources/index.html#fsspec_data.tests.test_async_sources.AsyncFile.close_started">close_started (fsspec_data.tests.test_async_sources.AsyncFile attribute)</a>
 </li>
-      <li><a href="autoapi/fsspec_data/tests/test_async_sources/index.html#fsspec_data.tests.test_async_sources.AsyncFile.closed">closed (fsspec_data.tests.test_async_sources.AsyncFile attribute)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="autoapi/fsspec_data/tests/test_async_sources/index.html#fsspec_data.tests.test_async_sources.AsyncFile.closed">closed (fsspec_data.tests.test_async_sources.AsyncFile attribute)</a>
+</li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.Codec">Codec (class in fsspec_data)</a>
 
       <ul>
@@ -1848,14 +1881,14 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/converters/index.html#fsspec_data.converters.DEFAULT_CONVERTERS">(in module fsspec_data.converters)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DEFAULT_MAPPING">DEFAULT_MAPPING (in module fsspec_data)</a>
 
       <ul>
         <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view.DEFAULT_MAPPING">(in module fsspec_data.view)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DEFAULT_REGISTRY">DEFAULT_REGISTRY (in module fsspec_data)</a>
 
       <ul>
@@ -1893,9 +1926,15 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.FileDataSource.describe">(fsspec_data.FileDataSource method)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource.describe">(fsspec_data.SinkDataSource method)</a>
+</li>
         <li><a href="autoapi/fsspec_data/tests/test_describe/index.html#fsspec_data.tests.test_describe.Catalog.describe">(fsspec_data.tests.test_describe.Catalog method)</a>
 </li>
         <li><a href="autoapi/fsspec_data/tests/test_view/index.html#fsspec_data.tests.test_view.Catalog.describe">(fsspec_data.tests.test_view.Catalog method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.Tables.describe">(fsspec_data.tests.test_writable_sources.Tables method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.describe">(fsspec_data.writable.SinkDataSource method)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/backends/base/index.html#fsspec_data.backends.base.BaseBufferedFile.discard">discard() (fsspec_data.backends.base.BaseBufferedFile method)</a>
@@ -2149,8 +2188,6 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/backends/base/index.html#module-fsspec_data.backends.base">module</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     fsspec_data.backends.http
 
@@ -2158,6 +2195,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/backends/http/index.html#module-fsspec_data.backends.http">module</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     fsspec_data.backends.sqlalchemy
 
@@ -2348,10 +2387,24 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li>
+    fsspec_data.tests.test_writable_sources
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#module-fsspec_data.tests.test_writable_sources">module</a>
+</li>
+      </ul></li>
+      <li>
     fsspec_data.view
 
       <ul>
         <li><a href="autoapi/fsspec_data/view/index.html#module-fsspec_data.view">module</a>
+</li>
+      </ul></li>
+      <li>
+    fsspec_data.writable
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/writable/index.html#module-fsspec_data.writable">module</a>
 </li>
       </ul></li>
       <li>
@@ -2634,13 +2687,25 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.FileDataSource.metadata">(fsspec_data.FileDataSource method)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource.metadata">(fsspec_data.SinkDataSource method)</a>
+</li>
         <li><a href="autoapi/fsspec_data/tests/test_describe/index.html#fsspec_data.tests.test_describe.Catalog.metadata">(fsspec_data.tests.test_describe.Catalog method)</a>
 </li>
         <li><a href="autoapi/fsspec_data/tests/test_view/index.html#fsspec_data.tests.test_view.Catalog.metadata">(fsspec_data.tests.test_view.Catalog method)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.Tables.metadata">(fsspec_data.tests.test_writable_sources.Tables method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.metadata">(fsspec_data.writable.SinkDataSource method)</a>
+</li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/backends/base/index.html#fsspec_data.backends.base.BaseFileSystem.mkdir">mkdir() (fsspec_data.backends.base.BaseFileSystem method)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkBinding.modes">modes (fsspec_data.SinkBinding attribute)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkBinding.modes">(fsspec_data.writable.SinkBinding attribute)</a>
+</li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/backends/base/index.html#fsspec_data.backends.base.BaseFileSystem.modified">modified() (fsspec_data.backends.base.BaseFileSystem method)</a>
 </li>
       <li>
@@ -2713,7 +2778,11 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="autoapi/fsspec_data/tests/test_watch/index.html#module-fsspec_data.tests.test_watch">fsspec_data.tests.test_watch</a>
 </li>
+        <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#module-fsspec_data.tests.test_writable_sources">fsspec_data.tests.test_writable_sources</a>
+</li>
         <li><a href="autoapi/fsspec_data/view/index.html#module-fsspec_data.view">fsspec_data.view</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#module-fsspec_data.writable">fsspec_data.writable</a>
 </li>
         <li><a href="autoapi/fsspec_data/xarray_zarr/index.html#module-fsspec_data.xarray_zarr">fsspec_data.xarray_zarr</a>
 </li>
@@ -2797,11 +2866,17 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.FileDataSource.open_raw">(fsspec_data.FileDataSource method)</a>
 </li>
-      </ul></li>
-      <li><a href="autoapi/fsspec_data/tests/test_async_sources/index.html#fsspec_data.tests.test_async_sources.AsyncFS.open_started">open_started (fsspec_data.tests.test_async_sources.AsyncFS attribute)</a>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource.open_raw">(fsspec_data.SinkDataSource method)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.Tables.open_raw">(fsspec_data.tests.test_writable_sources.Tables method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.open_raw">(fsspec_data.writable.SinkDataSource method)</a>
+</li>
+      </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="autoapi/fsspec_data/tests/test_async_sources/index.html#fsspec_data.tests.test_async_sources.AsyncFS.open_started">open_started (fsspec_data.tests.test_async_sources.AsyncFS attribute)</a>
+</li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataSink.open_writer">open_writer() (fsspec_data.DataSink method)</a>
 
       <ul>
@@ -2809,7 +2884,11 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="autoapi/fsspec_data/sink/index.html#fsspec_data.sink.DataSink.open_writer">(fsspec_data.sink.DataSink method)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkBinding.open_writer">(fsspec_data.SinkBinding method)</a>
+</li>
         <li><a href="autoapi/fsspec_data/tables/index.html#fsspec_data.tables.ManifestTable.open_writer">(fsspec_data.tables.ManifestTable method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkBinding.open_writer">(fsspec_data.writable.SinkBinding method)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.ManifestTable.orphan_collector">orphan_collector() (fsspec_data.ManifestTable method)</a>
@@ -3235,6 +3314,8 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.FileDataSource.scan">(fsspec_data.FileDataSource method)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource.scan">(fsspec_data.SinkDataSource method)</a>
+</li>
         <li><a href="autoapi/fsspec_data/tables/index.html#fsspec_data.tables.TableSnapshot.scan">(fsspec_data.tables.TableSnapshot method)</a>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.TableSnapshot.scan">(fsspec_data.TableSnapshot method)</a>
@@ -3242,6 +3323,10 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/tests/test_describe/index.html#fsspec_data.tests.test_describe.Catalog.scan">(fsspec_data.tests.test_describe.Catalog method)</a>
 </li>
         <li><a href="autoapi/fsspec_data/tests/test_view/index.html#fsspec_data.tests.test_view.Catalog.scan">(fsspec_data.tests.test_view.Catalog method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.Tables.scan">(fsspec_data.tests.test_writable_sources.Tables method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.scan">(fsspec_data.writable.SinkDataSource method)</a>
 </li>
         <li><a href="autoapi/fsspec_data/tests/test_async_scan/index.html#fsspec_data.tests.test_async_scan.scan">(in module fsspec_data.tests.test_async_scan)</a>
 </li>
@@ -3259,9 +3344,13 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.S3ParquetSource.scan_async">(fsspec_data.S3ParquetSource method)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource.scan_async">(fsspec_data.SinkDataSource method)</a>
+</li>
         <li><a href="autoapi/fsspec_data/tables/index.html#fsspec_data.tables.TableSnapshot.scan_async">(fsspec_data.tables.TableSnapshot method)</a>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.TableSnapshot.scan_async">(fsspec_data.TableSnapshot method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.scan_async">(fsspec_data.writable.SinkDataSource method)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataSource.scan_columns">scan_columns() (fsspec_data.DataSource method)</a>
@@ -3272,6 +3361,10 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/describe/index.html#fsspec_data.describe.FileDataSource.scan_columns">(fsspec_data.describe.FileDataSource method)</a>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.FileDataSource.scan_columns">(fsspec_data.FileDataSource method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource.scan_columns">(fsspec_data.SinkDataSource method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.scan_columns">(fsspec_data.writable.SinkDataSource method)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.scan_parquet_async">scan_parquet_async() (in module fsspec_data)</a>
@@ -3288,6 +3381,10 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/describe/index.html#fsspec_data.describe.FileDataSource.scan_selected">(fsspec_data.describe.FileDataSource method)</a>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.FileDataSource.scan_selected">(fsspec_data.FileDataSource method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource.scan_selected">(fsspec_data.SinkDataSource method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.scan_selected">(fsspec_data.writable.SinkDataSource method)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.ScanIdentity">ScanIdentity (class in fsspec_data)</a>
@@ -3351,17 +3448,21 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.FileDataSource.schema">(fsspec_data.FileDataSource method)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource.schema">(fsspec_data.SinkDataSource method)</a>
+</li>
         <li><a href="autoapi/fsspec_data/tests/test_describe/index.html#fsspec_data.tests.test_describe.Catalog.schema">(fsspec_data.tests.test_describe.Catalog method)</a>
 </li>
         <li><a href="autoapi/fsspec_data/tests/test_view/index.html#fsspec_data.tests.test_view.Catalog.schema">(fsspec_data.tests.test_view.Catalog method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.Tables.schema">(fsspec_data.tests.test_writable_sources.Tables method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.schema">(fsspec_data.writable.SinkDataSource method)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.schema_from_options">schema_from_options() (in module fsspec_data.schema)</a>
 </li>
       <li><a href="autoapi/fsspec_data/confluent/index.html#fsspec_data.confluent.ConfluentSchemaDocument.schema_id">schema_id (fsspec_data.confluent.ConfluentSchemaDocument attribute)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/tests/test_view_conversion/index.html#fsspec_data.tests.test_view_conversion.SCHEMA_OPTIONS">SCHEMA_OPTIONS (in module fsspec_data.tests.test_view_conversion)</a>
 </li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataViewFileSystem.schema_policy">schema_policy (fsspec_data.DataViewFileSystem attribute)</a>
@@ -3370,6 +3471,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view.DataViewFileSystem.schema_policy">(fsspec_data.view.DataViewFileSystem attribute)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.InterchangeRequest.schema_resolvers">schema_resolvers (fsspec_data.interchange.InterchangeRequest attribute)</a>
 
       <ul>
@@ -3434,10 +3537,48 @@ window.runMermaid = runMermaid;</script>
       </ul></li>
       <li><a href="autoapi/fsspec_data/backends/base/index.html#fsspec_data.backends.base.BaseFileSystem.sign">sign() (fsspec_data.backends.base.BaseFileSystem method)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkBinding.sink">sink (fsspec_data.SinkBinding attribute)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkBinding.sink">(fsspec_data.writable.SinkBinding attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataSource.sink">sink() (fsspec_data.DataSource method)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataViewFileSystem.sink">(fsspec_data.DataViewFileSystem method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/describe/index.html#fsspec_data.describe.DataSource.sink">(fsspec_data.describe.DataSource method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource.sink">(fsspec_data.SinkDataSource method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view.DataViewFileSystem.sink">(fsspec_data.view.DataViewFileSystem method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.sink">(fsspec_data.writable.SinkDataSource method)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkBinding">SinkBinding (class in fsspec_data)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkBinding">(class in fsspec_data.writable)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource">SinkDataSource (class in fsspec_data)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource">(class in fsspec_data.writable)</a>
+</li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkOptions">SinkOptions (class in fsspec_data)</a>
 
       <ul>
         <li><a href="autoapi/fsspec_data/tables/index.html#fsspec_data.tables.SinkOptions">(class in fsspec_data.tables)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource.sinks">sinks (fsspec_data.SinkDataSource attribute)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.sinks">(fsspec_data.writable.SinkDataSource attribute)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/tests/test_async_sources/index.html#fsspec_data.tests.test_async_sources.AsyncFile.size">size (fsspec_data.tests.test_async_sources.AsyncFile attribute)</a>
@@ -3461,11 +3602,15 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaProvenance.source">(fsspec_data.SchemaProvenance attribute)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SinkDataSource.source">(fsspec_data.SinkDataSource attribute)</a>
+</li>
         <li><a href="autoapi/fsspec_data/tables/index.html#fsspec_data.tables.WatchPosition.source">(fsspec_data.tables.WatchPosition attribute)</a>
 </li>
         <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view.DataViewFileSystem.source">(fsspec_data.view.DataViewFileSystem attribute)</a>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.WatchPosition.source">(fsspec_data.WatchPosition attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.source">(fsspec_data.writable.SinkDataSource attribute)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.FieldMapping.source_index">source_index (fsspec_data.FieldMapping attribute)</a>
@@ -3546,6 +3691,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.Facet.TABLE">(fsspec_data.Facet attribute)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.Tables.table">table (fsspec_data.tests.test_writable_sources.Tables attribute)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_cleanup/index.html#fsspec_data.tests.test_cleanup.table">table() (in module fsspec_data.tests.test_cleanup)</a>
 </li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.RecoveryToken.table_id">table_id (fsspec_data.RecoveryToken attribute)</a>
@@ -3558,6 +3705,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.WatchPosition.table_id">(fsspec_data.WatchPosition attribute)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.Tables">Tables (class in fsspec_data.tests.test_writable_sources)</a>
+</li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.TableSnapshot">TableSnapshot (class in fsspec_data)</a>
 
       <ul>
@@ -3643,6 +3792,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/tests/test_async_tables/index.html#fsspec_data.tests.test_async_tables.test_async_watch_resumes_appends_finishes_and_replaces">test_async_watch_resumes_appends_finishes_and_replaces() (in module fsspec_data.tests.test_async_tables)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_schema/index.html#fsspec_data.tests.test_schema.test_avro_schemas_resolve_from_files_and_confluent">test_avro_schemas_resolve_from_files_and_confluent() (in module fsspec_data.tests.test_schema)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.test_binding_preserves_backend_writer_receipts_and_restart_retries">test_binding_preserves_backend_writer_receipts_and_restart_retries() (in module fsspec_data.tests.test_writable_sources)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_async_scan/index.html#fsspec_data.tests.test_async_scan.test_buffer_limits_report_failure_and_cleanup">test_buffer_limits_report_failure_and_cleanup() (in module fsspec_data.tests.test_async_scan)</a>
 </li>
@@ -3796,10 +3947,10 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_all/index.html#fsspec_data.tests.test_all.test_interchange_request_plans_arrow_to_arrow">test_interchange_request_plans_arrow_to_arrow() (in module fsspec_data.tests.test_all)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/tests/test_all/index.html#fsspec_data.tests.test_all.test_interchange_request_plans_registered_format_path">test_interchange_request_plans_registered_format_path() (in module fsspec_data.tests.test_all)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/tests/test_schema/index.html#fsspec_data.tests.test_schema.test_interchange_requests_resolve_references_for_direct_reads">test_interchange_requests_resolve_references_for_direct_reads() (in module fsspec_data.tests.test_schema)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_schema/index.html#fsspec_data.tests.test_schema.test_interchange_requests_use_their_schema_resolvers">test_interchange_requests_use_their_schema_resolvers() (in module fsspec_data.tests.test_schema)</a>
@@ -3847,6 +3998,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/tests/test_view/index.html#fsspec_data.tests.test_view.test_mapping_decides_what_appears">test_mapping_decides_what_appears() (in module fsspec_data.tests.test_view)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_tables/index.html#fsspec_data.tests.test_tables.test_marker_failure_does_not_undo_complete_publication">test_marker_failure_does_not_undo_complete_publication() (in module fsspec_data.tests.test_tables)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.test_mode_rejection_precedes_any_backend_effect">test_mode_rejection_precedes_any_backend_effect() (in module fsspec_data.tests.test_writable_sources)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_scan_identity/index.html#fsspec_data.tests.test_scan_identity.test_mutating_inputs_does_not_change_stored_identity">test_mutating_inputs_does_not_change_stored_identity() (in module fsspec_data.tests.test_scan_identity)</a>
 </li>
@@ -3970,6 +4123,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_describe/index.html#fsspec_data.tests.test_describe.test_selected_scan_preserves_existing_limits">test_selected_scan_preserves_existing_limits() (in module fsspec_data.tests.test_describe)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.test_selection_and_async_options_reach_original_source_unchanged">test_selection_and_async_options_reach_original_source_unchanged() (in module fsspec_data.tests.test_writable_sources)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_async_scan/index.html#fsspec_data.tests.test_async_scan.test_selection_schema_and_only_requested_column_reads">test_selection_schema_and_only_requested_column_reads() (in module fsspec_data.tests.test_async_scan)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_async_scan/index.html#fsspec_data.tests.test_async_scan.test_shared_read_survives_one_consumers_deadline">test_shared_read_survives_one_consumers_deadline() (in module fsspec_data.tests.test_async_scan)</a>
@@ -4010,6 +4165,10 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_async_sources/index.html#fsspec_data.tests.test_async_sources.test_unsupported_sources_do_not_fall_back_to_sync_calls">test_unsupported_sources_do_not_fall_back_to_sync_calls() (in module fsspec_data.tests.test_async_sources)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.test_view_native_table_alias_uses_same_binding">test_view_native_table_alias_uses_same_binding() (in module fsspec_data.tests.test_writable_sources)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_without_enabling_byte_writes">test_view_resolves_typed_sink_without_enabling_byte_writes() (in module fsspec_data.tests.test_writable_sources)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_view/index.html#fsspec_data.tests.test_view.test_views_check_arguments_paths_and_forms">test_views_check_arguments_paths_and_forms() (in module fsspec_data.tests.test_view)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_view/index.html#fsspec_data.tests.test_view.test_views_open_through_fsspec_urls">test_views_open_through_fsspec_urls() (in module fsspec_data.tests.test_view)</a>
@@ -4017,6 +4176,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/tests/test_tables/index.html#fsspec_data.tests.test_tables.test_watch_positions_include_s3_bucket_endpoint_and_exclude_credentials">test_watch_positions_include_s3_bucket_endpoint_and_exclude_credentials() (in module fsspec_data.tests.test_tables)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_watch/index.html#fsspec_data.tests.test_watch.test_watch_waits_for_commit_and_cancels_without_holding_gil">test_watch_waits_for_commit_and_cancels_without_holding_gil() (in module fsspec_data.tests.test_watch)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.test_writable_markers_use_canonical_paths_and_do_not_mutate_source">test_writable_markers_use_canonical_paths_and_do_not_mutate_source() (in module fsspec_data.tests.test_writable_sources)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_tables/index.html#fsspec_data.tests.test_tables.test_writer_schema_and_memory_validation_leaves_no_publication">test_writer_schema_and_memory_validation_leaves_no_publication() (in module fsspec_data.tests.test_tables)</a>
 </li>
@@ -4128,6 +4289,12 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/tables/index.html#fsspec_data.tables.WatchPosition">(class in fsspec_data.tables)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/fsspec_data/describe/index.html#fsspec_data.describe.Node.writable">writable (fsspec_data.describe.Node attribute)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.Node.writable">(fsspec_data.Node attribute)</a>
+</li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataWriter.write_batch">write_batch() (fsspec_data.DataWriter method)</a>
 
       <ul>
@@ -4138,6 +4305,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.TableWriter.write_batch">(fsspec_data.TableWriter method)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.WriteMode">WriteMode (in module fsspec_data.writable)</a>
+</li>
   </ul></td>
 </tr></table>
 

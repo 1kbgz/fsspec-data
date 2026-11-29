@@ -113,6 +113,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../../docs/how-to-bind-sinks.html">
+      <span class="fd-link-text">Use a table sink through a data view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../../docs/manifest-tables.html">
       <span class="fd-link-text">Manifest table reference</span>
     </a>
@@ -325,12 +330,22 @@
       <span class="fd-link-text">fsspec_data.tests.test_watch</span>
     </a>
   </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_writable_sources/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_writable_sources</span>
+    </a>
+  </li>
 </ul>
     </details>
   </li>
   <li class="fd-tree-item">
     <a class="fd-link" href="../view/index.html">
       <span class="fd-link-text">fsspec_data.view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../writable/index.html">
+      <span class="fd-link-text">fsspec_data.writable</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -411,6 +426,9 @@
     <a href="#fsspec_data.describe.Node.native_format">Node.native_format</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.Node.writable">Node.writable</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.Node.has">Node.has()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -436,6 +454,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.DataSource.scan_async">DataSource.scan_async()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.DataSource.sink">DataSource.sink()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.DataSource.open_raw">DataSource.open_raw()</a>
@@ -593,7 +614,7 @@ facets as files; the backend never knows which forms are requested.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.describe.Node">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.describe.</span></span><span class="sig-name descname"><span class="pre">Node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">facets</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Iterable</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#fsspec_data.describe.Facet" title="fsspec_data.describe.Facet"><span class="pre">Facet</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">native_format</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../interchange/index.html#fsspec_data.interchange.DataFormat" title="fsspec_data.interchange.DataFormat"><span class="pre">fsspec_data.interchange.DataFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#Node"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.Node" title="Link to this definition">¶</a></dt>
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.describe.</span></span><span class="sig-name descname"><span class="pre">Node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">facets</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Iterable</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#fsspec_data.describe.Facet" title="fsspec_data.describe.Facet"><span class="pre">Facet</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">native_format</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../interchange/index.html#fsspec_data.interchange.DataFormat" title="fsspec_data.interchange.DataFormat"><span class="pre">fsspec_data.interchange.DataFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">writable</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Iterable</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#fsspec_data.describe.Facet" title="fsspec_data.describe.Facet"><span class="pre">Facet</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#Node"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.Node" title="Link to this definition">¶</a></dt>
 <dd><p>A node in a backend’s namespace and the facets it offers. <code class="docutils literal notranslate"><span class="pre">native_format</span></code> is the
 encoding of the raw bytes when they hold the node’s rows, such as a CSV object.</p>
 <dl class="py attribute">
@@ -609,6 +630,11 @@ encoding of the raw bytes when they hold the node’s rows, such as a CSV object
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.describe.Node.native_format">
 <span class="sig-name descname"><span class="pre">native_format</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../interchange/index.html#fsspec_data.interchange.DataFormat" title="fsspec_data.interchange.DataFormat"><span class="pre">fsspec_data.interchange.DataFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.describe.Node.native_format" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.describe.Node.writable">
+<span class="sig-name descname"><span class="pre">writable</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">frozenset</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#fsspec_data.describe.Facet" title="fsspec_data.describe.Facet"><span class="pre">Facet</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data.describe.Node.writable" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -667,6 +693,12 @@ view does not show the same rows twice.</p>
 <dd class="field-odd"><p></p></dd>
 </dl>
 <p>Scan asynchronously with selection and limits; requires backend support.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.describe.DataSource.sink">
+<em class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">sink</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../sink/index.html#fsspec_data.sink.DataSink" title="fsspec_data.sink.DataSink"><span class="pre">fsspec_data.sink.DataSink</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="../sink/index.html#fsspec_data.sink.DataWriter" title="fsspec_data.sink.DataWriter"><span class="pre">fsspec_data.sink.DataWriter</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#DataSource.sink"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.DataSource.sink" title="Link to this definition">¶</a></dt>
+<dd><p>Return an explicitly configured table sink; sources are read-only by default.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -850,6 +882,9 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.describe.Node.native_format">Node.native_format</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.Node.writable">Node.writable</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.Node.has">Node.has()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -875,6 +910,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.DataSource.scan_async">DataSource.scan_async()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.DataSource.sink">DataSource.sink()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.DataSource.open_raw">DataSource.open_raw()</a>
