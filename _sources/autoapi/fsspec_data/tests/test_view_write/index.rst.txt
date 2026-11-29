@@ -4,6 +4,14 @@ fsspec_data.tests.test_view_write
 .. py:module:: fsspec_data.tests.test_view_write
 
 
+Attributes
+----------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_view_write.FORMATS
+
+
 Functions
 ---------
 
@@ -33,10 +41,25 @@ Functions
    fsspec_data.tests.test_view_write.test_direct_binary_context_aborts_where_generic_fsspec_wrapper_only_closes
    fsspec_data.tests.test_view_write.test_text_reads_remain_available
    fsspec_data.tests.test_view_write.test_bound_file_source_refreshes_cached_backend_metadata
+   fsspec_data.tests.test_view_write.test_embedded_write_schema_rejects_unexpected_fields
+   fsspec_data.tests.test_view_write.test_jsonl_write_rejects_lossy_or_malformed_input
+   fsspec_data.tests.test_view_write.test_jsonl_strict_writes_preserve_permissive_projection_reads
+   fsspec_data.tests.test_view_write.test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls
+   fsspec_data.tests.test_view_write.test_jsonl_nullable_fields_can_be_absent
+   fsspec_data.tests.test_view_write.test_binary_write_rejects_incomplete_or_trailing_input
+   fsspec_data.tests.test_view_write.test_additional_formats_enforce_decoded_batch_bound
+   fsspec_data.tests.test_view_write.test_avro_write_rejects_invalid_block_framing_after_valid_records
+   fsspec_data.tests.test_view_write.test_avro_write_rejects_bad_sync_marker
+   fsspec_data.tests.test_view_write.test_avro_write_accepts_multiple_complete_blocks
+   fsspec_data.tests.test_view_write.test_avro_write_accepts_compressed_blocks
 
 
 Module Contents
 ---------------
+
+.. py:data:: FORMATS
+   :value: ['parquet', 'csv', 'arrow', 'jsonl', 'avro']
+
 
 .. py:function:: encode(values, format='parquet')
 
@@ -50,7 +73,7 @@ Module Contents
 
 .. py:function:: test_context_exception_drop_and_discard_preserve_original(view)
 
-.. py:function:: test_append_retry_uses_stable_keys_positions_and_whole_input(view)
+.. py:function:: test_append_retry_uses_stable_keys_positions_and_whole_input(view, format)
 
 .. py:function:: test_decode_failure_aborts_all_batches(view, path, payload)
 
@@ -64,13 +87,13 @@ Module Contents
 
 .. py:function:: test_read_limits_do_not_truncate_written_input(view)
 
-.. py:function:: test_empty_encoded_table_replaces_with_zero_rows(view)
+.. py:function:: test_empty_encoded_table_replaces_with_zero_rows(view, format)
 
 .. py:function:: test_pyarrow_writer_uses_binary_file_interface(view)
 
-.. py:function:: test_uncertain_publication_retains_writer_and_resolves_without_replay(s3_store, monkeypatch)
+.. py:function:: test_uncertain_publication_retains_writer_and_resolves_without_replay(s3_store, monkeypatch, format)
 
-.. py:function:: test_sqlite_rendered_file_replace_append_and_retry(tmp_path)
+.. py:function:: test_sqlite_rendered_file_replace_append_and_retry(tmp_path, format)
 
 .. py:function:: test_non_row_writer_is_aborted_before_accepting_input(view, monkeypatch)
 
@@ -85,4 +108,26 @@ Module Contents
 .. py:function:: test_text_reads_remain_available(view)
 
 .. py:function:: test_bound_file_source_refreshes_cached_backend_metadata()
+
+.. py:function:: test_embedded_write_schema_rejects_unexpected_fields(view, format)
+
+.. py:function:: test_jsonl_write_rejects_lossy_or_malformed_input(view, payload)
+
+.. py:function:: test_jsonl_strict_writes_preserve_permissive_projection_reads(view)
+
+.. py:function:: test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls(schema, payload)
+
+.. py:function:: test_jsonl_nullable_fields_can_be_absent(view)
+
+.. py:function:: test_binary_write_rejects_incomplete_or_trailing_input(view, format, damage)
+
+.. py:function:: test_additional_formats_enforce_decoded_batch_bound(view, format)
+
+.. py:function:: test_avro_write_rejects_invalid_block_framing_after_valid_records(view, suffix)
+
+.. py:function:: test_avro_write_rejects_bad_sync_marker(view)
+
+.. py:function:: test_avro_write_accepts_multiple_complete_blocks(view)
+
+.. py:function:: test_avro_write_accepts_compressed_blocks(view)
 

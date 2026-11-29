@@ -1,0 +1,48 @@
+test_kafka_view_writes
+======================
+
+.. py:module:: test_kafka_view_writes
+
+.. autoapi-nested-parse::
+
+   Optional live tests: KAFKA_TEST_BOOTSTRAP must name a disposable broker.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   test_kafka_view_writes.BOOTSTRAP
+   test_kafka_view_writes.pytestmark
+   test_kafka_view_writes.FORMATS
+   test_kafka_view_writes.SCHEMA
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   test_kafka_view_writes.destination
+   test_kafka_view_writes.test_kafka_encoded_append_retry_and_rejection
+
+
+Module Contents
+---------------
+
+.. py:data:: BOOTSTRAP
+
+.. py:data:: pytestmark
+
+.. py:data:: FORMATS
+   :value: ['parquet', 'csv', 'arrow', 'jsonl', 'avro']
+
+
+.. py:data:: SCHEMA
+
+.. py:function:: destination()
+
+.. py:function:: test_kafka_encoded_append_retry_and_rejection(destination, format)
+

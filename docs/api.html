@@ -119,7 +119,7 @@
   </li>
   <li class="fd-tree-item">
     <a class="fd-link" href="how-to-write-view-files.html">
-      <span class="fd-link-text">How to write Parquet or CSV through a data view</span>
+      <span class="fd-link-text">How to write table files through a data view</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -371,6 +371,11 @@
 </ul>
     </details>
   </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/test_kafka_view_writes/index.html">
+      <span class="fd-link-text">test_kafka_view_writes</span>
+    </a>
+  </li>
 </ul>
     </details>
   </li>
@@ -620,7 +625,7 @@ removes it. A new name under a directory of the view maps to the same name under
 directory’s node, including parents the view does not list, such as a new key prefix in a
 <code class="docutils literal notranslate"><span class="pre">kafka+records</span></code> topic; the wrapped filesystem decides whether it can create them. Closing a
 written file clears the view’s cached listings and sizes. Removing a rendered file or writing
-metadata, schema, or index entries raises <code class="docutils literal notranslate"><span class="pre">PermissionError</span></code>. Parquet and CSV table renderings
+metadata, schema, or index entries raises <code class="docutils literal notranslate"><span class="pre">PermissionError</span></code>. Table renderings using the built-in codecs
 accept <a class="reference internal" href="#encoded-table-writes"><span class="xref myst">encoded writes</span></a> when the logical node has an explicit sink
 binding. A view built from a <code class="docutils literal notranslate"><span class="pre">source</span></code> alone can use these bindings but cannot write raw bytes.</p>
 <p>Nested schema options have a <code class="docutils literal notranslate"><span class="pre">fields</span></code> list. Each field has <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code>, and optional
@@ -1168,7 +1173,8 @@ no protocol factory or automatic inference of transactional table writes from fi
 <section id="encoded-table-writes">
 <h2>Encoded table writes<a class="headerlink" href="#encoded-table-writes" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">DataViewFileSystem.open(path,</span> <span class="pre">&quot;wb&quot;</span> <span class="pre">|</span> <span class="pre">&quot;ab&quot;,</span> <span class="pre">**options)</span></code> returns an <code class="docutils literal notranslate"><span class="pre">EncodedTableFile</span></code> for an
-existing Parquet or CSV table rendering whose logical node advertises a writable table facet.
+existing Arrow IPC, Parquet, CSV, JSONL, or Avro table rendering whose logical node advertises
+a writable table facet.
 <code class="docutils literal notranslate"><span class="pre">wb</span></code> opens the bound sink in <code class="docutils literal notranslate"><span class="pre">replace</span></code> mode; <code class="docutils literal notranslate"><span class="pre">ab</span></code> opens it in <code class="docutils literal notranslate"><span class="pre">append</span></code> mode. Unsupported sink
 modes fail before accepting input. Each handle accepts one complete encoded file. Append
 decodes that file and appends its rows; it does not concatenate Parquet bytes or CSV headers.
@@ -1183,9 +1189,17 @@ context exceptions, so it can publish even when its surrounding block fails. Exc
 abort requires the direct binary handle from <code class="docutils literal notranslate"><span class="pre">view.open(...)</span></code>. Text/compression wrappers,
 update/exclusive modes, and <code class="docutils literal notranslate"><span class="pre">autocommit=False</span></code> / fsspec transactions are unsupported for
 rendered table writes. Existing raw-file operations retain their backend behavior.</p>
-<p>The logical destination schema is captured when opening the writer. Parquet’s embedded schema
-must match it through an exact schema plan. CSV requires a UTF-8 header matching destination
-field names and order and decodes values with the destination schema. Schema-converted views
+<p>The logical destination schema is captured when opening the writer. Embedded schemas in
+Parquet, Arrow IPC streams, and Avro object container files must match it through an exact
+schema plan. CSV requires a UTF-8 header matching destination field names and order and
+decodes values with the destination schema. JSONL uses that schema with strict field checking:
+unexpected fields, including inside structs and lists, fail instead of being discarded.
+Missing nullable fields become null; missing or null non-nullable fields fail. The ordinary
+JSONL read codec retains its existing permissive field selection behavior. A rendered <code class="docutils literal notranslate"><span class="pre">.json</span></code>
+array is not a JSONL codec and does not accept writes. Arrow IPC file-format input is not an
+IPC stream, and trailing bytes after an IPC stream are rejected. Avro uploads validate block
+counts, sizes, and sync markers before decoding; an incomplete final block fails even if the
+ordinary Avro read decoder would accept it as end of file. Schema-converted views
 reject writes; their read transformations are not inverted. View <code class="docutils literal notranslate"><span class="pre">row_limit</span></code> and <code class="docutils literal notranslate"><span class="pre">byte_limit</span></code>
 do not truncate input. The view’s positive <code class="docutils literal notranslate"><span class="pre">batch_size</span></code> controls decoding.</p>
 <p>Additional <code class="docutils literal notranslate"><span class="pre">open</span></code> keyword arguments:</p>
@@ -1241,7 +1255,7 @@ wrapped source; <code class="docutils literal notranslate"><span class="pre">Fil
 successful publication exposes <code class="docutils literal notranslate"><span class="pre">publication_receipt</span></code> and <code class="docutils literal notranslate"><span class="pre">write_handle</span></code> on the exception;
 the handle remains committed and cannot publish again. Direct writers obtained from <code class="docutils literal notranslate"><span class="pre">sink()</span></code>
 still require caller-managed cache refresh.</p>
-<p>See <a class="reference internal" href="how-to-write-view-files.html"><span class="std std-doc">write Parquet or CSV through a data view</span></a>.</p>
+<p>See <a class="reference internal" href="how-to-write-view-files.html"><span class="std std-doc">write table files through a data view</span></a>.</p>
 </section>
 <section id="shared-sink-interfaces">
 <h2>Shared sink interfaces<a class="headerlink" href="#shared-sink-interfaces" title="Link to this heading">¶</a></h2>

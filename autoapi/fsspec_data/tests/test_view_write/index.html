@@ -119,7 +119,7 @@
   </li>
   <li class="fd-tree-item">
     <a class="fd-link" href="../../../../docs/how-to-write-view-files.html">
-      <span class="fd-link-text">How to write Parquet or CSV through a data view</span>
+      <span class="fd-link-text">How to write table files through a data view</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -371,6 +371,11 @@
 </ul>
     </details>
   </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../../test_kafka_view_writes/index.html">
+      <span class="fd-link-text">test_kafka_view_writes</span>
+    </a>
+  </li>
 </ul>
     </details>
   </li>
@@ -396,10 +401,16 @@
     </button>
     <div id="fd-toc-mobile" hidden><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
+    <a href="#attributes">Attributes</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#functions">Functions</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#module-contents">Module Contents</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.FORMATS">FORMATS</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_view_write.encode">encode()</a>
@@ -473,6 +484,39 @@
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_view_write.test_bound_file_source_refreshes_cached_backend_metadata">test_bound_file_source_refreshes_cached_backend_metadata()</a>
   </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_embedded_write_schema_rejects_unexpected_fields">test_embedded_write_schema_rejects_unexpected_fields()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_jsonl_write_rejects_lossy_or_malformed_input">test_jsonl_write_rejects_lossy_or_malformed_input()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_jsonl_strict_writes_preserve_permissive_projection_reads">test_jsonl_strict_writes_preserve_permissive_projection_reads()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls">test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_jsonl_nullable_fields_can_be_absent">test_jsonl_nullable_fields_can_be_absent()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_binary_write_rejects_incomplete_or_trailing_input">test_binary_write_rejects_incomplete_or_trailing_input()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_additional_formats_enforce_decoded_batch_bound">test_additional_formats_enforce_decoded_batch_bound()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_avro_write_rejects_invalid_block_framing_after_valid_records">test_avro_write_rejects_invalid_block_framing_after_valid_records()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_avro_write_rejects_bad_sync_marker">test_avro_write_rejects_bad_sync_marker()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_avro_write_accepts_multiple_complete_blocks">test_avro_write_accepts_multiple_complete_blocks()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_avro_write_accepts_compressed_blocks">test_avro_write_accepts_compressed_blocks()</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -499,6 +543,16 @@
       <div class="fd-prose">
   <section id="module-fsspec_data.tests.test_view_write">
 <span id="fsspec-data-tests-test-view-write"></span><h1>fsspec_data.tests.test_view_write<a class="headerlink" href="#module-fsspec_data.tests.test_view_write" title="Link to this heading">¶</a></h1>
+<section id="attributes">
+<h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading">¶</a></h2>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.FORMATS" title="fsspec_data.tests.test_view_write.FORMATS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FORMATS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+</tbody>
+</table>
+</section>
 <section id="functions">
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
 <table class="autosummary longtable docutils align-default">
@@ -521,7 +575,7 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_context_exception_drop_and_discard_preserve_original" title="fsspec_data.tests.test_view_write.test_context_exception_drop_and_discard_preserve_original"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_context_exception_drop_and_discard_preserve_original</span></code></a>(view)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_append_retry_uses_stable_keys_positions_and_whole_input" title="fsspec_data.tests.test_view_write.test_append_retry_uses_stable_keys_positions_and_whole_input"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_append_retry_uses_stable_keys_positions_and_whole_input</span></code></a>(view)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_append_retry_uses_stable_keys_positions_and_whole_input" title="fsspec_data.tests.test_view_write.test_append_retry_uses_stable_keys_positions_and_whole_input"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_append_retry_uses_stable_keys_positions_and_whole_input</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_decode_failure_aborts_all_batches" title="fsspec_data.tests.test_view_write.test_decode_failure_aborts_all_batches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_decode_failure_aborts_all_batches</span></code></a>(view, path, payload)</p></td>
@@ -542,7 +596,7 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_read_limits_do_not_truncate_written_input" title="fsspec_data.tests.test_view_write.test_read_limits_do_not_truncate_written_input"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_read_limits_do_not_truncate_written_input</span></code></a>(view)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_empty_encoded_table_replaces_with_zero_rows" title="fsspec_data.tests.test_view_write.test_empty_encoded_table_replaces_with_zero_rows"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_empty_encoded_table_replaces_with_zero_rows</span></code></a>(view)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_empty_encoded_table_replaces_with_zero_rows" title="fsspec_data.tests.test_view_write.test_empty_encoded_table_replaces_with_zero_rows"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_empty_encoded_table_replaces_with_zero_rows</span></code></a>(view, ...)</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_pyarrow_writer_uses_binary_file_interface" title="fsspec_data.tests.test_view_write.test_pyarrow_writer_uses_binary_file_interface"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_pyarrow_writer_uses_binary_file_interface</span></code></a>(view)</p></td>
@@ -575,11 +629,49 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_bound_file_source_refreshes_cached_backend_metadata" title="fsspec_data.tests.test_view_write.test_bound_file_source_refreshes_cached_backend_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_bound_file_source_refreshes_cached_backend_metadata</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_embedded_write_schema_rejects_unexpected_fields" title="fsspec_data.tests.test_view_write.test_embedded_write_schema_rejects_unexpected_fields"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_embedded_write_schema_rejects_unexpected_fields</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_jsonl_write_rejects_lossy_or_malformed_input" title="fsspec_data.tests.test_view_write.test_jsonl_write_rejects_lossy_or_malformed_input"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_jsonl_write_rejects_lossy_or_malformed_input</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_jsonl_strict_writes_preserve_permissive_projection_reads" title="fsspec_data.tests.test_view_write.test_jsonl_strict_writes_preserve_permissive_projection_reads"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_jsonl_strict_writes_preserve_permissive_projection_reads</span></code></a>(view)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls" title="fsspec_data.tests.test_view_write.test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_jsonl_nullable_fields_can_be_absent" title="fsspec_data.tests.test_view_write.test_jsonl_nullable_fields_can_be_absent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_jsonl_nullable_fields_can_be_absent</span></code></a>(view)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_binary_write_rejects_incomplete_or_trailing_input" title="fsspec_data.tests.test_view_write.test_binary_write_rejects_incomplete_or_trailing_input"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_binary_write_rejects_incomplete_or_trailing_input</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_additional_formats_enforce_decoded_batch_bound" title="fsspec_data.tests.test_view_write.test_additional_formats_enforce_decoded_batch_bound"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_additional_formats_enforce_decoded_batch_bound</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_avro_write_rejects_invalid_block_framing_after_valid_records" title="fsspec_data.tests.test_view_write.test_avro_write_rejects_invalid_block_framing_after_valid_records"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_avro_write_rejects_invalid_block_framing_after_valid_records</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_avro_write_rejects_bad_sync_marker" title="fsspec_data.tests.test_view_write.test_avro_write_rejects_bad_sync_marker"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_avro_write_rejects_bad_sync_marker</span></code></a>(view)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_avro_write_accepts_multiple_complete_blocks" title="fsspec_data.tests.test_view_write.test_avro_write_accepts_multiple_complete_blocks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_avro_write_accepts_multiple_complete_blocks</span></code></a>(view)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_view_write.test_avro_write_accepts_compressed_blocks" title="fsspec_data.tests.test_view_write.test_avro_write_accepts_compressed_blocks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_avro_write_accepts_compressed_blocks</span></code></a>(view)</p></td>
+<td><p></p></td>
+</tr>
 </tbody>
 </table>
 </section>
 <section id="module-contents">
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">¶</a></h2>
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.FORMATS">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">FORMATS</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">['parquet',</span> <span class="pre">'csv',</span> <span class="pre">'arrow',</span> <span class="pre">'jsonl',</span> <span class="pre">'avro']</span></em><a class="headerlink" href="#fsspec_data.tests.test_view_write.FORMATS" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.encode">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">encode</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'parquet'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.encode" title="Link to this definition">¶</a></dt>
@@ -612,7 +704,7 @@
 
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_append_retry_uses_stable_keys_positions_and_whole_input">
-<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_append_retry_uses_stable_keys_positions_and_whole_input</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_append_retry_uses_stable_keys_positions_and_whole_input" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_append_retry_uses_stable_keys_positions_and_whole_input</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_append_retry_uses_stable_keys_positions_and_whole_input" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -647,7 +739,7 @@
 
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_empty_encoded_table_replaces_with_zero_rows">
-<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_empty_encoded_table_replaces_with_zero_rows</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_empty_encoded_table_replaces_with_zero_rows" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_empty_encoded_table_replaces_with_zero_rows</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_empty_encoded_table_replaces_with_zero_rows" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -657,12 +749,12 @@
 
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_uncertain_publication_retains_writer_and_resolves_without_replay">
-<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_uncertain_publication_retains_writer_and_resolves_without_replay</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monkeypatch</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_uncertain_publication_retains_writer_and_resolves_without_replay" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_uncertain_publication_retains_writer_and_resolves_without_replay</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monkeypatch</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_uncertain_publication_retains_writer_and_resolves_without_replay" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_sqlite_rendered_file_replace_append_and_retry">
-<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_sqlite_rendered_file_replace_append_and_retry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_sqlite_rendered_file_replace_append_and_retry" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_sqlite_rendered_file_replace_append_and_retry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_sqlite_rendered_file_replace_append_and_retry" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -698,6 +790,61 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_bound_file_source_refreshes_cached_backend_metadata">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_bound_file_source_refreshes_cached_backend_metadata</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_bound_file_source_refreshes_cached_backend_metadata" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_embedded_write_schema_rejects_unexpected_fields">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_embedded_write_schema_rejects_unexpected_fields</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_embedded_write_schema_rejects_unexpected_fields" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_jsonl_write_rejects_lossy_or_malformed_input">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_jsonl_write_rejects_lossy_or_malformed_input</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">payload</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_jsonl_write_rejects_lossy_or_malformed_input" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_jsonl_strict_writes_preserve_permissive_projection_reads">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_jsonl_strict_writes_preserve_permissive_projection_reads</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_jsonl_strict_writes_preserve_permissive_projection_reads" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">payload</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_jsonl_nullable_fields_can_be_absent">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_jsonl_nullable_fields_can_be_absent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_jsonl_nullable_fields_can_be_absent" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_binary_write_rejects_incomplete_or_trailing_input">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_binary_write_rejects_incomplete_or_trailing_input</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">damage</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_binary_write_rejects_incomplete_or_trailing_input" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_additional_formats_enforce_decoded_batch_bound">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_additional_formats_enforce_decoded_batch_bound</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_additional_formats_enforce_decoded_batch_bound" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_avro_write_rejects_invalid_block_framing_after_valid_records">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_avro_write_rejects_invalid_block_framing_after_valid_records</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">suffix</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_avro_write_rejects_invalid_block_framing_after_valid_records" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_avro_write_rejects_bad_sync_marker">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_avro_write_rejects_bad_sync_marker</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_avro_write_rejects_bad_sync_marker" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_avro_write_accepts_multiple_complete_blocks">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_avro_write_accepts_multiple_complete_blocks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_avro_write_accepts_multiple_complete_blocks" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_view_write.test_avro_write_accepts_compressed_blocks">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_view_write.</span></span><span class="sig-name descname"><span class="pre">test_avro_write_accepts_compressed_blocks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">view</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_view_write.test_avro_write_accepts_compressed_blocks" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </section>
@@ -737,10 +884,16 @@
       <path class="fd-toc-thumb" fill="none" />
     </svg><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
+    <a href="#attributes">Attributes</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#functions">Functions</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#module-contents">Module Contents</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.FORMATS">FORMATS</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_view_write.encode">encode()</a>
@@ -813,6 +966,39 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_view_write.test_bound_file_source_refreshes_cached_backend_metadata">test_bound_file_source_refreshes_cached_backend_metadata()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_embedded_write_schema_rejects_unexpected_fields">test_embedded_write_schema_rejects_unexpected_fields()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_jsonl_write_rejects_lossy_or_malformed_input">test_jsonl_write_rejects_lossy_or_malformed_input()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_jsonl_strict_writes_preserve_permissive_projection_reads">test_jsonl_strict_writes_preserve_permissive_projection_reads()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls">test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_jsonl_nullable_fields_can_be_absent">test_jsonl_nullable_fields_can_be_absent()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_binary_write_rejects_incomplete_or_trailing_input">test_binary_write_rejects_incomplete_or_trailing_input()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_additional_formats_enforce_decoded_batch_bound">test_additional_formats_enforce_decoded_batch_bound()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_avro_write_rejects_invalid_block_framing_after_valid_records">test_avro_write_rejects_invalid_block_framing_after_valid_records()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_avro_write_rejects_bad_sync_marker">test_avro_write_rejects_bad_sync_marker()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_avro_write_accepts_multiple_complete_blocks">test_avro_write_accepts_multiple_complete_blocks()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_view_write.test_avro_write_accepts_compressed_blocks">test_avro_write_accepts_compressed_blocks()</a>
   </li>
 </ul>
 

@@ -119,7 +119,7 @@
   </li>
   <li class="fd-tree-item">
     <a class="fd-link" href="../../docs/how-to-write-view-files.html">
-      <span class="fd-link-text">How to write Parquet or CSV through a data view</span>
+      <span class="fd-link-text">How to write table files through a data view</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -370,6 +370,11 @@
   </li>
 </ul>
     </details>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../test_kafka_view_writes/index.html">
+      <span class="fd-link-text">test_kafka_view_writes</span>
+    </a>
   </li>
 </ul>
     </details>
@@ -3772,8 +3777,8 @@ container’s index of its children <code class="docutils literal notranslate"><
 <p>Raw files pass writes and deletes to the wrapped filesystem unchanged: opening a raw
 file, or a new name under a directory, with <code class="docutils literal notranslate"><span class="pre">&quot;wb&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;ab&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;xb&quot;</span></code> writes the
 node’s path, and <code class="docutils literal notranslate"><span class="pre">rm_file</span></code> removes it. Removing a rendered file or writing a metadata,
-schema, or index entry raises <code class="docutils literal notranslate"><span class="pre">PermissionError</span></code>. Table renderings in Parquet
-or CSV accept binary writes through an explicitly bound sink. A view built from a
+schema, or index entry raises <code class="docutils literal notranslate"><span class="pre">PermissionError</span></code>. Table renderings in the built-in
+codecs accept binary writes through an explicitly bound sink. A view built from a
 <code class="docutils literal notranslate"><span class="pre">source</span></code> without a filesystem cannot write raw bytes.</p>
 <p>Create and configure file-system instance</p>
 <p>Instances may be cachable, so if similar enough arguments are seen

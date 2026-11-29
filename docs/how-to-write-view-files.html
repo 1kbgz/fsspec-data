@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>How to write Parquet or CSV through a data view &#8212; fsspec-data v0.10.0</title>
+    <title>How to write table files through a data view &#8212; fsspec-data v0.10.0</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../_static/fuma.css?v=ca04d621" />
     <link rel="stylesheet" type="text/css" href="../_static/fuma-code.css?v=a950e949" />
@@ -119,7 +119,7 @@
   </li>
   <li class="fd-tree-item">
     <a class="fd-link fd-current" href="#">
-      <span class="fd-link-text">How to write Parquet or CSV through a data view</span>
+      <span class="fd-link-text">How to write table files through a data view</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -371,6 +371,11 @@
 </ul>
     </details>
   </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/test_kafka_view_writes/index.html">
+      <span class="fd-link-text">test_kafka_view_writes</span>
+    </a>
+  </li>
 </ul>
     </details>
   </li>
@@ -396,7 +401,7 @@
     </button>
     <div id="fd-toc-mobile" hidden><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
-    <a href="#">How to write Parquet or CSV through a data view</a>
+    <a href="#">How to write table files through a data view</a>
   </li>
 </ul>
 </div>
@@ -405,8 +410,8 @@
   <main id="fd-main">
     <article class="fd-page">
       <div class="fd-prose">
-  <section class="tex2jax_ignore mathjax_ignore" id="how-to-write-parquet-or-csv-through-a-data-view">
-<h1>How to write Parquet or CSV through a data view<a class="headerlink" href="#how-to-write-parquet-or-csv-through-a-data-view" title="Link to this heading">¶</a></h1>
+  <section class="tex2jax_ignore mathjax_ignore" id="how-to-write-table-files-through-a-data-view">
+<h1>How to write table files through a data view<a class="headerlink" href="#how-to-write-table-files-through-a-data-view" title="Link to this heading">¶</a></h1>
 <p>Start with an existing table and a <code class="docutils literal notranslate"><span class="pre">DataViewFileSystem</span></code> whose source binds that table’s sink,
 as in <a class="reference internal" href="how-to-bind-sinks.html"><span class="std std-doc">use a sink through a data view</span></a>. Include <code class="docutils literal notranslate"><span class="pre">replace</span></code> and <code class="docutils literal notranslate"><span class="pre">append</span></code>
 in the binding’s supported modes when the backend supports them. Include <code class="docutils literal notranslate"><span class="pre">csv</span></code> in the table
@@ -464,6 +469,27 @@ After a process restart, use the backend’s standalone recovery API with the sa
 Replacement uploads recover through this token, not by opening another <code class="docutils literal notranslate"><span class="pre">wb</span></code> handle.
 See <a class="reference internal" href="api.html#encoded-table-writes"><span class="std std-ref">encoded table writes</span></a> for supported modes, limits, and
 cleanup errors after publication.</p>
+<p>To write Arrow IPC streams, JSONL, or Avro object container files, expose those renderings and
+encode the input with the matching codec. Keep the destination’s existing schema:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_REGISTRY</span>
+
+<span class="n">view</span> <span class="o">=</span> <span class="n">DataViewFileSystem</span><span class="p">(</span><span class="s2">"main"</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span>
+                          <span class="n">mapping</span><span class="o">=</span><span class="p">{</span><span class="s2">"table"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"parquet"</span><span class="p">,</span> <span class="s2">"arrow"</span><span class="p">,</span> <span class="s2">"jsonl"</span><span class="p">,</span> <span class="s2">"avro"</span><span class="p">]})</span>
+<span class="k">for</span> <span class="nb">format</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"arrow"</span><span class="p">,</span> <span class="mi">14</span><span class="p">),</span> <span class="p">(</span><span class="s2">"jsonl"</span><span class="p">,</span> <span class="mi">15</span><span class="p">),</span> <span class="p">(</span><span class="s2">"avro"</span><span class="p">,</span> <span class="mi">16</span><span class="p">)]:</span>
+    <span class="n">batch</span> <span class="o">=</span> <span class="n">pa</span><span class="o">.</span><span class="n">record_batch</span><span class="p">({</span><span class="s2">"id"</span><span class="p">:</span> <span class="p">[</span><span class="n">value</span><span class="p">]})</span>
+    <span class="n">payload</span> <span class="o">=</span> <span class="n">DEFAULT_REGISTRY</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">format</span><span class="p">)</span><span class="o">.</span><span class="n">encode_batches</span><span class="p">([</span><span class="n">batch</span><span class="p">])</span>
+    <span class="k">with</span> <span class="n">view</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="sa">f</span><span class="s2">"orders.</span><span class="si">{</span><span class="nb">format</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"ab"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
+        <span class="n">file</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>JSONL writes reject fields outside the destination schema, including nested fields. Remove
+unwanted fields explicitly before encoding. Use <code class="docutils literal notranslate"><span class="pre">.jsonl</span></code> for newline-delimited records;
+<code class="docutils literal notranslate"><span class="pre">.json</span></code> renderings contain arrays and remain read-only. For append retries, retain the exact
+encoded bytes instead of encoding them again: container metadata, such as Avro sync markers,
+can change between encodings and produce a different upload identity.</p>
+<p>Kafka bindings must use the message-value schema; Kafka envelope columns
+such as offset and timestamp are not sink fields. Kafka’s current sink supports append,
+not replacement.</p>
 </section>
 
 
@@ -500,7 +526,7 @@ cleanup errors after publication.</p>
       <path class="fd-toc-thumb" fill="none" />
     </svg><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
-    <a href="#">How to write Parquet or CSV through a data view</a>
+    <a href="#">How to write table files through a data view</a>
   </li>
 </ul>
 

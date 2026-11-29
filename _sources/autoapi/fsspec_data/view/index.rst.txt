@@ -90,8 +90,8 @@ Module Contents
    Raw files pass writes and deletes to the wrapped filesystem unchanged: opening a raw
    file, or a new name under a directory, with ``"wb"``, ``"ab"``, or ``"xb"`` writes the
    node's path, and ``rm_file`` removes it. Removing a rendered file or writing a metadata,
-   schema, or index entry raises ``PermissionError``. Table renderings in Parquet
-   or CSV accept binary writes through an explicitly bound sink. A view built from a
+   schema, or index entry raises ``PermissionError``. Table renderings in the built-in
+   codecs accept binary writes through an explicitly bound sink. A view built from a
    ``source`` without a filesystem cannot write raw bytes.
 
    Create and configure file-system instance

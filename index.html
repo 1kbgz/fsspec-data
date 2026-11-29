@@ -118,7 +118,7 @@
   </li>
   <li class="fd-tree-item">
     <a class="fd-link" href="docs/how-to-write-view-files.html">
-      <span class="fd-link-text">How to write Parquet or CSV through a data view</span>
+      <span class="fd-link-text">How to write table files through a data view</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -370,6 +370,11 @@
 </ul>
     </details>
   </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="autoapi/test_kafka_view_writes/index.html">
+      <span class="fd-link-text">test_kafka_view_writes</span>
+    </a>
+  </li>
 </ul>
     </details>
   </li>
@@ -422,7 +427,7 @@
 <p><code class="docutils literal notranslate"><span class="pre">fsspec-data</span></code> plans schema mappings and executes them over Arrow record batches.
 Codecs handle Arrow IPC, Parquet, CSV, and JSONL. The <code class="docutils literal notranslate"><span class="pre">dataview</span></code> filesystem
 exposes converted files, schemas, and metadata of any source and passes writes to raw files
-through to it. Bound table sinks accept Parquet and CSV file writes. A separate converter
+through to it. Bound table sinks accept Arrow IPC, Parquet, CSV, JSONL, and Avro file writes. A separate converter
 registry handles resources such as Xarray datasets and Zarr stores.</p>
 <section id="start-here">
 <h2>Start here<a class="headerlink" href="#start-here" title="Link to this heading">¶</a></h2>
@@ -438,7 +443,7 @@ batch iteration, and encoded output.</p>
 Parquet tables, positioned writes, and recovery.
 <a class="reference internal" href="docs/how-to-bind-sinks.html"><span class="std std-doc">Use a sink through a data view</span></a> connects configured table writers
 to logical source paths while preserving their backend options and receipts.
-<a class="reference internal" href="docs/how-to-write-view-files.html"><span class="std std-doc">Write Parquet or CSV through a data view</span></a> covers file handles,
+<a class="reference internal" href="docs/how-to-write-view-files.html"><span class="std std-doc">Write table files through a data view</span></a> covers file handles,
 append retries, and publication recovery.
 <a class="reference internal" href="docs/how-to-convert-resources.html"><span class="std std-doc">Convert Xarray and Zarr resources</span></a> covers native
 resource routes and converter registration.</p>

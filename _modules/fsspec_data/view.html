@@ -523,7 +523,7 @@ window.runMermaid = runMermaid;</script>
   </li>
   <li class="fd-tree-item">
     <a class="fd-link" href="../../docs/how-to-write-view-files.html">
-      <span class="fd-link-text">How to write Parquet or CSV through a data view</span>
+      <span class="fd-link-text">How to write table files through a data view</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -775,6 +775,11 @@ window.runMermaid = runMermaid;</script>
 </ul>
     </details>
   </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/test_kafka_view_writes/index.html">
+      <span class="fd-link-text">test_kafka_view_writes</span>
+    </a>
+  </li>
 </ul>
     </details>
   </li>
@@ -875,8 +880,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    Raw files pass writes and deletes to the wrapped filesystem unchanged: opening a raw</span>
 <span class="sd">    file, or a new name under a directory, with ``"wb"``, ``"ab"``, or ``"xb"`` writes the</span>
 <span class="sd">    node's path, and ``rm_file`` removes it. Removing a rendered file or writing a metadata,</span>
-<span class="sd">    schema, or index entry raises ``PermissionError``. Table renderings in Parquet</span>
-<span class="sd">    or CSV accept binary writes through an explicitly bound sink. A view built from a</span>
+<span class="sd">    schema, or index entry raises ``PermissionError``. Table renderings in the built-in</span>
+<span class="sd">    codecs accept binary writes through an explicitly bound sink. A view built from a</span>
 <span class="sd">    ``source`` without a filesystem cannot write raw bytes.</span>
 <span class="sd">    """</span>
 

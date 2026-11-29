@@ -523,7 +523,7 @@ window.runMermaid = runMermaid;</script>
   </li>
   <li class="fd-tree-item">
     <a class="fd-link" href="docs/how-to-write-view-files.html">
-      <span class="fd-link-text">How to write Parquet or CSV through a data view</span>
+      <span class="fd-link-text">How to write table files through a data view</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -774,6 +774,11 @@ window.runMermaid = runMermaid;</script>
   </li>
 </ul>
     </details>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="autoapi/test_kafka_view_writes/index.html">
+      <span class="fd-link-text">test_kafka_view_writes</span>
+    </a>
   </li>
 </ul>
     </details>
@@ -1582,6 +1587,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/tables/index.html#fsspec_data.tables.BatchReceipt">(class in fsspec_data.tables)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/test_kafka_view_writes/index.html#test_kafka_view_writes.BOOTSTRAP">BOOTSTRAP (in module test_kafka_view_writes)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.bound">bound() (in module fsspec_data.tests.test_writable_sources)</a>
 </li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataViewFileSystem.byte_limit">byte_limit (fsspec_data.DataViewFileSystem attribute)</a>
@@ -1942,14 +1949,14 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view.DEFAULT_MAPPING">(in module fsspec_data.view)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DEFAULT_REGISTRY">DEFAULT_REGISTRY (in module fsspec_data)</a>
 
       <ul>
         <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.DEFAULT_REGISTRY">(in module fsspec_data.interchange)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DEFAULT_SCHEMA_RESOLVERS">DEFAULT_SCHEMA_RESOLVERS (in module fsspec_data)</a>
 
       <ul>
@@ -1992,6 +1999,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.describe">(fsspec_data.writable.SinkDataSource method)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/test_kafka_view_writes/index.html#test_kafka_view_writes.destination">destination() (in module test_kafka_view_writes)</a>
+</li>
       <li><a href="autoapi/fsspec_data/backends/base/index.html#fsspec_data.backends.base.BaseBufferedFile.discard">discard() (fsspec_data.backends.base.BaseBufferedFile method)</a>
 
       <ul>
@@ -2192,6 +2201,12 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaRef.format">(fsspec_data.SchemaRef attribute)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.FORMATS">FORMATS (in module fsspec_data.tests.test_view_write)</a>
+
+      <ul>
+        <li><a href="autoapi/test_kafka_view_writes/index.html#test_kafka_view_writes.FORMATS">(in module test_kafka_view_writes)</a>
+</li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.RecoveryToken.from_json">from_json() (fsspec_data.RecoveryToken class method)</a>
 
       <ul>
@@ -2260,6 +2275,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/backends/http/index.html#module-fsspec_data.backends.http">module</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     fsspec_data.backends.sqlalchemy
 
@@ -2267,8 +2284,6 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/backends/sqlalchemy/index.html#module-fsspec_data.backends.sqlalchemy">module</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li>
     fsspec_data.confluent
 
@@ -2887,6 +2902,8 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="autoapi/fsspec_data/xarray_zarr/index.html#module-fsspec_data.xarray_zarr">fsspec_data.xarray_zarr</a>
 </li>
+        <li><a href="autoapi/test_kafka_view_writes/index.html#module-test_kafka_view_writes">test_kafka_view_writes</a>
+</li>
       </ul></li>
   </ul></td>
 </tr></table>
@@ -3210,6 +3227,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/tests/test_watch/index.html#fsspec_data.tests.test_watch.publish">(in module fsspec_data.tests.test_watch)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/test_kafka_view_writes/index.html#test_kafka_view_writes.pytestmark">pytestmark (in module test_kafka_view_writes)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -3557,7 +3576,11 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/tests/test_view_conversion/index.html#fsspec_data.tests.test_view_conversion.SCHEMA">SCHEMA (in module fsspec_data.tests.test_view_conversion)</a>
+
+      <ul>
+        <li><a href="autoapi/test_kafka_view_writes/index.html#test_kafka_view_writes.SCHEMA">(in module test_kafka_view_writes)</a>
 </li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataSource.schema">schema() (fsspec_data.DataSource method)</a>
 
       <ul>
@@ -3902,6 +3925,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_async_sources/index.html#fsspec_data.tests.test_async_sources.test_aclose_provider_error_is_preserved_without_repeating_close">test_aclose_provider_error_is_preserved_without_repeating_close() (in module fsspec_data.tests.test_async_sources)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_additional_formats_enforce_decoded_batch_bound">test_additional_formats_enforce_decoded_batch_bound() (in module fsspec_data.tests.test_view_write)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_append_retry_uses_stable_keys_positions_and_whole_input">test_append_retry_uses_stable_keys_positions_and_whole_input() (in module fsspec_data.tests.test_view_write)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_all/index.html#fsspec_data.tests.test_all.test_arrow_codec_declares_capabilities">test_arrow_codec_declares_capabilities() (in module fsspec_data.tests.test_all)</a>
@@ -3923,6 +3948,16 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/tests/test_async_tables/index.html#fsspec_data.tests.test_async_tables.test_async_watch_resumes_appends_finishes_and_replaces">test_async_watch_resumes_appends_finishes_and_replaces() (in module fsspec_data.tests.test_async_tables)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_schema/index.html#fsspec_data.tests.test_schema.test_avro_schemas_resolve_from_files_and_confluent">test_avro_schemas_resolve_from_files_and_confluent() (in module fsspec_data.tests.test_schema)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_avro_write_accepts_compressed_blocks">test_avro_write_accepts_compressed_blocks() (in module fsspec_data.tests.test_view_write)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_avro_write_accepts_multiple_complete_blocks">test_avro_write_accepts_multiple_complete_blocks() (in module fsspec_data.tests.test_view_write)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_avro_write_rejects_bad_sync_marker">test_avro_write_rejects_bad_sync_marker() (in module fsspec_data.tests.test_view_write)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_avro_write_rejects_invalid_block_framing_after_valid_records">test_avro_write_rejects_invalid_block_framing_after_valid_records() (in module fsspec_data.tests.test_view_write)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_binary_write_rejects_incomplete_or_trailing_input">test_binary_write_rejects_incomplete_or_trailing_input() (in module fsspec_data.tests.test_view_write)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_writable_sources/index.html#fsspec_data.tests.test_writable_sources.test_binding_preserves_backend_writer_receipts_and_restart_retries">test_binding_preserves_backend_writer_receipts_and_restart_retries() (in module fsspec_data.tests.test_writable_sources)</a>
 </li>
@@ -4044,6 +4079,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_all/index.html#fsspec_data.tests.test_all.test_embedded_schema_codecs_do_not_infer">test_embedded_schema_codecs_do_not_infer() (in module fsspec_data.tests.test_all)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_embedded_write_schema_rejects_unexpected_fields">test_embedded_write_schema_rejects_unexpected_fields() (in module fsspec_data.tests.test_view_write)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_empty_append_position_mismatch_is_rejected">test_empty_append_position_mismatch_is_rejected() (in module fsspec_data.tests.test_view_write)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_empty_encoded_table_replaces_with_zero_rows">test_empty_encoded_table_replaces_with_zero_rows() (in module fsspec_data.tests.test_view_write)</a>
@@ -4126,6 +4163,23 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_schema/index.html#fsspec_data.tests.test_schema.test_json_schema_rejects_ambiguous_constructs">test_json_schema_rejects_ambiguous_constructs() (in module fsspec_data.tests.test_schema)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_jsonl_nullable_fields_can_be_absent">test_jsonl_nullable_fields_can_be_absent() (in module fsspec_data.tests.test_view_write)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_jsonl_strict_writes_preserve_permissive_projection_reads">test_jsonl_strict_writes_preserve_permissive_projection_reads() (in module fsspec_data.tests.test_view_write)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls">test_jsonl_write_decoder_rejects_nested_extra_fields_and_required_nulls() (in module fsspec_data.tests.test_view_write)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_jsonl_write_rejects_lossy_or_malformed_input">test_jsonl_write_rejects_lossy_or_malformed_input() (in module fsspec_data.tests.test_view_write)</a>
+</li>
+      <li><a href="autoapi/test_kafka_view_writes/index.html#test_kafka_view_writes.test_kafka_encoded_append_retry_and_rejection">test_kafka_encoded_append_retry_and_rejection() (in module test_kafka_view_writes)</a>
+</li>
+      <li>
+    test_kafka_view_writes
+
+      <ul>
+        <li><a href="autoapi/test_kafka_view_writes/index.html#module-test_kafka_view_writes">module</a>
+</li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/tests/test_async_scan/index.html#fsspec_data.tests.test_async_scan.test_key_with_bucket_prefix_is_not_stripped_twice">test_key_with_bucket_prefix_is_not_stripped_twice() (in module fsspec_data.tests.test_async_scan)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_all/index.html#fsspec_data.tests.test_all.test_lazy_decode_applies_batch_and_row_limits">test_lazy_decode_applies_batch_and_row_limits() (in module fsspec_data.tests.test_all)</a>
