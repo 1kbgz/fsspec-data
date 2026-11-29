@@ -27,7 +27,7 @@
     <script src="../../../_static/js/custom.js?v=956e5d78"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
-    <link rel="next" title="fsspec_data.writable" href="../writable/index.html" />
+    <link rel="next" title="fsspec_data.view_write" href="../view_write/index.html" />
     <link rel="prev" title="fsspec_data.tests.test_writable_sources" href="../tests/test_writable_sources/index.html" />
     <script>
       (function () {
@@ -115,6 +115,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../../../docs/how-to-bind-sinks.html">
       <span class="fd-link-text">Use a table sink through a data view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../../docs/how-to-write-view-files.html">
+      <span class="fd-link-text">How to write Parquet or CSV through a data view</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -326,6 +331,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_view_write/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_view_write</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_watch/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_watch</span>
     </a>
@@ -341,6 +351,11 @@
   <li class="fd-tree-item">
     <a class="fd-link fd-current" href="#">
       <span class="fd-link-text">fsspec_data.view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../view_write/index.html">
+      <span class="fd-link-text">fsspec_data.view_write</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -499,6 +514,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.view.DataViewFileSystem.invalidate_cache">DataViewFileSystem.invalidate_cache()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.view.DataViewFileSystem.open">DataViewFileSystem.open()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.view.DataViewFileSystem._open">DataViewFileSystem._open()</a>
@@ -710,9 +728,10 @@ native file), metadata <code class="docutils literal notranslate"><span class="p
 container’s index of its children <code class="docutils literal notranslate"><span class="pre">N.json</span></code>.</p>
 <p>Raw files pass writes and deletes to the wrapped filesystem unchanged: opening a raw
 file, or a new name under a directory, with <code class="docutils literal notranslate"><span class="pre">&quot;wb&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;ab&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;xb&quot;</span></code> writes the
-node’s path, and <code class="docutils literal notranslate"><span class="pre">rm_file</span></code> removes it. Writing or removing a rendered file raises
-<code class="docutils literal notranslate"><span class="pre">PermissionError</span></code>. A view built from a <code class="docutils literal notranslate"><span class="pre">source</span></code> without a filesystem cannot write
-raw bytes; <code class="docutils literal notranslate"><span class="pre">sink(path)</span></code> can still return an explicitly configured table sink.</p>
+node’s path, and <code class="docutils literal notranslate"><span class="pre">rm_file</span></code> removes it. Removing a rendered file or writing a metadata,
+schema, or index entry raises <code class="docutils literal notranslate"><span class="pre">PermissionError</span></code>. Table renderings in Parquet
+or CSV accept binary writes through an explicitly bound sink. A view built from a
+<code class="docutils literal notranslate"><span class="pre">source</span></code> without a filesystem cannot write raw bytes.</p>
 <p>Create and configure file-system instance</p>
 <p>Instances may be cachable, so if similar enough arguments are seen
 a new instance is not required. The token attribute exists to allow
@@ -934,6 +953,33 @@ path.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.view.DataViewFileSystem.open">
+<span class="sig-name descname"><span class="pre">open</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'rb'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">block_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cache_options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compression</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/view.html#DataViewFileSystem.open"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.view.DataViewFileSystem.open" title="Link to this definition">¶</a></dt>
+<dd><p>Return a file-like object from the filesystem</p>
+<p>The resultant instance must function correctly in a context <code class="docutils literal notranslate"><span class="pre">with</span></code>
+block.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> (<em>str</em>) – Target file</p></li>
+<li><p><strong>mode</strong> (<em>str like 'rb'</em><em>, </em><em>'w'</em>) – See builtin <code class="docutils literal notranslate"><span class="pre">open()</span></code>
+Mode “x” (exclusive write) may be implemented by the backend. Even if
+it is, whether  it is checked up front or on commit, and whether it is
+atomic is implementation-dependent.</p></li>
+<li><p><strong>block_size</strong> (<em>int</em>) – Some indication of buffering - this is a value in bytes</p></li>
+<li><p><strong>cache_options</strong> (<em>dict</em><em>, </em><em>optional</em>) – Extra arguments to pass through to the cache.</p></li>
+<li><p><strong>compression</strong> (<em>string</em><em> or </em><em>None</em>) – If given, open file using compression codec. Can either be a compression
+name (a key in <code class="docutils literal notranslate"><span class="pre">fsspec.compression.compr</span></code>) or “infer” to guess the
+compression from the filename suffix.</p></li>
+<li><p><strong>encoding</strong> (<em>passed on to TextIOWrapper for text mode</em>)</p></li>
+<li><p><strong>errors</strong> (<em>passed on to TextIOWrapper for text mode</em>)</p></li>
+<li><p><strong>newline</strong> (<em>passed on to TextIOWrapper for text mode</em>)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.view.DataViewFileSystem._open">
 <span class="sig-name descname"><span class="pre">_open</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'rb'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">block_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">autocommit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cache_options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/view.html#DataViewFileSystem._open"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.view.DataViewFileSystem._open" title="Link to this definition">¶</a></dt>
 <dd><p>Return raw bytes-mode file-like from the file-system</p>
@@ -1087,10 +1133,10 @@ listings, so they show what was written.</p>
       <span class="fd-pagination-title">fsspec_data.tests.test_writable_sources</span>
     </span>
   </a>
-  <a class="fd-pagination-card fd-pagination-next" href="../writable/index.html" title="Next: fsspec_data.writable">
+  <a class="fd-pagination-card fd-pagination-next" href="../view_write/index.html" title="Next: fsspec_data.view_write">
     <span class="fd-pagination-text">
       <span class="fd-pagination-label">Next</span>
-      <span class="fd-pagination-title">fsspec_data.writable</span>
+      <span class="fd-pagination-title">fsspec_data.view_write</span>
     </span>
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="m9 18 6-6-6-6"/></svg>
   </a>
@@ -1229,6 +1275,9 @@ listings, so they show what was written.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.view.DataViewFileSystem.invalidate_cache">DataViewFileSystem.invalidate_cache()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.view.DataViewFileSystem.open">DataViewFileSystem.open()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.view.DataViewFileSystem._open">DataViewFileSystem._open()</a>

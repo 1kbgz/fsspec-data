@@ -1,0 +1,156 @@
+fsspec_data.view_write
+======================
+
+.. py:module:: fsspec_data.view_write
+
+.. autoapi-nested-parse::
+
+   Bounded encoded-file staging for positioned table sinks.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.view_write.EncodedTableFile
+
+
+Module Contents
+---------------
+
+.. py:class:: EncodedTableFile(sink: fsspec_data.sink.DataSink[Any, fsspec_data.sink.DataWriter[Any, Any, Any]], schema: pyarrow.Schema, format: str, mode: str, *, invalidate: collections.abc.Callable[[], None], spool_max_size: int, batch_size: int, max_input_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 8 * 1024 * 1024, expected_position: int | None = None, key: str | None = None, sink_options: Any = None)
+
+   One complete encoded file, published once on close or clean context exit.
+
+   Exceptional context exit and garbage collection discard unpublished input. A failed
+   publication retains the original writer for resolve(); it never replays input itself.
+
+
+   .. py:attribute:: mode
+
+
+   .. py:attribute:: _format
+
+
+   .. py:attribute:: _schema
+
+
+   .. py:attribute:: _invalidate
+
+
+   .. py:attribute:: _spool_max_size
+
+
+   .. py:attribute:: _batch_size
+
+
+   .. py:attribute:: _max_input_bytes
+      :value: 67108864
+
+
+
+   .. py:attribute:: _max_batch_bytes
+      :value: 8388608
+
+
+
+   .. py:attribute:: key
+
+
+   .. py:attribute:: receipt
+      :type:  Any
+      :value: None
+
+
+
+   .. py:attribute:: _state
+      :value: 'aborted'
+
+
+
+   .. py:attribute:: writer
+
+
+   .. py:attribute:: _size
+      :value: 0
+
+
+
+   .. py:attribute:: _digest
+
+
+   .. py:property:: closed
+      :type: bool
+
+
+
+   .. py:property:: recovery_token
+      :type: Any
+
+
+
+   .. py:method:: writable() -> bool
+
+
+   .. py:method:: readable() -> bool
+
+
+   .. py:method:: seekable() -> bool
+
+
+   .. py:method:: seek(*args: Any) -> int
+
+
+   .. py:method:: tell() -> int
+
+
+   .. py:method:: write(data: Any) -> int
+
+
+   .. py:method:: flush() -> None
+
+      Flush staged bytes without decoding or publishing an incomplete file.
+
+
+
+   .. py:method:: _decode() -> None
+
+
+   .. py:method:: commit() -> Any
+
+      Decode and publish once. Repeated successful calls return the same receipt.
+
+
+
+   .. py:method:: _published(receipt: Any) -> Any
+
+
+   .. py:method:: resolve(*, retry: bool = False) -> Any
+
+      Resolve the original publication without decoding or resending batches.
+
+
+
+   .. py:method:: close() -> None
+
+
+   .. py:method:: discard() -> None
+
+      Abort pending input; unresolved publications require resolve() instead.
+
+
+
+   .. py:method:: _abort_after(error: BaseException) -> None
+
+
+   .. py:method:: __enter__() -> Self
+
+
+   .. py:method:: __exit__(exc_type: type[BaseException] | None, exc: BaseException | None, traceback: types.TracebackType | None) -> None
+
+
+   .. py:method:: __del__() -> None
+
+

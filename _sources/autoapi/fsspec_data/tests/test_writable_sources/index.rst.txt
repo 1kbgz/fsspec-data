@@ -21,7 +21,7 @@ Functions
    fsspec_data.tests.test_writable_sources.test_binding_preserves_backend_writer_receipts_and_restart_retries
    fsspec_data.tests.test_writable_sources.test_writable_markers_use_canonical_paths_and_do_not_mutate_source
    fsspec_data.tests.test_writable_sources.test_mode_rejection_precedes_any_backend_effect
-   fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_without_enabling_byte_writes
+   fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_and_enforces_bound_modes
    fsspec_data.tests.test_writable_sources.test_selection_and_async_options_reach_original_source_unchanged
    fsspec_data.tests.test_writable_sources.test_view_native_table_alias_uses_same_binding
 
@@ -73,7 +73,7 @@ Module Contents
 
 .. py:function:: test_mode_rejection_precedes_any_backend_effect()
 
-.. py:function:: test_view_resolves_typed_sink_without_enabling_byte_writes(bound)
+.. py:function:: test_view_resolves_typed_sink_and_enforces_bound_modes(bound)
 
 .. py:function:: test_selection_and_async_options_reach_original_source_unchanged()
 

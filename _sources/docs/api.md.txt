@@ -40,9 +40,10 @@ Raw files are writable when the view has a wrapped filesystem. Opening a raw fil
 removes it. A new name under a directory of the view maps to the same name under that
 directory's node, including parents the view does not list, such as a new key prefix in a
 `kafka+records` topic; the wrapped filesystem decides whether it can create them. Closing a
-written file clears the view's cached listings and sizes. Writing or removing a rendered file
-(a conversion, metadata, schema, or index) raises `PermissionError`, which a mount reports as
-"Permission denied". A view built from a `source` alone is read-only.
+written file clears the view's cached listings and sizes. Removing a rendered file or writing
+metadata, schema, or index entries raises `PermissionError`. Parquet and CSV table renderings
+accept [encoded writes](#encoded-table-writes) when the logical node has an explicit sink
+binding. A view built from a `source` alone can use these bindings but cannot write raw bytes.
 
 Nested schema options have a `fields` list. Each field has `name`, `type`, and optional
 `nullable` keys. String types use PyArrow aliases such as `int64`, `string`, and
@@ -562,7 +563,7 @@ table, to the source's configured sink. The logical table must advertise `Facet.
 `Node.writable`. Metadata, schema, index, directory, and unbound entries raise `PermissionError`.
 This method returns a sink; it does not decode encoded-file writes or apply the view's schema
 conversions and read limits to input batches. Input schemas and positions belong to the logical
-destination. Rendered-file `open(..., "wb")` and `open(..., "ab")` retain their existing behavior.
+destination. Rendered-file `open(..., "wb")` and `open(..., "ab")` use the encoded write contract below.
 
 A returned writer is the backend's original object, so publication does not invalidate read
 caches automatically. Refresh the view and any backend caches before reading after publication,
@@ -572,6 +573,71 @@ bindings do not retry, reopen, or abort an uncertain commit on the caller's beha
 See [use a table sink through a data view](how-to-bind-sinks.md) for a SQLite example. There is
 no protocol factory or automatic inference of transactional table writes from filesystem
 `open`/`pipe_file` methods.
+
+## Encoded table writes
+
+`DataViewFileSystem.open(path, "wb" | "ab", **options)` returns an `EncodedTableFile` for an
+existing Parquet or CSV table rendering whose logical node advertises a writable table facet.
+`wb` opens the bound sink in `replace` mode; `ab` opens it in `append` mode. Unsupported sink
+modes fail before accepting input. Each handle accepts one complete encoded file. Append
+decodes that file and appends its rows; it does not concatenate Parquet bytes or CSV headers.
+New logical destinations must first be created through their configured sink.
+
+The handle stages sequential binary writes, spilling to a temporary file before a write
+would exceed the view's `spool_max_size`. It decodes batches on `commit()` or `close()` and
+publishes once after decoding succeeds. `flush()` only flushes staged bytes. A direct
+`with view.open(...)` commits on clean exit and discards on an exception. Garbage collection
+also discards buffered input. Publication calls `commit`, never `finish`; the table remains open.
+
+The generic `fsspec.open(...)` / `fsspec.core.OpenFile` wrapper calls `close()` without forwarding
+context exceptions, so it can publish even when its surrounding block fails. Exception-driven
+abort requires the direct binary handle from `view.open(...)`. Text/compression wrappers,
+update/exclusive modes, and `autocommit=False` / fsspec transactions are unsupported for
+rendered table writes. Existing raw-file operations retain their backend behavior.
+
+The logical destination schema is captured when opening the writer. Parquet's embedded schema
+must match it through an exact schema plan. CSV requires a UTF-8 header matching destination
+field names and order and decodes values with the destination schema. Schema-converted views
+reject writes; their read transformations are not inverted. View `row_limit` and `byte_limit`
+do not truncate input. The view's positive `batch_size` controls decoding.
+
+Additional `open` keyword arguments:
+
+| Argument            | Default                   | Meaning                                                                  |
+| ------------------- | ------------------------- | ------------------------------------------------------------------------ |
+| `max_input_bytes`   | 64 MiB                    | Maximum encoded bytes accepted by one handle.                            |
+| `max_batch_bytes`   | 8 MiB                     | Maximum Arrow buffer size for a decoded/planned batch before submission. |
+| `key`               | Generated UUID            | Application upload identity; explicit keys require `expected_position`.  |
+| `expected_position` | Writer's opening position | Starting row position; explicit positions require `key`.                 |
+| `sink_options`      | `None`                    | Backend options passed unchanged to `open_writer`.                       |
+
+Limits and `spool_max_size` must be positive integers. Input overflow or decoding/schema/batch
+errors abort pending work. Backend writer limits still apply. Arrow/codec internal allocations
+can exceed the batch limit before the decoded batch is checked; these are not total process
+memory limits. Seek/update writes and non-row progress units are unsupported.
+
+For an append retry after reopening, `key`, `expected_position`, encoded bytes, format, and
+`batch_size` must remain identical. Derived batch keys include the complete input digest and
+batch segmentation. Changed nonempty retries at the original position conflict instead of
+appending an extra suffix. Empty uploads produce no batch receipts. Replacement retries use
+the original writer's recovery operation; `wb` rejects explicit key/position pairs.
+
+The handle exposes `key`, `expected_position`, the original `writer`, `recovery_token`, and
+`receipt` (initially `None`). A successful `commit()` returns the backend publication receipt;
+repeated commits return the same receipt. `close()` is idempotent. `discard()` aborts buffered
+input; it cannot discard an unresolved publication. A failed publication attaches `write_handle`
+and `recovery_token` to the original exception. The handle stops accepting bytes and retains
+its writer. `resolve(retry=False)` delegates to that writer without decoding or resending input;
+`retry=True` requests the backend's recovery retry. No automatic replay occurs.
+
+Publication and uncertain outcomes clear view caches and call `source.invalidate_cache(path)`.
+Python `DataSource` provides a default no-op cache hook; `SinkDataSource` forwards it to the
+wrapped source; `FileDataSource` forwards it to its filesystem. Cached sources must implement this hook. A cleanup/cache failure after a
+successful publication exposes `publication_receipt` and `write_handle` on the exception;
+the handle remains committed and cannot publish again. Direct writers obtained from `sink()`
+still require caller-managed cache refresh.
+
+See [write Parquet or CSV through a data view](how-to-write-view-files.md).
 
 ## Shared sink interfaces
 

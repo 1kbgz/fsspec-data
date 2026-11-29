@@ -89,9 +89,10 @@ Module Contents
 
    Raw files pass writes and deletes to the wrapped filesystem unchanged: opening a raw
    file, or a new name under a directory, with ``"wb"``, ``"ab"``, or ``"xb"`` writes the
-   node's path, and ``rm_file`` removes it. Writing or removing a rendered file raises
-   ``PermissionError``. A view built from a ``source`` without a filesystem cannot write
-   raw bytes; ``sink(path)`` can still return an explicitly configured table sink.
+   node's path, and ``rm_file`` removes it. Removing a rendered file or writing a metadata,
+   schema, or index entry raises ``PermissionError``. Table renderings in Parquet
+   or CSV accept binary writes through an explicitly bound sink. A view built from a
+   ``source`` without a filesystem cannot write raw bytes.
 
    Create and configure file-system instance
 
@@ -302,6 +303,37 @@ Module Contents
       :param path: If None, clear all listings cached else listings at or under given
                    path.
       :type path: string or None
+
+
+
+   .. py:method:: open(path, mode='rb', block_size=None, cache_options=None, compression=None, **kwargs)
+
+      Return a file-like object from the filesystem
+
+      The resultant instance must function correctly in a context ``with``
+      block.
+
+      :param path: Target file
+      :type path: str
+      :param mode: See builtin ``open()``
+                   Mode "x" (exclusive write) may be implemented by the backend. Even if
+                   it is, whether  it is checked up front or on commit, and whether it is
+                   atomic is implementation-dependent.
+      :type mode: str like 'rb', 'w'
+      :param block_size: Some indication of buffering - this is a value in bytes
+      :type block_size: int
+      :param cache_options: Extra arguments to pass through to the cache.
+      :type cache_options: dict, optional
+      :param compression: If given, open file using compression codec. Can either be a compression
+                          name (a key in ``fsspec.compression.compr``) or "infer" to guess the
+                          compression from the filename suffix.
+      :type compression: string or None
+      :param encoding:
+      :type encoding: passed on to TextIOWrapper for text mode
+      :param errors:
+      :type errors: passed on to TextIOWrapper for text mode
+      :param newline:
+      :type newline: passed on to TextIOWrapper for text mode
 
 
 

@@ -159,6 +159,12 @@ Module Contents
 
 
 
+   .. py:method:: invalidate_cache(path: str | None = None) -> None
+
+      Refresh cached descriptions or reads after publication, if this source caches.
+
+
+
    .. py:method:: sink(path: str) -> fsspec_data.sink.DataSink[Any, fsspec_data.sink.DataWriter[Any, Any, Any]]
       :abstractmethod:
 
@@ -189,6 +195,12 @@ Module Contents
 
    .. py:attribute:: sample_size
       :value: 1048576
+
+
+
+   .. py:method:: invalidate_cache(path: str | None = None) -> None
+
+      Refresh cached descriptions or reads after publication, if this source caches.
 
 
 

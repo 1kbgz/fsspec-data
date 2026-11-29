@@ -118,6 +118,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="how-to-write-view-files.html">
+      <span class="fd-link-text">How to write Parquet or CSV through a data view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="manifest-tables.html">
       <span class="fd-link-text">Manifest table reference</span>
     </a>
@@ -326,6 +331,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_view_write/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_view_write</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_watch/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_watch</span>
     </a>
@@ -341,6 +351,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/view/index.html">
       <span class="fd-link-text">fsspec_data.view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/view_write/index.html">
+      <span class="fd-link-text">fsspec_data.view_write</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -486,6 +501,9 @@
     <a href="#writable-source-bindings">Writable source bindings</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
+    <a href="#encoded-table-writes">Encoded table writes</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#shared-sink-interfaces">Shared sink interfaces</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
@@ -601,9 +619,10 @@ storage options.</p>
 removes it. A new name under a directory of the view maps to the same name under that
 directory’s node, including parents the view does not list, such as a new key prefix in a
 <code class="docutils literal notranslate"><span class="pre">kafka+records</span></code> topic; the wrapped filesystem decides whether it can create them. Closing a
-written file clears the view’s cached listings and sizes. Writing or removing a rendered file
-(a conversion, metadata, schema, or index) raises <code class="docutils literal notranslate"><span class="pre">PermissionError</span></code>, which a mount reports as
-“Permission denied”. A view built from a <code class="docutils literal notranslate"><span class="pre">source</span></code> alone is read-only.</p>
+written file clears the view’s cached listings and sizes. Removing a rendered file or writing
+metadata, schema, or index entries raises <code class="docutils literal notranslate"><span class="pre">PermissionError</span></code>. Parquet and CSV table renderings
+accept <a class="reference internal" href="#encoded-table-writes"><span class="xref myst">encoded writes</span></a> when the logical node has an explicit sink
+binding. A view built from a <code class="docutils literal notranslate"><span class="pre">source</span></code> alone can use these bindings but cannot write raw bytes.</p>
 <p>Nested schema options have a <code class="docutils literal notranslate"><span class="pre">fields</span></code> list. Each field has <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code>, and optional
 <code class="docutils literal notranslate"><span class="pre">nullable</span></code> keys. String types use PyArrow aliases such as <code class="docutils literal notranslate"><span class="pre">int64</span></code>, <code class="docutils literal notranslate"><span class="pre">string</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">timestamp[ms]</span></code>. Schema references can be <code class="docutils literal notranslate"><span class="pre">SchemaRef</span></code> values, URL strings, or mappings with
@@ -1137,7 +1156,7 @@ table, to the source’s configured sink. The logical table must advertise <code
 <code class="docutils literal notranslate"><span class="pre">Node.writable</span></code>. Metadata, schema, index, directory, and unbound entries raise <code class="docutils literal notranslate"><span class="pre">PermissionError</span></code>.
 This method returns a sink; it does not decode encoded-file writes or apply the view’s schema
 conversions and read limits to input batches. Input schemas and positions belong to the logical
-destination. Rendered-file <code class="docutils literal notranslate"><span class="pre">open(...,</span> <span class="pre">&quot;wb&quot;)</span></code> and <code class="docutils literal notranslate"><span class="pre">open(...,</span> <span class="pre">&quot;ab&quot;)</span></code> retain their existing behavior.</p>
+destination. Rendered-file <code class="docutils literal notranslate"><span class="pre">open(...,</span> <span class="pre">&quot;wb&quot;)</span></code> and <code class="docutils literal notranslate"><span class="pre">open(...,</span> <span class="pre">&quot;ab&quot;)</span></code> use the encoded write contract below.</p>
 <p>A returned writer is the backend’s original object, so publication does not invalidate read
 caches automatically. Refresh the view and any backend caches before reading after publication,
 including uncertain outcomes. Keep the writer and recovery token when a publication raises;
@@ -1145,6 +1164,84 @@ bindings do not retry, reopen, or abort an uncertain commit on the caller’s be
 <p>See <a class="reference internal" href="how-to-bind-sinks.html"><span class="std std-doc">use a table sink through a data view</span></a> for a SQLite example. There is
 no protocol factory or automatic inference of transactional table writes from filesystem
 <code class="docutils literal notranslate"><span class="pre">open</span></code>/<code class="docutils literal notranslate"><span class="pre">pipe_file</span></code> methods.</p>
+</section>
+<section id="encoded-table-writes">
+<h2>Encoded table writes<a class="headerlink" href="#encoded-table-writes" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">DataViewFileSystem.open(path,</span> <span class="pre">&quot;wb&quot;</span> <span class="pre">|</span> <span class="pre">&quot;ab&quot;,</span> <span class="pre">**options)</span></code> returns an <code class="docutils literal notranslate"><span class="pre">EncodedTableFile</span></code> for an
+existing Parquet or CSV table rendering whose logical node advertises a writable table facet.
+<code class="docutils literal notranslate"><span class="pre">wb</span></code> opens the bound sink in <code class="docutils literal notranslate"><span class="pre">replace</span></code> mode; <code class="docutils literal notranslate"><span class="pre">ab</span></code> opens it in <code class="docutils literal notranslate"><span class="pre">append</span></code> mode. Unsupported sink
+modes fail before accepting input. Each handle accepts one complete encoded file. Append
+decodes that file and appends its rows; it does not concatenate Parquet bytes or CSV headers.
+New logical destinations must first be created through their configured sink.</p>
+<p>The handle stages sequential binary writes, spilling to a temporary file before a write
+would exceed the view’s <code class="docutils literal notranslate"><span class="pre">spool_max_size</span></code>. It decodes batches on <code class="docutils literal notranslate"><span class="pre">commit()</span></code> or <code class="docutils literal notranslate"><span class="pre">close()</span></code> and
+publishes once after decoding succeeds. <code class="docutils literal notranslate"><span class="pre">flush()</span></code> only flushes staged bytes. A direct
+<code class="docutils literal notranslate"><span class="pre">with</span> <span class="pre">view.open(...)</span></code> commits on clean exit and discards on an exception. Garbage collection
+also discards buffered input. Publication calls <code class="docutils literal notranslate"><span class="pre">commit</span></code>, never <code class="docutils literal notranslate"><span class="pre">finish</span></code>; the table remains open.</p>
+<p>The generic <code class="docutils literal notranslate"><span class="pre">fsspec.open(...)</span></code> / <code class="docutils literal notranslate"><span class="pre">fsspec.core.OpenFile</span></code> wrapper calls <code class="docutils literal notranslate"><span class="pre">close()</span></code> without forwarding
+context exceptions, so it can publish even when its surrounding block fails. Exception-driven
+abort requires the direct binary handle from <code class="docutils literal notranslate"><span class="pre">view.open(...)</span></code>. Text/compression wrappers,
+update/exclusive modes, and <code class="docutils literal notranslate"><span class="pre">autocommit=False</span></code> / fsspec transactions are unsupported for
+rendered table writes. Existing raw-file operations retain their backend behavior.</p>
+<p>The logical destination schema is captured when opening the writer. Parquet’s embedded schema
+must match it through an exact schema plan. CSV requires a UTF-8 header matching destination
+field names and order and decodes values with the destination schema. Schema-converted views
+reject writes; their read transformations are not inverted. View <code class="docutils literal notranslate"><span class="pre">row_limit</span></code> and <code class="docutils literal notranslate"><span class="pre">byte_limit</span></code>
+do not truncate input. The view’s positive <code class="docutils literal notranslate"><span class="pre">batch_size</span></code> controls decoding.</p>
+<p>Additional <code class="docutils literal notranslate"><span class="pre">open</span></code> keyword arguments:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Argument</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_input_bytes</span></code></p></td>
+<td><p>64 MiB</p></td>
+<td><p>Maximum encoded bytes accepted by one handle.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_batch_bytes</span></code></p></td>
+<td><p>8 MiB</p></td>
+<td><p>Maximum Arrow buffer size for a decoded/planned batch before submission.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">key</span></code></p></td>
+<td><p>Generated UUID</p></td>
+<td><p>Application upload identity; explicit keys require <code class="docutils literal notranslate"><span class="pre">expected_position</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">expected_position</span></code></p></td>
+<td><p>Writer’s opening position</p></td>
+<td><p>Starting row position; explicit positions require <code class="docutils literal notranslate"><span class="pre">key</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sink_options</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p>Backend options passed unchanged to <code class="docutils literal notranslate"><span class="pre">open_writer</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+<p>Limits and <code class="docutils literal notranslate"><span class="pre">spool_max_size</span></code> must be positive integers. Input overflow or decoding/schema/batch
+errors abort pending work. Backend writer limits still apply. Arrow/codec internal allocations
+can exceed the batch limit before the decoded batch is checked; these are not total process
+memory limits. Seek/update writes and non-row progress units are unsupported.</p>
+<p>For an append retry after reopening, <code class="docutils literal notranslate"><span class="pre">key</span></code>, <code class="docutils literal notranslate"><span class="pre">expected_position</span></code>, encoded bytes, format, and
+<code class="docutils literal notranslate"><span class="pre">batch_size</span></code> must remain identical. Derived batch keys include the complete input digest and
+batch segmentation. Changed nonempty retries at the original position conflict instead of
+appending an extra suffix. Empty uploads produce no batch receipts. Replacement retries use
+the original writer’s recovery operation; <code class="docutils literal notranslate"><span class="pre">wb</span></code> rejects explicit key/position pairs.</p>
+<p>The handle exposes <code class="docutils literal notranslate"><span class="pre">key</span></code>, <code class="docutils literal notranslate"><span class="pre">expected_position</span></code>, the original <code class="docutils literal notranslate"><span class="pre">writer</span></code>, <code class="docutils literal notranslate"><span class="pre">recovery_token</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">receipt</span></code> (initially <code class="docutils literal notranslate"><span class="pre">None</span></code>). A successful <code class="docutils literal notranslate"><span class="pre">commit()</span></code> returns the backend publication receipt;
+repeated commits return the same receipt. <code class="docutils literal notranslate"><span class="pre">close()</span></code> is idempotent. <code class="docutils literal notranslate"><span class="pre">discard()</span></code> aborts buffered
+input; it cannot discard an unresolved publication. A failed publication attaches <code class="docutils literal notranslate"><span class="pre">write_handle</span></code>
+and <code class="docutils literal notranslate"><span class="pre">recovery_token</span></code> to the original exception. The handle stops accepting bytes and retains
+its writer. <code class="docutils literal notranslate"><span class="pre">resolve(retry=False)</span></code> delegates to that writer without decoding or resending input;
+<code class="docutils literal notranslate"><span class="pre">retry=True</span></code> requests the backend’s recovery retry. No automatic replay occurs.</p>
+<p>Publication and uncertain outcomes clear view caches and call <code class="docutils literal notranslate"><span class="pre">source.invalidate_cache(path)</span></code>.
+Python <code class="docutils literal notranslate"><span class="pre">DataSource</span></code> provides a default no-op cache hook; <code class="docutils literal notranslate"><span class="pre">SinkDataSource</span></code> forwards it to the
+wrapped source; <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code> forwards it to its filesystem. Cached sources must implement this hook. A cleanup/cache failure after a
+successful publication exposes <code class="docutils literal notranslate"><span class="pre">publication_receipt</span></code> and <code class="docutils literal notranslate"><span class="pre">write_handle</span></code> on the exception;
+the handle remains committed and cannot publish again. Direct writers obtained from <code class="docutils literal notranslate"><span class="pre">sink()</span></code>
+still require caller-managed cache refresh.</p>
+<p>See <a class="reference internal" href="how-to-write-view-files.html"><span class="std std-doc">write Parquet or CSV through a data view</span></a>.</p>
 </section>
 <section id="shared-sink-interfaces">
 <h2>Shared sink interfaces<a class="headerlink" href="#shared-sink-interfaces" title="Link to this heading">¶</a></h2>
@@ -1973,6 +2070,9 @@ separately by any future read-sharing implementation.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#writable-source-bindings">Writable source bindings</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#encoded-table-writes">Encoded table writes</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#shared-sink-interfaces">Shared sink interfaces</a>

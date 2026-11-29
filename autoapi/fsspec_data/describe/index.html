@@ -118,6 +118,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../../docs/how-to-write-view-files.html">
+      <span class="fd-link-text">How to write Parquet or CSV through a data view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../../docs/manifest-tables.html">
       <span class="fd-link-text">Manifest table reference</span>
     </a>
@@ -326,6 +331,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_view_write/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_view_write</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_watch/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_watch</span>
     </a>
@@ -341,6 +351,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../view/index.html">
       <span class="fd-link-text">fsspec_data.view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../view_write/index.html">
+      <span class="fd-link-text">fsspec_data.view_write</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -456,6 +471,9 @@
     <a href="#fsspec_data.describe.DataSource.scan_async">DataSource.scan_async()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.DataSource.invalidate_cache">DataSource.invalidate_cache()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.DataSource.sink">DataSource.sink()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -472,6 +490,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.FileDataSource.sample_size">FileDataSource.sample_size</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.FileDataSource.invalidate_cache">FileDataSource.invalidate_cache()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.FileDataSource._node">FileDataSource._node()</a>
@@ -696,6 +717,12 @@ view does not show the same rows twice.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.describe.DataSource.invalidate_cache">
+<span class="sig-name descname"><span class="pre">invalidate_cache</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#DataSource.invalidate_cache"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.DataSource.invalidate_cache" title="Link to this definition">¶</a></dt>
+<dd><p>Refresh cached descriptions or reads after publication, if this source caches.</p>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.describe.DataSource.sink">
 <em class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">sink</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../sink/index.html#fsspec_data.sink.DataSink" title="fsspec_data.sink.DataSink"><span class="pre">fsspec_data.sink.DataSink</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="../sink/index.html#fsspec_data.sink.DataWriter" title="fsspec_data.sink.DataWriter"><span class="pre">fsspec_data.sink.DataWriter</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#DataSource.sink"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.DataSource.sink" title="Link to this definition">¶</a></dt>
 <dd><p>Return an explicitly configured table sink; sources are read-only by default.</p>
@@ -730,6 +757,12 @@ schemas are inferred from the first <code class="docutils literal notranslate"><
 <dt class="sig sig-object py" id="fsspec_data.describe.FileDataSource.sample_size">
 <span class="sig-name descname"><span class="pre">sample_size</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1048576</span></em><a class="headerlink" href="#fsspec_data.describe.FileDataSource.sample_size" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.describe.FileDataSource.invalidate_cache">
+<span class="sig-name descname"><span class="pre">invalidate_cache</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#FileDataSource.invalidate_cache"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.FileDataSource.invalidate_cache" title="Link to this definition">¶</a></dt>
+<dd><p>Refresh cached descriptions or reads after publication, if this source caches.</p>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.describe.FileDataSource._node">
@@ -912,6 +945,9 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.describe.DataSource.scan_async">DataSource.scan_async()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.DataSource.invalidate_cache">DataSource.invalidate_cache()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.DataSource.sink">DataSource.sink()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -928,6 +964,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.FileDataSource.sample_size">FileDataSource.sample_size</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.FileDataSource.invalidate_cache">FileDataSource.invalidate_cache()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.FileDataSource._node">FileDataSource._node()</a>

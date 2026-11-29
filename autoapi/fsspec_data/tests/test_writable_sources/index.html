@@ -118,6 +118,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../../../docs/how-to-write-view-files.html">
+      <span class="fd-link-text">How to write Parquet or CSV through a data view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../../../docs/manifest-tables.html">
       <span class="fd-link-text">Manifest table reference</span>
     </a>
@@ -326,6 +331,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../test_view_write/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_view_write</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../test_watch/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_watch</span>
     </a>
@@ -341,6 +351,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../../view/index.html">
       <span class="fd-link-text">fsspec_data.view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../view_write/index.html">
+      <span class="fd-link-text">fsspec_data.view_write</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -426,7 +441,7 @@
     <a href="#fsspec_data.tests.test_writable_sources.test_mode_rejection_precedes_any_backend_effect">test_mode_rejection_precedes_any_backend_effect()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
-    <a href="#fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_without_enabling_byte_writes">test_view_resolves_typed_sink_without_enabling_byte_writes()</a>
+    <a href="#fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_and_enforces_bound_modes">test_view_resolves_typed_sink_and_enforces_bound_modes()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_writable_sources.test_selection_and_async_options_reach_original_source_unchanged">test_selection_and_async_options_reach_original_source_unchanged()</a>
@@ -486,7 +501,7 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_writable_sources.test_mode_rejection_precedes_any_backend_effect" title="fsspec_data.tests.test_writable_sources.test_mode_rejection_precedes_any_backend_effect"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_mode_rejection_precedes_any_backend_effect</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_without_enabling_byte_writes" title="fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_without_enabling_byte_writes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_view_resolves_typed_sink_without_enabling_byte_writes</span></code></a>(bound)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_and_enforces_bound_modes" title="fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_and_enforces_bound_modes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_view_resolves_typed_sink_and_enforces_bound_modes</span></code></a>(bound)</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_writable_sources.test_selection_and_async_options_reach_original_source_unchanged" title="fsspec_data.tests.test_writable_sources.test_selection_and_async_options_reach_original_source_unchanged"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_selection_and_async_options_reach_original_source_unchanged</span></code></a>()</p></td>
@@ -566,8 +581,8 @@ view does not show the same rows twice.</p>
 <dd></dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_without_enabling_byte_writes">
-<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_writable_sources.</span></span><span class="sig-name descname"><span class="pre">test_view_resolves_typed_sink_without_enabling_byte_writes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bound</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_without_enabling_byte_writes" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_and_enforces_bound_modes">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_writable_sources.</span></span><span class="sig-name descname"><span class="pre">test_view_resolves_typed_sink_and_enforces_bound_modes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bound</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_and_enforces_bound_modes" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -662,7 +677,7 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.tests.test_writable_sources.test_mode_rejection_precedes_any_backend_effect">test_mode_rejection_precedes_any_backend_effect()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
-    <a href="#fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_without_enabling_byte_writes">test_view_resolves_typed_sink_without_enabling_byte_writes()</a>
+    <a href="#fsspec_data.tests.test_writable_sources.test_view_resolves_typed_sink_and_enforces_bound_modes">test_view_resolves_typed_sink_and_enforces_bound_modes()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_writable_sources.test_selection_and_async_options_reach_original_source_unchanged">test_selection_and_async_options_reach_original_source_unchanged()</a>

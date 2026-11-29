@@ -25,6 +25,7 @@ Submodules
    /autoapi/fsspec_data/tables/index
    /autoapi/fsspec_data/tests/index
    /autoapi/fsspec_data/view/index
+   /autoapi/fsspec_data/view_write/index
    /autoapi/fsspec_data/writable/index
    /autoapi/fsspec_data/xarray_zarr/index
 
@@ -314,6 +315,12 @@ Package Contents
 
 
 
+   .. py:method:: invalidate_cache(path: str | None = None) -> None
+
+      Refresh cached descriptions or reads after publication, if this source caches.
+
+
+
    .. py:method:: sink(path: str) -> fsspec_data.sink.DataSink[Any, fsspec_data.sink.DataWriter[Any, Any, Any]]
       :abstractmethod:
 
@@ -390,6 +397,12 @@ Package Contents
 
    .. py:attribute:: sample_size
       :value: 1048576
+
+
+
+   .. py:method:: invalidate_cache(path: str | None = None) -> None
+
+      Refresh cached descriptions or reads after publication, if this source caches.
 
 
 
@@ -1749,9 +1762,10 @@ Package Contents
 
    Raw files pass writes and deletes to the wrapped filesystem unchanged: opening a raw
    file, or a new name under a directory, with ``"wb"``, ``"ab"``, or ``"xb"`` writes the
-   node's path, and ``rm_file`` removes it. Writing or removing a rendered file raises
-   ``PermissionError``. A view built from a ``source`` without a filesystem cannot write
-   raw bytes; ``sink(path)`` can still return an explicitly configured table sink.
+   node's path, and ``rm_file`` removes it. Removing a rendered file or writing a metadata,
+   schema, or index entry raises ``PermissionError``. Table renderings in Parquet
+   or CSV accept binary writes through an explicitly bound sink. A view built from a
+   ``source`` without a filesystem cannot write raw bytes.
 
    Create and configure file-system instance
 
@@ -1965,6 +1979,37 @@ Package Contents
 
 
 
+   .. py:method:: open(path, mode='rb', block_size=None, cache_options=None, compression=None, **kwargs)
+
+      Return a file-like object from the filesystem
+
+      The resultant instance must function correctly in a context ``with``
+      block.
+
+      :param path: Target file
+      :type path: str
+      :param mode: See builtin ``open()``
+                   Mode "x" (exclusive write) may be implemented by the backend. Even if
+                   it is, whether  it is checked up front or on commit, and whether it is
+                   atomic is implementation-dependent.
+      :type mode: str like 'rb', 'w'
+      :param block_size: Some indication of buffering - this is a value in bytes
+      :type block_size: int
+      :param cache_options: Extra arguments to pass through to the cache.
+      :type cache_options: dict, optional
+      :param compression: If given, open file using compression codec. Can either be a compression
+                          name (a key in ``fsspec.compression.compr``) or "infer" to guess the
+                          compression from the filename suffix.
+      :type compression: string or None
+      :param encoding:
+      :type encoding: passed on to TextIOWrapper for text mode
+      :param errors:
+      :type errors: passed on to TextIOWrapper for text mode
+      :param newline:
+      :type newline: passed on to TextIOWrapper for text mode
+
+
+
    .. py:method:: _open(path: str, mode: str = 'rb', block_size: int | None = None, autocommit: bool = True, cache_options: dict[str, Any] | None = None, **kwargs: Any)
 
       Return raw bytes-mode file-like from the file-system
@@ -2117,6 +2162,12 @@ Package Contents
 
       The children of a container. Encoded aliases of other nodes are left out, so a
       view does not show the same rows twice.
+
+
+
+   .. py:method:: invalidate_cache(path: str | None = None) -> None
+
+      Refresh cached descriptions or reads after publication, if this source caches.
 
 
 

@@ -522,6 +522,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../docs/how-to-write-view-files.html">
+      <span class="fd-link-text">How to write Parquet or CSV through a data view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../docs/manifest-tables.html">
       <span class="fd-link-text">Manifest table reference</span>
     </a>
@@ -730,6 +735,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_view_write/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_view_write</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_watch/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_watch</span>
     </a>
@@ -745,6 +755,11 @@ window.runMermaid = runMermaid;</script>
   <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/view/index.html">
       <span class="fd-link-text">fsspec_data.view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/view_write/index.html">
+      <span class="fd-link-text">fsspec_data.view_write</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -810,6 +825,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.interchange</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_REGISTRY</span><span class="p">,</span> <span class="n">DataFormat</span><span class="p">,</span> <span class="n">SchemaPolicy</span><span class="p">,</span> <span class="n">plan_schema</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">SchemaInput</span><span class="p">,</span> <span class="n">SchemaProvenance</span><span class="p">,</span> <span class="n">normalize_schema</span><span class="p">,</span> <span class="n">resolve_schema</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.sink</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSink</span><span class="p">,</span> <span class="n">DataWriter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.view_write</span><span class="w"> </span><span class="kn">import</span> <span class="n">EncodedTableFile</span>
 
 <span class="n">DEFAULT_MAPPING</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"table"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"raw"</span><span class="p">,</span> <span class="s2">"parquet"</span><span class="p">],</span>
@@ -858,9 +874,10 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">    Raw files pass writes and deletes to the wrapped filesystem unchanged: opening a raw</span>
 <span class="sd">    file, or a new name under a directory, with ``"wb"``, ``"ab"``, or ``"xb"`` writes the</span>
-<span class="sd">    node's path, and ``rm_file`` removes it. Writing or removing a rendered file raises</span>
-<span class="sd">    ``PermissionError``. A view built from a ``source`` without a filesystem cannot write</span>
-<span class="sd">    raw bytes; ``sink(path)`` can still return an explicitly configured table sink.</span>
+<span class="sd">    node's path, and ``rm_file`` removes it. Removing a rendered file or writing a metadata,</span>
+<span class="sd">    schema, or index entry raises ``PermissionError``. Table renderings in Parquet</span>
+<span class="sd">    or CSV accept binary writes through an explicitly bound sink. A view built from a</span>
+<span class="sd">    ``source`` without a filesystem cannot write raw bytes.</span>
 <span class="sd">    """</span>
 
     <span class="n">protocol</span> <span class="o">=</span> <span class="s2">"dataview"</span>
@@ -980,6 +997,19 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sizes</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span></div>
 
 
+<div class="viewcode-block" id="DataViewFileSystem.open">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/view/index.html#fsspec_data.DataViewFileSystem.open">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">open</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"rb"</span><span class="p">,</span> <span class="n">block_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">cache_options</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">compression</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">flag</span> <span class="ow">in</span> <span class="n">mode</span> <span class="k">for</span> <span class="n">flag</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"w"</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">,</span> <span class="s2">"+"</span><span class="p">)):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+                <span class="n">entry</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">facet</span> <span class="o">==</span> <span class="s2">"table"</span> <span class="ow">and</span> <span class="p">(</span><span class="n">mode</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"wb"</span><span class="p">,</span> <span class="s2">"ab"</span><span class="p">}</span> <span class="ow">or</span> <span class="n">compression</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"rendered table writes require wb or ab without a compression wrapper"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">mode</span><span class="p">,</span> <span class="n">block_size</span><span class="o">=</span><span class="n">block_size</span><span class="p">,</span> <span class="n">cache_options</span><span class="o">=</span><span class="n">cache_options</span><span class="p">,</span> <span class="n">compression</span><span class="o">=</span><span class="n">compression</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="DataViewFileSystem._open">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/view/index.html#fsspec_data.DataViewFileSystem._open">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_open</span><span class="p">(</span>
@@ -991,8 +1021,33 @@ window.runMermaid = runMermaid;</script>
         <span class="n">cache_options</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
     <span class="p">):</span>
-        <span class="k">del</span> <span class="n">block_size</span><span class="p">,</span> <span class="n">autocommit</span><span class="p">,</span> <span class="n">cache_options</span><span class="p">,</span> <span class="n">kwargs</span>
+        <span class="k">del</span> <span class="n">block_size</span><span class="p">,</span> <span class="n">cache_options</span>
         <span class="k">if</span> <span class="n">mode</span> <span class="o">!=</span> <span class="s2">"rb"</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+                <span class="n">entry</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">entry</span><span class="o">.</span><span class="n">facet</span> <span class="o">==</span> <span class="s2">"table"</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">mode</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"wb"</span><span class="p">,</span> <span class="s2">"ab"</span><span class="p">}</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">autocommit</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"rendered table writes require wb or ab with autocommit=True"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">converts</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"writes through schema-converted views are not supported"</span><span class="p">)</span>
+                <span class="n">sink</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sink</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+
+                <span class="k">def</span><span class="w"> </span><span class="nf">invalidate</span><span class="p">():</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">invalidate_cache</span><span class="p">()</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">invalidate_cache</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">node</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
+
+                <span class="k">return</span> <span class="n">EncodedTableFile</span><span class="p">(</span>
+                    <span class="n">sink</span><span class="p">,</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">schema</span><span class="p">(</span><span class="n">entry</span><span class="o">.</span><span class="n">node</span><span class="o">.</span><span class="n">path</span><span class="p">),</span>
+                    <span class="n">entry</span><span class="o">.</span><span class="n">form</span><span class="p">,</span>
+                    <span class="n">mode</span><span class="p">,</span>
+                    <span class="n">invalidate</span><span class="o">=</span><span class="n">invalidate</span><span class="p">,</span>
+                    <span class="n">spool_max_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">spool_max_size</span><span class="p">,</span>
+                    <span class="n">batch_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span><span class="p">,</span>
+                    <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+                <span class="p">)</span>
             <span class="n">fs</span><span class="p">,</span> <span class="n">target</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_writable_path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">_InvalidatingFile</span><span class="p">(</span><span class="n">fs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">target</span><span class="p">,</span> <span class="n">mode</span><span class="p">),</span> <span class="bp">self</span><span class="p">)</span>
         <span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_view_path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
