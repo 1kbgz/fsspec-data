@@ -705,6 +705,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_codec_registry/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_codec_registry</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_converters/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_converters</span>
     </a>
@@ -1064,7 +1069,7 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="n">info</span><span class="p">[</span><span class="s2">"type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"directory"</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">Node</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="p">[</span><span class="n">Facet</span><span class="o">.</span><span class="n">CHILDREN</span><span class="p">,</span> <span class="n">Facet</span><span class="o">.</span><span class="n">METADATA</span><span class="p">])</span>
         <span class="nb">format</span> <span class="o">=</span> <span class="n">DataFormat</span><span class="o">.</span><span class="n">from_path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">format</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">format</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">DEFAULT_REGISTRY</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">format</span><span class="p">)</span><span class="o">.</span><span class="n">capabilities</span><span class="o">.</span><span class="n">decode</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">Node</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="p">[</span><span class="n">Facet</span><span class="o">.</span><span class="n">RAW</span><span class="p">,</span> <span class="n">Facet</span><span class="o">.</span><span class="n">METADATA</span><span class="p">])</span>
         <span class="k">return</span> <span class="n">Node</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="p">[</span><span class="n">Facet</span><span class="o">.</span><span class="n">TABLE</span><span class="p">,</span> <span class="n">Facet</span><span class="o">.</span><span class="n">RAW</span><span class="p">,</span> <span class="n">Facet</span><span class="o">.</span><span class="n">METADATA</span><span class="p">],</span> <span class="nb">format</span><span class="p">)</span></div>
 
@@ -1081,7 +1086,7 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="FileDataSource._decode_schema">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/index.html#fsspec_data.describe.FileDataSource._decode_schema">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_decode_schema</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">format</span><span class="p">:</span> <span class="n">DataFormat</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pa</span><span class="o">.</span><span class="n">Schema</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">if</span> <span class="nb">format</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="n">DataFormat</span><span class="o">.</span><span class="n">CSV</span><span class="p">,</span> <span class="n">DataFormat</span><span class="o">.</span><span class="n">JSONL</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">DEFAULT_REGISTRY</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">format</span><span class="p">)</span><span class="o">.</span><span class="n">capabilities</span><span class="o">.</span><span class="n">needs_schema</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">None</span>
         <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
             <span class="n">sample</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sample_size</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
@@ -1149,7 +1154,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">byte_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DecodedBatchStream</span><span class="p">:</span>
         <span class="nb">format</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_table_format</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="n">DataFormat</span><span class="o">.</span><span class="n">PARQUET</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="n">DataFormat</span><span class="o">.</span><span class="n">PARQUET</span> <span class="ow">and</span> <span class="n">DEFAULT_REGISTRY</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">format</span><span class="p">)</span><span class="o">.</span><span class="n">builtin</span><span class="p">:</span>
             <span class="n">condition</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="n">first_read</span> <span class="o">=</span> <span class="kc">True</span>
 

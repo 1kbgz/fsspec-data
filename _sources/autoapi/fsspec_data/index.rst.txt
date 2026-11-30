@@ -39,6 +39,7 @@ Attributes
    fsspec_data.CONVERTER_ENTRY_POINT_GROUP
    fsspec_data.DEFAULT_CONVERTERS
    fsspec_data.DEFAULT_REGISTRY
+   fsspec_data.register_codec
    fsspec_data.DEFAULT_SINKS
    fsspec_data.DEFAULT_SOURCES
    fsspec_data.SINK_ENTRY_POINT_GROUP
@@ -512,6 +513,30 @@ Package Contents
       :type:  CodecCapabilities
 
 
+   .. py:attribute:: suffixes
+      :type:  tuple[str, ...]
+      :value: ()
+
+
+
+   .. py:attribute:: media_type
+      :type:  str
+      :value: 'application/octet-stream'
+
+
+
+   .. py:attribute:: builtin
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: _codec
+      :type:  Any
+      :value: None
+
+
+
    .. py:method:: encode_batches(batches: list[pyarrow.RecordBatch] | tuple[pyarrow.RecordBatch, ...], *, schema: pyarrow.Schema | None = None) -> bytes
 
 
@@ -546,9 +571,75 @@ Package Contents
       :type:  bool
 
 
-.. py:class:: CodecRegistry
+   .. py:attribute:: needs_schema
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: infers_schema
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: column_selection
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: row_selection
+      :type:  bool
+      :value: False
+
+
+
+.. py:class:: CodecRegistry(*, discover_entry_points: bool = True, _shared: bool = False)
+
+   Independent codec registrations; the default registry is shared with Rust.
+
+
+   .. py:attribute:: _native
+      :value: None
+
+
+
+   .. py:attribute:: _discover_entry_points
+      :value: True
+
+
+
+   .. py:attribute:: _entries
+      :value: None
+
+
+
+   .. py:attribute:: _loaded
+
+
+   .. py:attribute:: _loading
+
+
+   .. py:attribute:: _lock
+
+
+   .. py:method:: register(name: str, implementation, *, suffixes: collections.abc.Sequence[str], capabilities: CodecCapabilities, media_type: str = 'application/octet-stream', replace: bool = False) -> None
+
+
+   .. py:method:: _discover(name: str) -> None
+
 
    .. py:method:: get(format: DataFormat | str) -> Codec
+
+
+   .. py:method:: descriptors() -> list[dict[str, Any]]
+
+      List installed codecs without importing entry points.
+
+
+
+   .. py:method:: from_path(path: str) -> DataFormat | None
 
 
 .. py:class:: DataFormat
@@ -595,11 +686,16 @@ Package Contents
 
 
 
+   .. py:method:: _missing_(value)
+      :classmethod:
+
+
+
    .. py:method:: from_path(path: str) -> DataFormat | None
       :classmethod:
 
 
-      The format named by a path's suffix, such as ``.parquet`` or ``.ndjson``.
+      Resolve registered suffixes, loading codec entry points when necessary.
 
 
 
@@ -866,6 +962,8 @@ Package Contents
    With any of these options, fields are matched by name after renames, and every
    provided field must be used or dropped unless ``policy`` is ``projection``.
 
+
+.. py:data:: register_codec
 
 .. py:function:: json_schema_to_arrow(value: collections.abc.Mapping[str, Any]) -> pyarrow.Schema
 

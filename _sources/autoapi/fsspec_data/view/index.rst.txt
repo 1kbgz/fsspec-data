@@ -10,7 +10,6 @@ Attributes
 .. autoapisummary::
 
    fsspec_data.view.DEFAULT_MAPPING
-   fsspec_data.view._TABULAR_FORMS
    fsspec_data.view._FORMS
 
 
@@ -29,6 +28,7 @@ Functions
 
 .. autoapisummary::
 
+   fsspec_data.view._valid_form
    fsspec_data.view._validate_mapping
    fsspec_data.view._basename
    fsspec_data.view._scalar
@@ -41,9 +41,9 @@ Module Contents
 .. py:data:: DEFAULT_MAPPING
    :type:  dict[str, list[str]]
 
-.. py:data:: _TABULAR_FORMS
-
 .. py:data:: _FORMS
+
+.. py:function:: _valid_form(facet, form)
 
 .. py:class:: ViewEntry
 

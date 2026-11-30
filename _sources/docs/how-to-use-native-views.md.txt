@@ -93,3 +93,9 @@ resending batches. `receipt()` remains available if cleanup fails after publicat
 A generic `Box<dyn FsFile>` does not expose those backend-specific methods. Applications
 that need durable recovery should retain the typed writer/token instead of automatically
 reopening a file after a commit error.
+
+A custom `WritableDataSource` returns `Arc<Self::Sink>` from `sink(path)`. It can
+construct a sink when a new date or partition is requested, without storing the
+sink in the source. The caller owns its handle and can open a create writer before
+the table exists. `SinkDataSource` shares its configured bindings through `Arc`
+without requiring the backend sink to implement `Clone`.

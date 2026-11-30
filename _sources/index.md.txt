@@ -80,3 +80,6 @@ planning. [Schema and converter reference](docs/resources.md) describes resoluti
 and resource routes. Read [Interchange design](docs/explanation.md) for the
 boundaries between schemas, data, and consumers.
 [Data registry C ABI](docs/data-registry-c-abi.md) specifies handle ownership and Arrow interchange.
+
+- [How to register a codec](docs/how-to-register-codecs.md)
+- [Codec registry reference](docs/codec-registry.md)

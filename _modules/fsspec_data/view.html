@@ -705,6 +705,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_codec_registry/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_codec_registry</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_converters/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_converters</span>
     </a>
@@ -842,7 +847,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec.implementations.chained</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChainedFileSystem</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.describe</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSource</span><span class="p">,</span> <span class="n">Facet</span><span class="p">,</span> <span class="n">FileDataSource</span><span class="p">,</span> <span class="n">Node</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.interchange</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_REGISTRY</span><span class="p">,</span> <span class="n">DataFormat</span><span class="p">,</span> <span class="n">SchemaPolicy</span><span class="p">,</span> <span class="n">plan_schema</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.interchange</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_REGISTRY</span><span class="p">,</span> <span class="n">SchemaPolicy</span><span class="p">,</span> <span class="n">plan_schema</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">SchemaInput</span><span class="p">,</span> <span class="n">SchemaProvenance</span><span class="p">,</span> <span class="n">normalize_schema</span><span class="p">,</span> <span class="n">resolve_schema</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.sink</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSink</span><span class="p">,</span> <span class="n">DataWriter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.view_write</span><span class="w"> </span><span class="kn">import</span> <span class="n">EncodedTableFile</span>
@@ -855,14 +860,27 @@ window.runMermaid = runMermaid;</script>
     <span class="s2">"index"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"json"</span><span class="p">],</span>
 <span class="p">}</span>
 
-<span class="n">_TABULAR_FORMS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"json"</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="nb">format</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="nb">format</span> <span class="ow">in</span> <span class="n">DataFormat</span><span class="p">)}</span>
 <span class="n">_FORMS</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"table"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"raw"</span><span class="p">}</span> <span class="o">|</span> <span class="n">_TABULAR_FORMS</span><span class="p">,</span>
+    <span class="s2">"table"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"raw"</span><span class="p">,</span> <span class="s2">"json"</span><span class="p">},</span>
     <span class="s2">"raw"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"raw"</span><span class="p">},</span>
     <span class="s2">"metadata"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"json"</span><span class="p">},</span>
     <span class="s2">"schema"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"json"</span><span class="p">},</span>
-    <span class="s2">"index"</span><span class="p">:</span> <span class="n">_TABULAR_FORMS</span><span class="p">,</span>
+    <span class="s2">"index"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"json"</span><span class="p">},</span>
 <span class="p">}</span>
+
+
+<div class="viewcode-block" id="_valid_form">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/view/index.html#fsspec_data._valid_form">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_valid_form</span><span class="p">(</span><span class="n">facet</span><span class="p">,</span> <span class="n">form</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">form</span> <span class="ow">in</span> <span class="n">_FORMS</span><span class="p">[</span><span class="n">facet</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="n">facet</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"table"</span><span class="p">,</span> <span class="s2">"index"</span><span class="p">}:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">DEFAULT_REGISTRY</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">form</span><span class="p">)</span><span class="o">.</span><span class="n">capabilities</span><span class="o">.</span><span class="n">encode</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="ne">NotImplementedError</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span></div>
+
 
 
 <div class="viewcode-block" id="ViewEntry">
@@ -1383,7 +1401,7 @@ window.runMermaid = runMermaid;</script>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown facet in mapping: </span><span class="si">{</span><span class="n">facet</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">forms</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"forms for </span><span class="si">{</span><span class="n">facet</span><span class="si">!r}</span><span class="s2"> must be a list, not a string"</span><span class="p">)</span>
-        <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="n">form</span> <span class="k">for</span> <span class="n">form</span> <span class="ow">in</span> <span class="n">forms</span> <span class="k">if</span> <span class="n">form</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_FORMS</span><span class="p">[</span><span class="n">facet</span><span class="p">]]</span>
+        <span class="n">unknown</span> <span class="o">=</span> <span class="p">[</span><span class="n">form</span> <span class="k">for</span> <span class="n">form</span> <span class="ow">in</span> <span class="n">forms</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">_valid_form</span><span class="p">(</span><span class="n">facet</span><span class="p">,</span> <span class="n">form</span><span class="p">)]</span>
         <span class="k">if</span> <span class="n">unknown</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unknown forms for </span><span class="si">{</span><span class="n">facet</span><span class="si">!r}</span><span class="s2">: </span><span class="si">{</span><span class="n">unknown</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="n">validated</span><span class="p">[</span><span class="n">facet</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">forms</span><span class="p">)</span>

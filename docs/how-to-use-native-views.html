@@ -299,6 +299,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_codec_registry/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_codec_registry</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_converters/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_converters</span>
     </a>
@@ -515,6 +520,11 @@ resending batches. <code class="docutils literal notranslate"><span class="pre">
 <p>A generic <code class="docutils literal notranslate"><span class="pre">Box&lt;dyn</span> <span class="pre">FsFile&gt;</span></code> does not expose those backend-specific methods. Applications
 that need durable recovery should retain the typed writer/token instead of automatically
 reopening a file after a commit error.</p>
+<p>A custom <code class="docutils literal notranslate"><span class="pre">WritableDataSource</span></code> returns <code class="docutils literal notranslate"><span class="pre">Arc&lt;Self::Sink&gt;</span></code> from <code class="docutils literal notranslate"><span class="pre">sink(path)</span></code>. It can
+construct a sink when a new date or partition is requested, without storing the
+sink in the source. The caller owns its handle and can open a create writer before
+the table exists. <code class="docutils literal notranslate"><span class="pre">SinkDataSource</span></code> shares its configured bindings through <code class="docutils literal notranslate"><span class="pre">Arc</span></code>
+without requiring the backend sink to implement <code class="docutils literal notranslate"><span class="pre">Clone</span></code>.</p>
 </section>
 </section>
 

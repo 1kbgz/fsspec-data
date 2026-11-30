@@ -301,6 +301,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_codec_registry/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_codec_registry</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_converters/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_converters</span>
     </a>
@@ -431,10 +436,10 @@
     <a href="#fsspec_data.view.DEFAULT_MAPPING">DEFAULT_MAPPING</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
-    <a href="#fsspec_data.view._TABULAR_FORMS">_TABULAR_FORMS</a>
+    <a href="#fsspec_data.view._FORMS">_FORMS</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
-    <a href="#fsspec_data.view._FORMS">_FORMS</a>
+    <a href="#fsspec_data.view._valid_form">_valid_form()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.view.ViewEntry">ViewEntry</a>
@@ -642,10 +647,7 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.view.DEFAULT_MAPPING" title="fsspec_data.view.DEFAULT_MAPPING"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_MAPPING</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.view._TABULAR_FORMS" title="fsspec_data.view._TABULAR_FORMS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_TABULAR_FORMS</span></code></a></p></td>
-<td><p></p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.view._FORMS" title="fsspec_data.view._FORMS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_FORMS</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.view._FORMS" title="fsspec_data.view._FORMS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_FORMS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -671,16 +673,19 @@
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.view._validate_mapping" title="fsspec_data.view._validate_mapping"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_validate_mapping</span></code></a>(mapping) → dict[str, list[str]]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.view._valid_form" title="fsspec_data.view._valid_form"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_valid_form</span></code></a>(facet, form)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.view._basename" title="fsspec_data.view._basename"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_basename</span></code></a>(path) → str</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.view._validate_mapping" title="fsspec_data.view._validate_mapping"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_validate_mapping</span></code></a>(mapping) → dict[str, list[str]]</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.view._scalar" title="fsspec_data.view._scalar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_scalar</span></code></a>(value) → Any</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.view._basename" title="fsspec_data.view._basename"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_basename</span></code></a>(path) → str</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.view._write_json" title="fsspec_data.view._write_json"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_write_json</span></code></a>(value, output) → None</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.view._scalar" title="fsspec_data.view._scalar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_scalar</span></code></a>(value) → Any</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.view._write_json" title="fsspec_data.view._write_json"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_write_json</span></code></a>(value, output) → None</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -694,13 +699,13 @@
 <dd></dd></dl>
 
 <dl class="py data">
-<dt class="sig sig-object py" id="fsspec_data.view._TABULAR_FORMS">
-<span class="sig-prename descclassname"><span class="pre">fsspec_data.view.</span></span><span class="sig-name descname"><span class="pre">_TABULAR_FORMS</span></span><a class="headerlink" href="#fsspec_data.view._TABULAR_FORMS" title="Link to this definition">¶</a></dt>
-<dd></dd></dl>
-
-<dl class="py data">
 <dt class="sig sig-object py" id="fsspec_data.view._FORMS">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.view.</span></span><span class="sig-name descname"><span class="pre">_FORMS</span></span><a class="headerlink" href="#fsspec_data.view._FORMS" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.view._valid_form">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.view.</span></span><span class="sig-name descname"><span class="pre">_valid_form</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">facet</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">form</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/view.html#_valid_form"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.view._valid_form" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py class">
@@ -1192,10 +1197,10 @@ listings, so they show what was written.</p>
     <a href="#fsspec_data.view.DEFAULT_MAPPING">DEFAULT_MAPPING</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
-    <a href="#fsspec_data.view._TABULAR_FORMS">_TABULAR_FORMS</a>
+    <a href="#fsspec_data.view._FORMS">_FORMS</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
-    <a href="#fsspec_data.view._FORMS">_FORMS</a>
+    <a href="#fsspec_data.view._valid_form">_valid_form()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.view.ViewEntry">ViewEntry</a>

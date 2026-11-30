@@ -10,8 +10,8 @@ Attributes
 .. autoapisummary::
 
    fsspec_data.interchange._rust
-   fsspec_data.interchange._SUFFIX_FORMATS
    fsspec_data.interchange.DEFAULT_REGISTRY
+   fsspec_data.interchange.register_codec
 
 
 Classes
@@ -92,15 +92,18 @@ Module Contents
 
 
 
+   .. py:method:: _missing_(value)
+      :classmethod:
+
+
+
    .. py:method:: from_path(path: str) -> DataFormat | None
       :classmethod:
 
 
-      The format named by a path's suffix, such as ``.parquet`` or ``.ndjson``.
+      Resolve registered suffixes, loading codec entry points when necessary.
 
 
-
-.. py:data:: _SUFFIX_FORMATS
 
 .. py:class:: SchemaPolicy
 
@@ -153,6 +156,30 @@ Module Contents
 
    .. py:attribute:: streaming
       :type:  bool
+
+
+   .. py:attribute:: needs_schema
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: infers_schema
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: column_selection
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: row_selection
+      :type:  bool
+      :value: False
+
 
 
 .. py:class:: DecodedBatches
@@ -220,6 +247,30 @@ Module Contents
       :type:  CodecCapabilities
 
 
+   .. py:attribute:: suffixes
+      :type:  tuple[str, ...]
+      :value: ()
+
+
+
+   .. py:attribute:: media_type
+      :type:  str
+      :value: 'application/octet-stream'
+
+
+
+   .. py:attribute:: builtin
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: _codec
+      :type:  Any
+      :value: None
+
+
+
    .. py:method:: encode_batches(batches: list[pyarrow.RecordBatch] | tuple[pyarrow.RecordBatch, ...], *, schema: pyarrow.Schema | None = None) -> bytes
 
 
@@ -240,12 +291,56 @@ Module Contents
    .. py:method:: iter_batches(data: bytes | bytearray | memoryview | BinaryIO, *, schema: pyarrow.Schema | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0) -> DecodedBatchStream
 
 
-.. py:class:: CodecRegistry
+.. py:class:: CodecRegistry(*, discover_entry_points: bool = True, _shared: bool = False)
+
+   Independent codec registrations; the default registry is shared with Rust.
+
+
+   .. py:attribute:: _native
+      :value: None
+
+
+
+   .. py:attribute:: _discover_entry_points
+      :value: True
+
+
+
+   .. py:attribute:: _entries
+      :value: None
+
+
+
+   .. py:attribute:: _loaded
+
+
+   .. py:attribute:: _loading
+
+
+   .. py:attribute:: _lock
+
+
+   .. py:method:: register(name: str, implementation, *, suffixes: collections.abc.Sequence[str], capabilities: CodecCapabilities, media_type: str = 'application/octet-stream', replace: bool = False) -> None
+
+
+   .. py:method:: _discover(name: str) -> None
+
 
    .. py:method:: get(format: DataFormat | str) -> Codec
 
 
+   .. py:method:: descriptors() -> list[dict[str, Any]]
+
+      List installed codecs without importing entry points.
+
+
+
+   .. py:method:: from_path(path: str) -> DataFormat | None
+
+
 .. py:data:: DEFAULT_REGISTRY
+
+.. py:data:: register_codec
 
 .. py:class:: FieldMapping
 

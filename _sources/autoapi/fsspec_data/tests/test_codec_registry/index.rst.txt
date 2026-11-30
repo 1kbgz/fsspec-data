@@ -1,0 +1,81 @@
+fsspec_data.tests.test_codec_registry
+=====================================
+
+.. py:module:: fsspec_data.tests.test_codec_registry
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_codec_registry.OrcCodec
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_codec_registry.install
+   fsspec_data.tests.test_codec_registry.test_local_registration_roundtrip_and_limits
+   fsspec_data.tests.test_codec_registry.test_entry_point_is_lazy_and_explicit_registration_wins
+   fsspec_data.tests.test_codec_registry.test_duplicate_entry_points_and_bad_suffixes_fail
+   fsspec_data.tests.test_codec_registry.test_custom_codec_sources_and_views
+   fsspec_data.tests.test_codec_registry.test_native_lookup_loads_python_codec_entry_point
+   fsspec_data.tests.test_codec_registry.test_codec_output_is_closed_after_callback
+   fsspec_data.tests.test_codec_registry.test_replacement_preserves_existing_codec_handle
+   fsspec_data.tests.test_codec_registry.test_custom_codec_writes_to_bound_table
+   fsspec_data.tests.test_codec_registry.test_entry_point_publication_race_uses_explicit_registration
+   fsspec_data.tests.test_codec_registry.test_recursive_discovery_reports_error
+   fsspec_data.tests.test_codec_registry.test_encode_only_codec_does_not_advertise_file_table
+
+
+Module Contents
+---------------
+
+.. py:class:: OrcCodec
+
+   .. py:attribute:: capabilities
+
+
+   .. py:attribute:: suffixes
+      :value: ('orc',)
+
+
+
+   .. py:attribute:: media_type
+      :value: 'application/vnd.apache.orc'
+
+
+
+   .. py:method:: iter_batches(data, *, schema=None, batch_size=1024, row_limit=None, byte_limit=None)
+
+
+   .. py:method:: encode_batches_to(batches, output, *, schema)
+
+
+.. py:function:: install(registry, name='orc', *, suffixes=('orc', ), replace=False)
+
+.. py:function:: test_local_registration_roundtrip_and_limits()
+
+.. py:function:: test_entry_point_is_lazy_and_explicit_registration_wins(monkeypatch)
+
+.. py:function:: test_duplicate_entry_points_and_bad_suffixes_fail(monkeypatch)
+
+.. py:function:: test_custom_codec_sources_and_views()
+
+.. py:function:: test_native_lookup_loads_python_codec_entry_point(monkeypatch)
+
+.. py:function:: test_codec_output_is_closed_after_callback()
+
+.. py:function:: test_replacement_preserves_existing_codec_handle()
+
+.. py:function:: test_custom_codec_writes_to_bound_table(tmp_path)
+
+.. py:function:: test_entry_point_publication_race_uses_explicit_registration(monkeypatch)
+
+.. py:function:: test_recursive_discovery_reports_error(monkeypatch)
+
+.. py:function:: test_encode_only_codec_does_not_advertise_file_table()
+
