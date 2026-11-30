@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>How to register data backends &#8212; fsspec-data v0.10.0</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/fuma.css?v=ca04d621" />
+    <link rel="stylesheet" type="text/css" href="../_static/fuma-code.css?v=a950e949" />
+    <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/graphviz.css?v=4ae1632d" />
+    <link rel="stylesheet" type="text/css" href="../_static/autodoc_pydantic.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../_static/fonts/fuma-fonts.css?v=c2892c73" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/custom.css?v=88c24c6a" />
+    <script src="../_static/documentation_options.js?v=82662543"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=f281be69"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script data-searchlite-index="searchlite-index.json" defer="defer" src="../_static/searchlite.js?v=a5320898"></script>
+    <script defer="defer" src="../_static/fuma.js?v=9c325f6c"></script>
+    <script src="../_static/js/custom.js?v=956e5d78"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <script>
+      (function () {
+        var root = document.documentElement;
+        try {
+          var stored = localStorage.getItem("fuma-theme");
+          if (stored) {
+            root.classList.add(stored === "dark" ? "dark" : "light");
+            root.style.colorScheme = stored === "dark" ? "dark" : "light";
+          }
+          if (localStorage.getItem("fuma-sidebar") === "collapsed") root.dataset.sidebarCollapsed = "true";
+          if (localStorage.getItem("fuma-toc") === "collapsed") root.dataset.tocCollapsed = "true";
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+<body class="fd-body" data-layout="docs" data-toc-style="normal" data-open-level="0">
+<div id="fd-layout"><header id="fd-subnav">
+  <div class="fd-subnav-inner">
+    <button type="button" class="fd-icon-button fd-sidebar-toggle" aria-controls="fd-sidebar" aria-expanded="false" aria-label="Toggle navigation" title="Toggle navigation">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+    </button><a class="fd-brand" href="../index.html"><span class="fd-brand-name">fsspec-data v0.10.0</span>
+</a>
+
+    <div class="fd-nav-actions">
+      <button type="button" class="fd-icon-button" data-fd-search-open aria-label="Search" title="Search"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+      <a class="fd-icon-button" href="https://github.com/1kbgz/fsspec-data" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="fd-icon-button fd-theme-toggle" aria-label="Toggle theme" title="Toggle theme">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon fd-icon-light"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon fd-icon-dark"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<aside id="fd-sidebar" aria-label="Documentation">
+  <div class="fd-sidebar-header">
+    <div class="fd-sidebar-brand-row"><a class="fd-brand" href="../index.html"><span class="fd-brand-name">fsspec-data v0.10.0</span>
+</a>
+      <button type="button" class="fd-icon-button fd-sidebar-collapse" aria-label="Collapse sidebar" title="Collapse sidebar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button>
+    </div>
+    <button type="button" class="fd-search-trigger" data-fd-search-open title="Search">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search</span><kbd class="fd-kbd">/</kbd>
+    </button>
+  </div>
+
+  <nav class="fd-sidebar-nav">
+    <div class="fd-sidebar-group">
+      
+<ul class="fd-tree">
+  <li class="fd-tree-item">
+    <a class="fd-link" href="tutorial.html">
+      <span class="fd-link-text">Convert tabular data</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="how-to-integrate.html">
+      <span class="fd-link-text">How to connect a batch producer or consumer</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="how-to-chain-filesystems.html">
+      <span class="fd-link-text">How to convert a file through an fsspec chain</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="how-to-resolve-schemas.html">
+      <span class="fd-link-text">How to resolve schemas from files and registries</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="how-to-convert-resources.html">
+      <span class="fd-link-text">How to convert Xarray and Zarr resources</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="how-to-rust.html">
+      <span class="fd-link-text">How to integrate Rust batch streams</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="how-to-write-tables.html">
+      <span class="fd-link-text">How to write and read saved table versions</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="how-to-bind-sinks.html">
+      <span class="fd-link-text">Use a table sink through a data view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="how-to-write-view-files.html">
+      <span class="fd-link-text">How to write table files through a data view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="manifest-tables.html">
+      <span class="fd-link-text">Manifest table reference</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="api.html">
+      <span class="fd-link-text">Interchange API reference</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="resources.html">
+      <span class="fd-link-text">Schema and converter reference</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="explanation.html">
+      <span class="fd-link-text">Interchange design</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <details class="fd-folder">
+      <summary class="fd-folder-summary" title="Toggle section: API Reference">
+        <a class="fd-link" href="../autoapi/index.html">
+          <span class="fd-link-text">API Reference</span>
+        </a>
+        <span class="fd-folder-marker" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="m6 9 6 6 6-6"/></svg></span>
+      </summary>
+      
+<ul class="fd-tree">
+  <li class="fd-tree-item">
+    <details class="fd-folder">
+      <summary class="fd-folder-summary" title="Toggle section: fsspec_data">
+        <a class="fd-link" href="../autoapi/fsspec_data/index.html">
+          <span class="fd-link-text">fsspec_data</span>
+        </a>
+        <span class="fd-folder-marker" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="m6 9 6 6 6-6"/></svg></span>
+      </summary>
+      
+<ul class="fd-tree">
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/_version/index.html">
+      <span class="fd-link-text">fsspec_data._version</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/async_scan/index.html">
+      <span class="fd-link-text">fsspec_data.async_scan</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <details class="fd-folder">
+      <summary class="fd-folder-summary" title="Toggle section: fsspec_data.backends">
+        <a class="fd-link" href="../autoapi/fsspec_data/backends/index.html">
+          <span class="fd-link-text">fsspec_data.backends</span>
+        </a>
+        <span class="fd-folder-marker" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="m6 9 6 6 6-6"/></svg></span>
+      </summary>
+      
+<ul class="fd-tree">
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/backends/base/index.html">
+      <span class="fd-link-text">fsspec_data.backends.base</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/backends/http/index.html">
+      <span class="fd-link-text">fsspec_data.backends.http</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/backends/sqlalchemy/index.html">
+      <span class="fd-link-text">fsspec_data.backends.sqlalchemy</span>
+    </a>
+  </li>
+</ul>
+    </details>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/confluent/index.html">
+      <span class="fd-link-text">fsspec_data.confluent</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/converters/index.html">
+      <span class="fd-link-text">fsspec_data.converters</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/describe/index.html">
+      <span class="fd-link-text">fsspec_data.describe</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/interchange/index.html">
+      <span class="fd-link-text">fsspec_data.interchange</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/json_schema/index.html">
+      <span class="fd-link-text">fsspec_data.json_schema</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/registration/index.html">
+      <span class="fd-link-text">fsspec_data.registration</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/s3/index.html">
+      <span class="fd-link-text">fsspec_data.s3</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/scan_identity/index.html">
+      <span class="fd-link-text">fsspec_data.scan_identity</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/schema/index.html">
+      <span class="fd-link-text">fsspec_data.schema</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/sink/index.html">
+      <span class="fd-link-text">fsspec_data.sink</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tables/index.html">
+      <span class="fd-link-text">fsspec_data.tables</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <details class="fd-folder">
+      <summary class="fd-folder-summary" title="Toggle section: fsspec_data.tests">
+        <a class="fd-link" href="../autoapi/fsspec_data/tests/index.html">
+          <span class="fd-link-text">fsspec_data.tests</span>
+        </a>
+        <span class="fd-folder-marker" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="m6 9 6 6 6-6"/></svg></span>
+      </summary>
+      
+<ul class="fd-tree">
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/conftest/index.html">
+      <span class="fd-link-text">fsspec_data.tests.conftest</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_all/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_all</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_async_scan/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_async_scan</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_async_sources/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_async_sources</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_async_tables/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_async_tables</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_avro_container/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_avro_container</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_cleanup/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_cleanup</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_converters/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_converters</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_describe/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_describe</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_registration/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_registration</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_scan_identity/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_scan_identity</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_schema/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_schema</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_sink_contract/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_sink_contract</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_tables/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_tables</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_view/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_view_conversion/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_view_conversion</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_view_write/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_view_write</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_watch/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_watch</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_writable_sources/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_writable_sources</span>
+    </a>
+  </li>
+</ul>
+    </details>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/view/index.html">
+      <span class="fd-link-text">fsspec_data.view</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/view_write/index.html">
+      <span class="fd-link-text">fsspec_data.view_write</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/writable/index.html">
+      <span class="fd-link-text">fsspec_data.writable</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/xarray_zarr/index.html">
+      <span class="fd-link-text">fsspec_data.xarray_zarr</span>
+    </a>
+  </li>
+</ul>
+    </details>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/test_kafka_view_writes/index.html">
+      <span class="fd-link-text">test_kafka_view_writes</span>
+    </a>
+  </li>
+</ul>
+    </details>
+  </li>
+</ul>
+    </div>
+  </nav>
+
+  <div class="fd-sidebar-footer">
+    <div class="fd-toolbar">
+      <a class="fd-toolbar-item" href="https://github.com/1kbgz/fsspec-data" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <div class="fd-theme-switch" role="group" aria-label="Theme">
+        <button type="button" class="fd-theme-option" data-fd-theme="light" aria-label="Light theme" title="Light theme"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+        <button type="button" class="fd-theme-option" data-fd-theme="dark" aria-label="Dark theme" title="Dark theme"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"/></svg></button>
+      </div>
+    </div>
+  </div>
+</aside>
+<button type="button" id="fd-sidebar-restore" class="fd-icon-button" aria-label="Expand sidebar" title="Expand sidebar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button>
+<div class="fd-sidebar-scrim" hidden></div>
+  <div id="fd-toc-popover">
+    <button type="button" class="fd-toc-trigger" aria-expanded="false" aria-controls="fd-toc-mobile" title="On this page">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg><span>On this page</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div id="fd-toc-mobile" hidden><ul class="fd-toc-list">
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#open-a-source-or-sink-by-url">Open a source or sink by URL</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#register-python-factories">Register Python factories</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#publish-package-entry-points">Publish package entry points</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#register-a-rust-factory">Register a Rust factory</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#share-registrations-from-an-extension-module">Share registrations from an extension module</a>
+  </li>
+</ul>
+</div>
+  </div>
+
+  <main id="fd-main">
+    <article class="fd-page">
+      <div class="fd-prose">
+  <section class="tex2jax_ignore mathjax_ignore" id="how-to-register-data-backends">
+<h1>How to register data backends<a class="headerlink" href="#how-to-register-data-backends" title="Link to this heading">¶</a></h1>
+<section id="open-a-source-or-sink-by-url">
+<h2>Open a source or sink by URL<a class="headerlink" href="#open-a-source-or-sink-by-url" title="Link to this heading">¶</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">open_source</span><span class="p">,</span> <span class="n">open_sink</span>
+
+<span class="n">source</span><span class="p">,</span> <span class="n">path</span> <span class="o">=</span> <span class="n">open_source</span><span class="p">(</span><span class="s2">"db+sqlite://app.db/main/orders"</span><span class="p">)</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">scan</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<span class="n">sink</span> <span class="o">=</span> <span class="n">open_sink</span><span class="p">(</span><span class="s2">"db+sqlite://app.db/main/orders"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Install a provider package with the corresponding entry points. SQLite providers are
+in fsspec-db; Kafka providers are in fsspec-kafka. Their registration support must be
+installed before these URL factories are available.</p>
+<p>Pass connection settings separately from writer options:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">sink</span> <span class="o">=</span> <span class="n">open_sink</span><span class="p">(</span>
+    <span class="s2">"kafka://orders"</span><span class="p">,</span>
+    <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">"bootstrap.servers"</span><span class="p">:</span> <span class="s2">"rp:9092"</span><span class="p">,</span> <span class="s2">"metadata_topic"</span><span class="p">:</span> <span class="s2">"orders-state"</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="k">with</span> <span class="n">sink</span><span class="o">.</span><span class="n">open_writer</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"append"</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">"max_batch_bytes"</span><span class="p">:</span> <span class="mi">8</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">})</span> <span class="k">as</span> <span class="n">writer</span><span class="p">:</span>
+    <span class="n">writer</span><span class="o">.</span><span class="n">write_batch</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">expected_position</span><span class="o">=</span><span class="n">writer</span><span class="o">.</span><span class="n">position</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"import-42"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The Kafka sink uses a logical topic URL, without a partition, window, or encoding
+suffix. Its data and metadata topics must satisfy the Kafka sink’s existing setup
+requirements. Source URLs retain the filesystem’s partition and window syntax.</p>
+</section>
+<section id="register-python-factories">
+<h2>Register Python factories<a class="headerlink" href="#register-python-factories" title="Link to this heading">¶</a></h2>
+<p>A source factory receives the complete URL and a connection-options dictionary. It
+returns a <code class="docutils literal notranslate"><span class="pre">DataSource</span></code> and a path in that source’s namespace. A sink factory receives
+the same arguments and returns a configured <code class="docutils literal notranslate"><span class="pre">DataSink</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_source</span><span class="p">,</span> <span class="n">register_sink</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">my_package</span><span class="w"> </span><span class="kn">import</span> <span class="n">MySource</span><span class="p">,</span> <span class="n">MySink</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">source_factory</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">options</span><span class="p">):</span>
+    <span class="n">source</span> <span class="o">=</span> <span class="n">MySource</span><span class="p">(</span><span class="o">**</span><span class="n">options</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">source</span><span class="p">,</span> <span class="n">url</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"records://"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sink_factory</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">options</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">MySink</span><span class="p">(</span><span class="n">url</span><span class="o">.</span><span class="n">removeprefix</span><span class="p">(</span><span class="s2">"records://"</span><span class="p">),</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
+
+
+<span class="n">register_source</span><span class="p">(</span><span class="s2">"records"</span><span class="p">,</span> <span class="n">source_factory</span><span class="p">)</span>
+<span class="n">register_sink</span><span class="p">(</span><span class="s2">"records"</span><span class="p">,</span> <span class="n">sink_factory</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">replace=True</span></code> to replace an existing registration. For an isolated registry,
+construct <code class="docutils literal notranslate"><span class="pre">DataSourceRegistry()</span></code> or <code class="docutils literal notranslate"><span class="pre">DataSinkRegistry()</span></code> and call its <code class="docutils literal notranslate"><span class="pre">register</span></code> and
+<code class="docutils literal notranslate"><span class="pre">open</span></code> methods. Set <code class="docutils literal notranslate"><span class="pre">discover_entry_points=False</span></code> to disable package discovery.</p>
+</section>
+<section id="publish-package-entry-points">
+<h2>Publish package entry points<a class="headerlink" href="#publish-package-entry-points" title="Link to this heading">¶</a></h2>
+<p>Add factories to your package’s <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[project.entry-points.</span><span class="s2">"fsspec_data.sources"</span><span class="k">]</span>
+<span class="n">records</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"my_package.providers:source_factory"</span>
+
+<span class="k">[project.entry-points.</span><span class="s2">"fsspec_data.sinks"</span><span class="k">]</span>
+<span class="n">records</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"my_package.providers:sink_factory"</span>
+</pre></div>
+</div>
+<p>Lookup imports the matching entry point only when no factory is registered.
+Explicit registrations take precedence; duplicate entry points for an unresolved
+protocol raise an error. Provider import and connection errors propagate. They do
+not trigger a filesystem fallback.</p>
+<p>Unregistered source protocols use fsspec’s filesystem lookup and <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code>.
+A filesystem that already implements <code class="docutils literal notranslate"><span class="pre">DataSource</span></code> retains that implementation.
+Sinks have no filesystem fallback: byte-write support does not imply positioned,
+idempotent table writes. <code class="docutils literal notranslate"><span class="pre">protocols()</span></code> lists registrations without importing entry
+points.</p>
+</section>
+<section id="register-a-rust-factory">
+<h2>Register a Rust factory<a class="headerlink" href="#register-a-rust-factory" title="Link to this heading">¶</a></h2>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">sync</span><span class="p">::</span><span class="n">Arc</span><span class="p">;</span>
+<span class="k">use</span><span class="w"> </span><span class="n">fsspec_data</span><span class="p">::{</span><span class="n">DataSource</span><span class="p">,</span><span class="w"> </span><span class="n">DataSourceRegistry</span><span class="p">,</span><span class="w"> </span><span class="n">FileDataSource</span><span class="p">};</span>
+<span class="k">use</span><span class="w"> </span><span class="n">fsspec_rs</span><span class="p">::{</span><span class="n">FsOptions</span><span class="p">,</span><span class="w"> </span><span class="n">MemoryFs</span><span class="p">};</span>
+
+<span class="k">fn</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">fsspec_data</span><span class="p">::</span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">()</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">registry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataSourceRegistry</span><span class="p">::</span><span class="n">new</span><span class="p">();</span>
+<span class="w">    </span><span class="n">registry</span><span class="p">.</span><span class="n">register</span><span class="p">(</span><span class="s">"records"</span><span class="p">,</span><span class="w"> </span><span class="o">|</span><span class="n">_url</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="kt">str</span><span class="p">,</span><span class="w"> </span><span class="n">_options</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">FsOptions</span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nb">Ok</span><span class="p">((</span><span class="n">Arc</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">FileDataSource</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">Arc</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">MemoryFs</span><span class="p">::</span><span class="n">new</span><span class="p">())))</span>
+<span class="w">            </span><span class="k">as</span><span class="w"> </span><span class="n">Arc</span><span class="o">&lt;</span><span class="k">dyn</span><span class="w"> </span><span class="n">DataSource</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="s">"rows.csv"</span><span class="p">.</span><span class="n">into</span><span class="p">()))</span>
+<span class="w">    </span><span class="p">},</span><span class="w"> </span><span class="kc">false</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="p">(</span><span class="n">source</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">registry</span><span class="p">.</span><span class="n">open</span><span class="p">(</span><span class="s">"records://rows"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">FsOptions</span><span class="p">::</span><span class="n">new</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">register_source</span></code> and <code class="docutils literal notranslate"><span class="pre">register_sink</span></code> for process-default registration. A Rust
+sink factory returns <code class="docutils literal notranslate"><span class="pre">RegisteredSink::new(typed_sink,</span> <span class="pre">parse_options)</span></code>. The parsing
+callback converts a JSON document to the backend’s typed writer options before
+opening a writer. Batch and publication receipts must implement <code class="docutils literal notranslate"><span class="pre">Serialize</span></code>.
+<code class="docutils literal notranslate"><span class="pre">RegisteredWriter::recovery_token()</span></code> returns a serialization result; backend APIs
+keep their original token types.</p>
+</section>
+<section id="share-registrations-from-an-extension-module">
+<h2>Share registrations from an extension module<a class="headerlink" href="#share-registrations-from-an-extension-module" title="Link to this heading">¶</a></h2>
+<p>Obtain the <code class="docutils literal notranslate"><span class="pre">_registry_v1</span></code> capsule from <code class="docutils literal notranslate"><span class="pre">fsspec_data.fsspec_data</span></code>, validate its name
+<code class="docutils literal notranslate"><span class="pre">fsspec_data.registry.v1</span></code>, and pass its borrowed <code class="docutils literal notranslate"><span class="pre">Handle</span></code> to the unsafe
+<code class="docutils literal notranslate"><span class="pre">registry_abi::install_shared_registry</span></code>. Install it once, before registering
+factories. Keep provider libraries loaded while their callbacks are reachable.</p>
+<p>Registration and lookup through the Rust free functions then use the owning
+fsspec-data extension. Local Rust registries remain independent. Python factories
+are callable from Rust, including factories discovered from entry points. Arrow
+schemas and batches cross this interface through Arrow C structures; connection
+options use string keys and values, and dynamic writer options/receipts use JSON.
+Python factories called directly from Python retain their native options and
+receipt objects. A Python sink used through Rust must also accept JSON-compatible
+writer options and expose serializable receipts and recovery tokens.</p>
+<p>The <a class="reference internal" href="data-registry-c-abi.html"><span class="std std-doc">C ABI reference</span></a> specifies ownership and operations.
+<code class="docutils literal notranslate"><span class="pre">integration/registry-extension</span></code> demonstrates a separately linked Rust provider and
+a native data view using a Python-only provider.</p>
+</section>
+</section>
+
+
+      </div>
+<footer id="fd-footer">
+  <p class="fd-footer-meta"><span>&#169; the fsspec-data authors</span><span>Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 8.2.3.</span>
+  </p>
+</footer>
+    </article>
+  </main>
+<nav id="fd-toc" aria-label="On this page">
+  <div class="fd-toc-header">
+    <p class="fd-toc-title"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>On this page</p>
+    <button type="button" class="fd-icon-button fd-toc-collapse" aria-label="Collapse page navigation" title="Collapse page navigation" aria-controls="fd-toc" aria-expanded="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg></button>
+  </div>
+  <div class="fd-toc-body"><svg class="fd-toc-rail" aria-hidden="true" preserveAspectRatio="none">
+      <path class="fd-toc-track" fill="none" />
+      <path class="fd-toc-thumb" fill="none" />
+    </svg><ul class="fd-toc-list">
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#open-a-source-or-sink-by-url">Open a source or sink by URL</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#register-python-factories">Register Python factories</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#publish-package-entry-points">Publish package entry points</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#register-a-rust-factory">Register a Rust factory</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#share-registrations-from-an-extension-module">Share registrations from an extension module</a>
+  </li>
+</ul>
+
+  </div>
+  <div class="fd-toc-actions">
+    <a class="fd-toc-action" href="https://github.com/1kbgz/fsspec-data/edit/HEAD/docs/how-to-register-data-backends.md" target="_blank" rel="noopener" title="Edit this page"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg><span>Edit this page</span></a>
+    <a class="fd-toc-action" href="../_sources/docs/how-to-register-data-backends.md.txt" rel="nofollow" title="View source"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><span>View source</span></a>
+  </div>
+</nav>
+<button type="button" id="fd-toc-restore" class="fd-icon-button" aria-label="Expand page navigation" title="Expand page navigation" aria-controls="fd-toc" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg></button>
+</div>
+<dialog id="fd-search-dialog" aria-label="Search">
+  <form class="fd-search-panel" method="dialog" role="search">
+    <div class="fd-search-field">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" id="fd-search-input" autocomplete="off" spellcheck="false" placeholder="Search documentation..." aria-label="Search" />
+      <kbd class="fd-kbd">Esc</kbd>
+    </div>
+    <div id="fd-search-results" role="listbox" aria-label="Search results"></div>
+    <p id="fd-search-empty" class="fd-search-empty" hidden>No results found.</p>
+  </form>
+</dialog>
+  </body>
+</html>

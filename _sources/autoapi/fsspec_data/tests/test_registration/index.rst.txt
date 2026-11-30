@@ -1,0 +1,144 @@
+fsspec_data.tests.test_registration
+===================================
+
+.. py:module:: fsspec_data.tests.test_registration
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_registration.Rows
+   fsspec_data.tests.test_registration.Receipt
+   fsspec_data.tests.test_registration.Writer
+   fsspec_data.tests.test_registration.Sink
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_registration.entry
+   fsspec_data.tests.test_registration.test_lazy_entry_points_explicit_precedence_and_isolation
+   fsspec_data.tests.test_registration.test_duplicate_entry_points_and_provider_failures_do_not_fall_back
+   fsspec_data.tests.test_registration.test_fallback_and_reentrant_factory
+   fsspec_data.tests.test_registration.test_python_registration_is_visible_to_native_lookup
+   fsspec_data.tests.test_registration.test_native_first_lookup_discovers_python_entry_point
+   fsspec_data.tests.test_registration.test_explicit_registration_wins_during_entry_point_publication
+   fsspec_data.tests.test_registration.test_python_sink_through_native_lookup_preserves_contract
+
+
+Module Contents
+---------------
+
+.. py:class:: Rows(scope='default')
+
+   Bases: :py:obj:`fsspec_data.DataSource`
+
+
+   A backend that describes its nodes. Methods for facets a backend never offers keep
+   their defaults, which raise ``FacetNotSupportedError``.
+
+
+   .. py:attribute:: scope
+      :value: 'default'
+
+
+
+   .. py:attribute:: table
+
+
+   .. py:method:: describe(path)
+
+      Describes the node at ``path``, including paths that no listing returns.
+
+
+
+   .. py:method:: schema(path)
+
+
+   .. py:method:: metadata(path)
+
+
+   .. py:method:: scan(path, **kwargs)
+
+
+.. py:function:: entry(name, factory)
+
+.. py:function:: test_lazy_entry_points_explicit_precedence_and_isolation(monkeypatch)
+
+.. py:function:: test_duplicate_entry_points_and_provider_failures_do_not_fall_back(monkeypatch)
+
+.. py:function:: test_fallback_and_reentrant_factory(tmp_path)
+
+.. py:function:: test_python_registration_is_visible_to_native_lookup()
+
+.. py:function:: test_native_first_lookup_discovers_python_entry_point(monkeypatch)
+
+.. py:function:: test_explicit_registration_wins_during_entry_point_publication(monkeypatch)
+
+.. py:class:: Receipt
+
+   .. py:attribute:: progress
+      :type:  int
+
+
+   .. py:attribute:: complete
+      :type:  bool
+      :value: False
+
+
+
+.. py:class:: Writer(schema)
+
+   .. py:attribute:: progress_unit
+      :value: 'rows'
+
+
+
+   .. py:attribute:: schema
+
+
+   .. py:attribute:: recovery_token
+
+
+   .. py:attribute:: position
+      :value: 0
+
+
+
+   .. py:attribute:: events
+      :value: []
+
+
+
+   .. py:method:: write_batch(batch, *, expected_position, key)
+
+
+   .. py:method:: flush()
+
+
+   .. py:method:: commit()
+
+
+   .. py:method:: finish()
+
+
+   .. py:method:: abort()
+
+
+   .. py:method:: close()
+
+
+   .. py:method:: resolve(*, retry=False)
+
+
+.. py:class:: Sink
+
+   .. py:method:: open_writer(schema, *, mode, options)
+
+
+.. py:function:: test_python_sink_through_native_lookup_preserves_contract()
+

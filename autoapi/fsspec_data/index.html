@@ -226,6 +226,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="registration/index.html">
+      <span class="fd-link-text">fsspec_data.registration</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="s3/index.html">
       <span class="fd-link-text">fsspec_data.s3</span>
     </a>
@@ -303,6 +308,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="tests/test_describe/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_describe</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="tests/test_registration/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_registration</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -899,6 +909,54 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.json_schema_to_arrow">json_schema_to_arrow()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.DEFAULT_SINKS">DEFAULT_SINKS</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.DEFAULT_SOURCES">DEFAULT_SOURCES</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SINK_ENTRY_POINT_GROUP">SINK_ENTRY_POINT_GROUP</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SOURCE_ENTRY_POINT_GROUP">SOURCE_ENTRY_POINT_GROUP</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.DataSinkRegistry">DataSinkRegistry</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSinkRegistry.entry_point_group">DataSinkRegistry.entry_point_group</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSinkRegistry._kind">DataSinkRegistry._kind</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSinkRegistry.open">DataSinkRegistry.open()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.DataSourceRegistry">DataSourceRegistry</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSourceRegistry.entry_point_group">DataSourceRegistry.entry_point_group</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSourceRegistry._kind">DataSourceRegistry._kind</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSourceRegistry.open">DataSourceRegistry.open()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.open_sink">open_sink</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.open_source">open_source</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.register_sink">register_sink</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.register_source">register_source</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.S3ParquetSource">S3ParquetSource</a>
@@ -1674,6 +1732,7 @@
 <li class="toctree-l1"><a class="reference internal" href="describe/index.html">fsspec_data.describe</a></li>
 <li class="toctree-l1"><a class="reference internal" href="interchange/index.html">fsspec_data.interchange</a></li>
 <li class="toctree-l1"><a class="reference internal" href="json_schema/index.html">fsspec_data.json_schema</a></li>
+<li class="toctree-l1"><a class="reference internal" href="registration/index.html">fsspec_data.registration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="s3/index.html">fsspec_data.s3</a></li>
 <li class="toctree-l1"><a class="reference internal" href="scan_identity/index.html">fsspec_data.scan_identity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="schema/index.html">fsspec_data.schema</a></li>
@@ -1698,6 +1757,30 @@
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_REGISTRY" title="fsspec_data.DEFAULT_REGISTRY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_REGISTRY</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_SINKS" title="fsspec_data.DEFAULT_SINKS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_SINKS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_SOURCES" title="fsspec_data.DEFAULT_SOURCES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_SOURCES</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SINK_ENTRY_POINT_GROUP" title="fsspec_data.SINK_ENTRY_POINT_GROUP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SINK_ENTRY_POINT_GROUP</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SOURCE_ENTRY_POINT_GROUP" title="fsspec_data.SOURCE_ENTRY_POINT_GROUP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SOURCE_ENTRY_POINT_GROUP</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.open_sink" title="fsspec_data.open_sink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_sink</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.open_source" title="fsspec_data.open_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_source</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.register_sink" title="fsspec_data.register_sink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_sink</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.register_source" title="fsspec_data.register_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_source</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_SCHEMA_RESOLVERS" title="fsspec_data.DEFAULT_SCHEMA_RESOLVERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_SCHEMA_RESOLVERS</span></code></a></p></td>
@@ -1782,6 +1865,12 @@
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaPolicy" title="fsspec_data.SchemaPolicy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaPolicy</span></code></a></p></td>
 <td><p>str(object='') -&gt; str</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataSinkRegistry" title="fsspec_data.DataSinkRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSinkRegistry</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataSourceRegistry" title="fsspec_data.DataSourceRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSourceRegistry</span></code></a></p></td>
+<td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.S3ParquetSource" title="fsspec_data.S3ParquetSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3ParquetSource</span></code></a></p></td>
 <td><p>Async Parquet source retaining one native client and credential-context identity.</p></td>
@@ -2766,6 +2855,88 @@ provided field must be used or dropped unless <code class="docutils literal notr
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.json_schema_to_arrow">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">json_schema_to_arrow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">pyarrow.Schema</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/json_schema.html#json_schema_to_arrow"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.json_schema_to_arrow" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.DEFAULT_SINKS">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_SINKS</span></span><a class="headerlink" href="#fsspec_data.DEFAULT_SINKS" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.DEFAULT_SOURCES">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_SOURCES</span></span><a class="headerlink" href="#fsspec_data.DEFAULT_SOURCES" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.SINK_ENTRY_POINT_GROUP">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">SINK_ENTRY_POINT_GROUP</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'fsspec_data.sinks'</span></em><a class="headerlink" href="#fsspec_data.SINK_ENTRY_POINT_GROUP" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.SOURCE_ENTRY_POINT_GROUP">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">SOURCE_ENTRY_POINT_GROUP</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'fsspec_data.sources'</span></em><a class="headerlink" href="#fsspec_data.SOURCE_ENTRY_POINT_GROUP" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.DataSinkRegistry">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">DataSinkRegistry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">discover_entry_points</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_shared</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/registration.html#DataSinkRegistry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DataSinkRegistry" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">_FactoryRegistry</span></code></p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.DataSinkRegistry.entry_point_group">
+<span class="sig-name descname"><span class="pre">entry_point_group</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'fsspec_data.sinks'</span></em><a class="headerlink" href="#fsspec_data.DataSinkRegistry.entry_point_group" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.DataSinkRegistry._kind">
+<span class="sig-name descname"><span class="pre">_kind</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'sink'</span></em><a class="headerlink" href="#fsspec_data.DataSinkRegistry._kind" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.DataSinkRegistry.open">
+<span class="sig-name descname"><span class="pre">open</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/registration.html#DataSinkRegistry.open"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DataSinkRegistry.open" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.DataSourceRegistry">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">DataSourceRegistry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">discover_entry_points</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_shared</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/registration.html#DataSourceRegistry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DataSourceRegistry" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">_FactoryRegistry</span></code></p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.DataSourceRegistry.entry_point_group">
+<span class="sig-name descname"><span class="pre">entry_point_group</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'fsspec_data.sources'</span></em><a class="headerlink" href="#fsspec_data.DataSourceRegistry.entry_point_group" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.DataSourceRegistry._kind">
+<span class="sig-name descname"><span class="pre">_kind</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'source'</span></em><a class="headerlink" href="#fsspec_data.DataSourceRegistry._kind" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.DataSourceRegistry.open">
+<span class="sig-name descname"><span class="pre">open</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="describe/index.html#fsspec_data.describe.DataSource" title="fsspec_data.describe.DataSource"><span class="pre">fsspec_data.describe.DataSource</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/fsspec_data/registration.html#DataSourceRegistry.open"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DataSourceRegistry.open" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.open_sink">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">open_sink</span></span><a class="headerlink" href="#fsspec_data.open_sink" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.open_source">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">open_source</span></span><a class="headerlink" href="#fsspec_data.open_source" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.register_sink">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">register_sink</span></span><a class="headerlink" href="#fsspec_data.register_sink" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.register_source">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">register_source</span></span><a class="headerlink" href="#fsspec_data.register_source" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py class">
@@ -4796,6 +4967,54 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.json_schema_to_arrow">json_schema_to_arrow()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.DEFAULT_SINKS">DEFAULT_SINKS</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.DEFAULT_SOURCES">DEFAULT_SOURCES</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SINK_ENTRY_POINT_GROUP">SINK_ENTRY_POINT_GROUP</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SOURCE_ENTRY_POINT_GROUP">SOURCE_ENTRY_POINT_GROUP</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.DataSinkRegistry">DataSinkRegistry</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSinkRegistry.entry_point_group">DataSinkRegistry.entry_point_group</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSinkRegistry._kind">DataSinkRegistry._kind</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSinkRegistry.open">DataSinkRegistry.open()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.DataSourceRegistry">DataSourceRegistry</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSourceRegistry.entry_point_group">DataSourceRegistry.entry_point_group</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSourceRegistry._kind">DataSourceRegistry._kind</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSourceRegistry.open">DataSourceRegistry.open()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.open_sink">open_sink</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.open_source">open_source</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.register_sink">register_sink</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.register_source">register_source</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.S3ParquetSource">S3ParquetSource</a>

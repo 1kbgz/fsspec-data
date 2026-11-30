@@ -1,0 +1,274 @@
+fsspec_data.registration
+========================
+
+.. py:module:: fsspec_data.registration
+
+.. autoapi-nested-parse::
+
+   URL factories and lazy package entry points for data sources and sinks.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   fsspec_data.registration.SOURCE_ENTRY_POINT_GROUP
+   fsspec_data.registration.SINK_ENTRY_POINT_GROUP
+   fsspec_data.registration.DEFAULT_SOURCES
+   fsspec_data.registration.DEFAULT_SINKS
+   fsspec_data.registration.register_source
+   fsspec_data.registration.register_sink
+   fsspec_data.registration.open_source
+   fsspec_data.registration.open_sink
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.registration._FactoryRegistry
+   fsspec_data.registration.DataSourceRegistry
+   fsspec_data.registration.DataSinkRegistry
+   fsspec_data.registration._NativeSource
+   fsspec_data.registration._NativeSink
+   fsspec_data.registration._NativeWriter
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.registration._protocol
+   fsspec_data.registration._url_protocol
+   fsspec_data.registration._filesystem_source
+   fsspec_data.registration._native_options
+   fsspec_data.registration._document
+   fsspec_data.registration._discover
+
+
+Module Contents
+---------------
+
+.. py:data:: SOURCE_ENTRY_POINT_GROUP
+   :value: 'fsspec_data.sources'
+
+
+.. py:data:: SINK_ENTRY_POINT_GROUP
+   :value: 'fsspec_data.sinks'
+
+
+.. py:function:: _protocol(name: str) -> str
+
+.. py:function:: _url_protocol(url: str) -> str
+
+.. py:function:: _filesystem_source(url: str, options: collections.abc.Mapping[str, Any]) -> tuple[fsspec_data.describe.DataSource, str]
+
+.. py:class:: _FactoryRegistry(*, discover_entry_points: bool = True, _shared: bool = False)
+
+   .. py:attribute:: _kind
+      :type:  ClassVar[str]
+
+
+   .. py:attribute:: entry_point_group
+      :type:  ClassVar[str]
+
+
+   .. py:attribute:: discover_entry_points
+      :value: True
+
+
+
+   .. py:attribute:: _shared
+      :value: False
+
+
+
+   .. py:attribute:: _factories
+      :type:  dict[str, collections.abc.Callable]
+
+
+   .. py:attribute:: _entry_points
+      :type:  dict[str, list] | None
+      :value: None
+
+
+
+   .. py:attribute:: _lock
+
+
+   .. py:method:: register(protocol: str, factory: collections.abc.Callable, *, replace: bool = False) -> None
+
+
+   .. py:method:: _load(protocol: str) -> collections.abc.Callable | None
+
+
+   .. py:method:: protocols() -> list[str]
+
+      List registered protocols; listing does not import entry points.
+
+
+
+   .. py:method:: _options(options: collections.abc.Mapping[str, Any] | None) -> dict[str, Any]
+
+
+.. py:class:: DataSourceRegistry(*, discover_entry_points: bool = True, _shared: bool = False)
+
+   Bases: :py:obj:`_FactoryRegistry`
+
+
+   .. py:attribute:: entry_point_group
+      :value: 'fsspec_data.sources'
+
+
+
+   .. py:attribute:: _kind
+      :value: 'source'
+
+
+
+   .. py:method:: open(url: str, *, options: collections.abc.Mapping[str, Any] | None = None) -> tuple[fsspec_data.describe.DataSource, str]
+
+
+.. py:class:: DataSinkRegistry(*, discover_entry_points: bool = True, _shared: bool = False)
+
+   Bases: :py:obj:`_FactoryRegistry`
+
+
+   .. py:attribute:: entry_point_group
+      :value: 'fsspec_data.sinks'
+
+
+
+   .. py:attribute:: _kind
+      :value: 'sink'
+
+
+
+   .. py:method:: open(url: str, *, options: collections.abc.Mapping[str, Any] | None = None)
+
+
+.. py:function:: _native_options(options)
+
+.. py:function:: _document(value)
+
+.. py:class:: _NativeSource(source)
+
+   Bases: :py:obj:`fsspec_data.describe.DataSource`
+
+
+   A backend that describes its nodes. Methods for facets a backend never offers keep
+   their defaults, which raise ``FacetNotSupportedError``.
+
+
+   .. py:attribute:: _source
+
+
+   .. py:method:: describe(path)
+
+      Describes the node at ``path``, including paths that no listing returns.
+
+
+
+   .. py:method:: children(path)
+
+      The children of a container. Encoded aliases of other nodes are left out, so a
+      view does not show the same rows twice.
+
+
+
+   .. py:method:: metadata(path)
+
+
+   .. py:method:: schema(path)
+
+
+   .. py:method:: scan(path, *, batch_size=1024, row_limit=None, byte_limit=None)
+
+
+   .. py:method:: scan_columns(path, columns, *, batch_size=1024, row_limit=None, byte_limit=None)
+
+      Scan top-level columns in requested order, preserving duplicates and row counts.
+
+      Existing backends use batch projection. Output limits apply after projection.
+
+
+
+   .. py:method:: scan_selected(path, *, columns=None, row_offset=0, batch_size=1024, row_limit=None, byte_limit=None)
+
+      Select columns and skip source rows before enforcing output limits.
+
+
+
+   .. py:method:: open_raw(path)
+
+
+.. py:class:: _NativeSink(sink)
+
+   .. py:attribute:: _sink
+
+
+   .. py:method:: open_writer(schema, *, mode='create', options=None)
+
+
+.. py:class:: _NativeWriter(writer)
+
+   .. py:attribute:: _writer
+
+
+   .. py:property:: schema
+
+
+   .. py:property:: position
+
+
+   .. py:property:: progress_unit
+
+
+   .. py:property:: recovery_token
+
+
+   .. py:method:: write_batch(batch, *, expected_position, key)
+
+
+   .. py:method:: flush()
+
+
+   .. py:method:: commit()
+
+
+   .. py:method:: finish()
+
+
+   .. py:method:: abort()
+
+
+   .. py:method:: close()
+
+
+   .. py:method:: resolve(*, retry=False)
+
+
+   .. py:method:: __enter__()
+
+
+   .. py:method:: __exit__(exc_type, exc, traceback)
+
+
+.. py:data:: DEFAULT_SOURCES
+
+.. py:data:: DEFAULT_SINKS
+
+.. py:data:: register_source
+
+.. py:data:: register_sink
+
+.. py:data:: open_source
+
+.. py:data:: open_sink
+
+.. py:function:: _discover(kind, protocol)
+

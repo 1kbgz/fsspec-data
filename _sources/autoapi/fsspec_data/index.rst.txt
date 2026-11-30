@@ -18,6 +18,7 @@ Submodules
    /autoapi/fsspec_data/describe/index
    /autoapi/fsspec_data/interchange/index
    /autoapi/fsspec_data/json_schema/index
+   /autoapi/fsspec_data/registration/index
    /autoapi/fsspec_data/s3/index
    /autoapi/fsspec_data/scan_identity/index
    /autoapi/fsspec_data/schema/index
@@ -38,6 +39,14 @@ Attributes
    fsspec_data.CONVERTER_ENTRY_POINT_GROUP
    fsspec_data.DEFAULT_CONVERTERS
    fsspec_data.DEFAULT_REGISTRY
+   fsspec_data.DEFAULT_SINKS
+   fsspec_data.DEFAULT_SOURCES
+   fsspec_data.SINK_ENTRY_POINT_GROUP
+   fsspec_data.SOURCE_ENTRY_POINT_GROUP
+   fsspec_data.open_sink
+   fsspec_data.open_source
+   fsspec_data.register_sink
+   fsspec_data.register_source
    fsspec_data.DEFAULT_SCHEMA_RESOLVERS
    fsspec_data.DEFAULT_MAPPING
    fsspec_data.__version__
@@ -75,6 +84,8 @@ Classes
    fsspec_data.InterchangeRequest
    fsspec_data.PlannedBatchStream
    fsspec_data.SchemaPolicy
+   fsspec_data.DataSinkRegistry
+   fsspec_data.DataSourceRegistry
    fsspec_data.S3ParquetSource
    fsspec_data.ScanIdentity
    fsspec_data.SourceIdentity
@@ -857,6 +868,62 @@ Package Contents
 
 
 .. py:function:: json_schema_to_arrow(value: collections.abc.Mapping[str, Any]) -> pyarrow.Schema
+
+.. py:data:: DEFAULT_SINKS
+
+.. py:data:: DEFAULT_SOURCES
+
+.. py:data:: SINK_ENTRY_POINT_GROUP
+   :value: 'fsspec_data.sinks'
+
+
+.. py:data:: SOURCE_ENTRY_POINT_GROUP
+   :value: 'fsspec_data.sources'
+
+
+.. py:class:: DataSinkRegistry(*, discover_entry_points: bool = True, _shared: bool = False)
+
+   Bases: :py:obj:`_FactoryRegistry`
+
+
+   .. py:attribute:: entry_point_group
+      :value: 'fsspec_data.sinks'
+
+
+
+   .. py:attribute:: _kind
+      :value: 'sink'
+
+
+
+   .. py:method:: open(url: str, *, options: collections.abc.Mapping[str, Any] | None = None)
+
+
+.. py:class:: DataSourceRegistry(*, discover_entry_points: bool = True, _shared: bool = False)
+
+   Bases: :py:obj:`_FactoryRegistry`
+
+
+   .. py:attribute:: entry_point_group
+      :value: 'fsspec_data.sources'
+
+
+
+   .. py:attribute:: _kind
+      :value: 'source'
+
+
+
+   .. py:method:: open(url: str, *, options: collections.abc.Mapping[str, Any] | None = None) -> tuple[fsspec_data.describe.DataSource, str]
+
+
+.. py:data:: open_sink
+
+.. py:data:: open_source
+
+.. py:data:: register_sink
+
+.. py:data:: register_source
 
 .. py:class:: S3ParquetSource(bucket: str, *, storage_options: collections.abc.Mapping[str, str | bool | int | float] | None = None, cache_bytes: int = 64 * 1024 * 1024)
 
