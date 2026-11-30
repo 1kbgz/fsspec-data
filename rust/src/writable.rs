@@ -61,18 +61,26 @@ impl<S: DataSink> DataSink for SinkBinding<S> {
 /// Optional write access without erasing backend option, writer, or receipt types.
 pub trait WritableDataSource: DataSource {
     type Sink: DataSink;
-    fn sink(&self, path: &str) -> Result<&Self::Sink>;
+    /// Resolve an owned sink for this path. Providers may construct it for a new
+    /// table on demand without retaining it in a map.
+    fn sink(&self, path: &str) -> Result<Arc<Self::Sink>>;
 }
 
 /// Reads retain the original source implementation, including selection pushdown.
 /// Bindings use canonical node paths. Missing paths use an exact binding for creation.
 pub struct SinkDataSource<S> {
     source: Arc<dyn DataSource>,
-    sinks: BTreeMap<String, SinkBinding<S>>,
+    sinks: BTreeMap<String, Arc<SinkBinding<S>>>,
 }
 impl<S: DataSink> SinkDataSource<S> {
     pub fn new(source: Arc<dyn DataSource>, sinks: BTreeMap<String, SinkBinding<S>>) -> Self {
-        Self { source, sinks }
+        Self {
+            source,
+            sinks: sinks
+                .into_iter()
+                .map(|(path, sink)| (path, Arc::new(sink)))
+                .collect(),
+        }
     }
     fn node(&self, mut node: Node) -> Node {
         node.writable.remove(&Facet::Table);
@@ -84,7 +92,7 @@ impl<S: DataSink> SinkDataSource<S> {
 }
 impl<S: DataSink> WritableDataSource for SinkDataSource<S> {
     type Sink = SinkBinding<S>;
-    fn sink(&self, path: &str) -> Result<&Self::Sink> {
+    fn sink(&self, path: &str) -> Result<Arc<Self::Sink>> {
         let target = match self.source.describe(path) {
             Ok(node) if node.has(Facet::Table) => node.path,
             Ok(_) => {
@@ -99,7 +107,7 @@ impl<S: DataSink> WritableDataSource for SinkDataSource<S> {
             }
             Err(e) => return Err(e),
         };
-        self.sinks.get(&target).ok_or_else(|| {
+        self.sinks.get(&target).cloned().ok_or_else(|| {
             InterchangeError::Operation(OperationError::Detailed {
                 kind: ErrorKind::NotSupported,
                 message: format!("{path}: no table sink is bound"),
