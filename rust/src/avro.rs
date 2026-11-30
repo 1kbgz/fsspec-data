@@ -41,6 +41,9 @@ impl<W: Write + Send> CodecWriter for AvroCodecWriter<W> {
 }
 
 impl Codec for AvroCodec {
+    fn is_builtin(&self) -> bool {
+        true
+    }
     fn format(&self) -> DataFormat {
         DataFormat::Avro
     }
@@ -50,6 +53,7 @@ impl Codec for AvroCodec {
             encode: true,
             decode: true,
             streaming: true,
+            ..Default::default()
         }
     }
 

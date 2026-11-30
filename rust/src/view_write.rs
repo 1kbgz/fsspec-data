@@ -75,6 +75,7 @@ enum State {
 pub struct EncodedTableFile<W: DataWriter> {
     writer: W,
     format: DataFormat,
+    codec: Arc<dyn crate::Codec>,
     options: TableWriteOptions,
     spool: Spool,
     size: u64,
@@ -96,6 +97,15 @@ impl<W: DataWriter> EncodedTableFile<W> {
             let _ = writer.abort();
             return Err(invalid("encoded table writes require row-based progress"));
         }
+        let codec = match DEFAULT_REGISTRY.get(&format) {
+            Ok(codec) if codec.capabilities().decode => codec,
+            result => {
+                let _ = writer.abort();
+                return Err(result
+                    .err()
+                    .unwrap_or_else(|| invalid("codec does not decode")));
+            }
+        };
         let (position, key) = options
             .retry
             .clone()
@@ -103,6 +113,7 @@ impl<W: DataWriter> EncodedTableFile<W> {
         Ok(Self {
             writer,
             format,
+            codec,
             spool: Spool(Arc::new(Mutex::new(SpooledTempFile::new(
                 options.spool_max_size,
             )))),
@@ -170,7 +181,7 @@ impl<W: DataWriter> EncodedTableFile<W> {
     fn decode(&mut self) -> Result<()> {
         self.spool.rewind()?;
         let schema = self.writer.schema();
-        if self.format == DataFormat::Csv {
+        if self.format == DataFormat::Csv && self.codec.is_builtin() {
             let mut csv = csv::Reader::from_reader(self.spool.clone());
             let header = csv.headers().map_err(io::Error::other)?;
             if header
@@ -188,10 +199,10 @@ impl<W: DataWriter> EncodedTableFile<W> {
             batch_size: self.options.batch_size,
             ..Default::default()
         };
-        let stream = if self.format == DataFormat::JsonLines {
+        let stream = if self.format == DataFormat::JsonLines && self.codec.is_builtin() {
             strict_json(self.spool.clone(), schema.clone(), options)?
         } else {
-            DEFAULT_REGISTRY.get(self.format)?.decode_reader(
+            self.codec.decode_reader(
                 Box::new(self.spool.clone()),
                 Some(schema.clone()),
                 options,
@@ -225,7 +236,10 @@ impl<W: DataWriter> EncodedTableFile<W> {
                 .checked_add(batch.num_rows() as u64)
                 .ok_or_else(|| invalid("row position overflow"))?;
         }
-        if self.format == DataFormat::Arrow && self.spool.stream_position()? != self.size {
+        if self.format == DataFormat::Arrow
+            && self.codec.is_builtin()
+            && self.spool.stream_position()? != self.size
+        {
             return Err(invalid("trailing bytes after the Arrow IPC stream"));
         }
         if position == self.position && position != self.writer.position() {

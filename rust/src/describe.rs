@@ -195,16 +195,18 @@ impl FileDataSource {
         }
     }
 
-    fn node(&self, info: &FileInfo) -> Node {
+    fn node(&self, info: &FileInfo) -> Result<Node> {
         let path = self.fs.strip_protocol(&info.name);
         if info.file_type == FileType::Directory {
-            return Node::new(path, [Facet::Children, Facet::Metadata]);
+            return Ok(Node::new(path, [Facet::Children, Facet::Metadata]));
         }
-        match DataFormat::from_path(&path) {
-            Some(format) => Node::new(path, [Facet::Table, Facet::Raw, Facet::Metadata])
-                .with_native_format(format),
-            None => Node::new(path, [Facet::Raw, Facet::Metadata]),
-        }
+        Ok(match DataFormat::try_from_path(&path)? {
+            Some(format) if DEFAULT_REGISTRY.get(&format)?.capabilities().decode => {
+                Node::new(path, [Facet::Table, Facet::Raw, Facet::Metadata])
+                    .with_native_format(format)
+            }
+            _ => Node::new(path, [Facet::Raw, Facet::Metadata]),
+        })
     }
 
     fn table_format(&self, path: &str) -> Result<DataFormat> {
@@ -214,8 +216,8 @@ impl FileDataSource {
     }
 
     /// The schema to decode `path` with: inferred from a sample for formats without one.
-    fn decode_schema(&self, path: &str, format: DataFormat) -> Result<Option<SchemaRef>> {
-        if !matches!(format, DataFormat::Csv | DataFormat::JsonLines) {
+    fn decode_schema(&self, path: &str, format: &DataFormat) -> Result<Option<SchemaRef>> {
+        if !DEFAULT_REGISTRY.get(format)?.capabilities().needs_schema {
             return Ok(None);
         }
         let mut sample = Vec::new();
@@ -235,7 +237,7 @@ impl FileDataSource {
 
 impl DataSource for FileDataSource {
     fn describe(&self, path: &str) -> Result<Node> {
-        Ok(self.node(&self.fs.info(path)?))
+        self.node(&self.fs.info(path)?)
     }
 
     fn children(&self, path: &str) -> Result<Vec<Node>> {
@@ -244,14 +246,14 @@ impl DataSource for FileDataSource {
             .ls(path, true)?
             .iter()
             .map(|info| self.node(info))
-            .collect();
+            .collect::<Result<_>>()?;
         nodes.sort_by(|a, b| a.path.cmp(&b.path));
         Ok(nodes)
     }
 
     fn schema(&self, path: &str) -> Result<SchemaRef> {
         let format = self.table_format(path)?;
-        if let Some(schema) = self.decode_schema(path, format)? {
+        if let Some(schema) = self.decode_schema(path, &format)? {
             return Ok(schema);
         }
         Ok(self
@@ -294,7 +296,7 @@ impl DataSource for FileDataSource {
         cancellation: CancellationToken,
     ) -> Result<DecodedStream> {
         let format = self.table_format(path)?;
-        if format == DataFormat::Parquet {
+        if format == DataFormat::Parquet && DEFAULT_REGISTRY.is_builtin(&format)? {
             let fs = self.fs.clone();
             let path = path.to_owned();
             let mut condition = None;
@@ -321,7 +323,7 @@ impl DataSource for FileDataSource {
             );
         }
 
-        let schema = self.decode_schema(path, format)?;
+        let schema = self.decode_schema(path, &format)?;
         DEFAULT_REGISTRY.get(format)?.decode_reader_selected(
             self.open_raw(path)?,
             schema,
@@ -401,7 +403,13 @@ mod tests {
         let children = source.children("/data").unwrap();
         let summary: Vec<_> = children
             .iter()
-            .map(|node| (node.path.as_str(), node.facets.clone(), node.native_format))
+            .map(|node| {
+                (
+                    node.path.as_str(),
+                    node.facets.clone(),
+                    node.native_format.clone(),
+                )
+            })
             .collect();
         assert_eq!(
             summary,

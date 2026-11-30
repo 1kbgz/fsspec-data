@@ -179,7 +179,7 @@ class FileDataSource(DataSource):
         if info["type"] == "directory":
             return Node(path, [Facet.CHILDREN, Facet.METADATA])
         format = DataFormat.from_path(path)
-        if format is None:
+        if format is None or not DEFAULT_REGISTRY.get(format).capabilities.decode:
             return Node(path, [Facet.RAW, Facet.METADATA])
         return Node(path, [Facet.TABLE, Facet.RAW, Facet.METADATA], format)
 
@@ -190,7 +190,7 @@ class FileDataSource(DataSource):
         return format
 
     def _decode_schema(self, path: str, format: DataFormat) -> pa.Schema | None:
-        if format not in (DataFormat.CSV, DataFormat.JSONL):
+        if not DEFAULT_REGISTRY.get(format).capabilities.needs_schema:
             return None
         with self.fs.open(path, "rb") as file:
             sample = file.read(self.sample_size + 1)
@@ -240,7 +240,7 @@ class FileDataSource(DataSource):
         byte_limit: int | None = None,
     ) -> DecodedBatchStream:
         format = self._table_format(path)
-        if format == DataFormat.PARQUET:
+        if format == DataFormat.PARQUET and DEFAULT_REGISTRY.get(format).builtin:
             condition = None
             first_read = True
 

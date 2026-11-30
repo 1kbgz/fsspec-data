@@ -21,6 +21,7 @@ from .interchange import (
     PlannedBatchStream,
     SchemaPolicy,
     plan_schema,
+    register_codec,
 )
 from .json_schema import json_schema_to_arrow
 from .registration import (
@@ -135,6 +136,7 @@ __all__ = [
     "open_sink",
     "open_source",
     "plan_schema",
+    "register_codec",
     "register_sink",
     "register_source",
     "resolve_schema",

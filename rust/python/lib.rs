@@ -1,6 +1,7 @@
 mod async_file;
 mod async_parquet;
 mod async_tables;
+mod codecs;
 mod registration;
 mod scan_identity;
 mod shared_reads;
@@ -13,8 +14,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use ::fsspec_data::{
     plan_schema_with as build_plan, CancellationToken, CastKind, CodecReader, CodecWriter,
-    DataFormat, DecodedStream, InterchangeError, ProjectionOptions, ScanSelection, SchemaPolicy,
-    StreamOptions, DEFAULT_REGISTRY,
+    DecodedStream, InterchangeError, ProjectionOptions, ScanSelection, SchemaPolicy, StreamOptions,
 };
 use arrow::array::{make_array, ArrayData, RecordBatch};
 use arrow::datatypes::Schema;
@@ -127,19 +127,23 @@ struct NativeCodecWriter {
 
 #[pymethods]
 impl NativeCodecWriter {
-    fn write_batch(&self, batch: PyArrowType<RecordBatch>) -> PyResult<()> {
-        lock(&self.writer)
-            .as_mut()
-            .ok_or_else(|| pyo3::exceptions::PyValueError::new_err("codec writer is finished"))?
-            .write_batch(&batch.0)
-            .map_err(to_python_error)
+    fn write_batch(&self, py: Python<'_>, batch: PyArrowType<RecordBatch>) -> PyResult<()> {
+        py.detach(|| {
+            lock(&self.writer)
+                .as_mut()
+                .ok_or_else(|| pyo3::exceptions::PyValueError::new_err("codec writer is finished"))?
+                .write_batch(&batch.0)
+                .map_err(to_python_error)
+        })
     }
 
-    fn finish(&self) -> PyResult<()> {
-        if let Some(writer) = lock(&self.writer).take() {
-            writer.finish().map_err(to_python_error)?;
-        }
-        Ok(())
+    fn finish(&self, py: Python<'_>) -> PyResult<()> {
+        py.detach(|| {
+            if let Some(writer) = lock(&self.writer).take() {
+                writer.finish().map_err(to_python_error)?;
+            }
+            Ok(())
+        })
     }
 }
 
@@ -169,25 +173,27 @@ fn avro_arrow_schema(schema: &str) -> PyResult<PyArrowType<Schema>> {
 }
 
 #[pyfunction]
+#[pyo3(signature = (format, sample, max_records, truncated, registry=None))]
 fn infer_schema(
     format: &str,
     sample: &[u8],
     max_records: Option<usize>,
     truncated: bool,
+    registry: Option<&codecs::NativeCodec>,
 ) -> PyResult<PyArrowType<Schema>> {
-    let format = DataFormat::parse(format).map_err(to_python_error)?;
-    let schema = DEFAULT_REGISTRY
-        .get(format)
+    let schema = codecs::get(registry, format)
         .and_then(|codec| codec.infer_schema(sample, max_records, truncated))
         .map_err(to_python_error)?;
     Ok(PyArrowType(schema.as_ref().clone()))
 }
 
 #[pyfunction]
-fn codec_capabilities(format: &str) -> PyResult<(bool, bool, bool)> {
-    let format = DataFormat::parse(format).map_err(to_python_error)?;
-    let capabilities = DEFAULT_REGISTRY
-        .get(format)
+#[pyo3(signature = (format, registry=None))]
+fn codec_capabilities(
+    format: &str,
+    registry: Option<&codecs::NativeCodec>,
+) -> PyResult<(bool, bool, bool)> {
+    let capabilities = codecs::get(registry, format)
         .map_err(to_python_error)?
         .capabilities();
     Ok((
@@ -198,31 +204,31 @@ fn codec_capabilities(format: &str) -> PyResult<(bool, bool, bool)> {
 }
 
 #[pyfunction]
+#[pyo3(signature = (format, schema, batches, registry=None))]
 fn encode_batches<'py>(
     py: Python<'py>,
     format: &str,
     schema: PyArrowType<Schema>,
     batches: Vec<PyArrowType<RecordBatch>>,
+    registry: Option<&codecs::NativeCodec>,
 ) -> PyResult<Bound<'py, PyBytes>> {
-    let format = DataFormat::parse(format).map_err(to_python_error)?;
     let batches = batches.into_iter().map(|batch| batch.0).collect::<Vec<_>>();
-    let encoded = DEFAULT_REGISTRY
-        .get(format)
+    let encoded = codecs::get(registry, format)
         .and_then(|codec| codec.encode(std::sync::Arc::new(schema.0), &batches))
         .map_err(to_python_error)?;
     Ok(PyBytes::new(py, &encoded))
 }
 
 #[pyfunction]
+#[pyo3(signature = (format, schema, sink, registry=None))]
 fn start_codec_writer(
     py: Python<'_>,
     format: &str,
     schema: PyArrowType<Schema>,
     sink: Py<PyAny>,
+    registry: Option<&codecs::NativeCodec>,
 ) -> PyResult<Py<NativeCodecWriter>> {
-    let format = DataFormat::parse(format).map_err(to_python_error)?;
-    let writer = DEFAULT_REGISTRY
-        .get(format)
+    let writer = codecs::get(registry, format)
         .and_then(|codec| {
             codec.start_owned_writer(
                 std::sync::Arc::new(schema.0),
@@ -239,16 +245,15 @@ fn start_codec_writer(
 }
 
 #[pyfunction]
-#[pyo3(signature = (format, data, schema=None))]
+#[pyo3(signature = (format, data, schema=None, registry=None))]
 fn decode_batches(
     format: &str,
     data: &[u8],
     schema: Option<PyArrowType<Schema>>,
+    registry: Option<&codecs::NativeCodec>,
 ) -> PyResult<(PyArrowType<Schema>, Vec<PyArrowType<RecordBatch>>)> {
-    let format = DataFormat::parse(format).map_err(to_python_error)?;
     let schema = schema.map(|schema| std::sync::Arc::new(schema.0));
-    let decoded = DEFAULT_REGISTRY
-        .get(format)
+    let decoded = codecs::get(registry, format)
         .and_then(|codec| codec.decode(data, schema))
         .map_err(to_python_error)?;
     Ok((
@@ -258,7 +263,7 @@ fn decode_batches(
 }
 
 #[pyfunction]
-#[pyo3(signature = (format, data, schema=None, batch_size=1024, row_limit=None, byte_limit=None, columns=None, row_offset=0))]
+#[pyo3(signature = (format, data, schema=None, batch_size=1024, row_limit=None, byte_limit=None, columns=None, row_offset=0, registry=None))]
 #[allow(clippy::too_many_arguments)]
 fn decode_stream(
     py: Python<'_>,
@@ -270,11 +275,10 @@ fn decode_stream(
     byte_limit: Option<usize>,
     columns: Option<Vec<String>>,
     row_offset: usize,
+    registry: Option<&codecs::NativeCodec>,
 ) -> PyResult<(PyArrowType<Schema>, Py<NativeBatchStream>)> {
-    let format = DataFormat::parse(format).map_err(to_python_error)?;
     let schema = schema.map(|schema| std::sync::Arc::new(schema.0));
-    let stream = DEFAULT_REGISTRY
-        .get(format)
+    let stream = codecs::get(registry, format)
         .and_then(|codec| {
             let options = StreamOptions {
                 batch_size,
@@ -302,7 +306,7 @@ fn decode_stream(
 }
 
 #[pyfunction]
-#[pyo3(signature = (format, reader, schema=None, batch_size=1024, row_limit=None, byte_limit=None, columns=None, row_offset=0))]
+#[pyo3(signature = (format, reader, schema=None, batch_size=1024, row_limit=None, byte_limit=None, columns=None, row_offset=0, registry=None))]
 #[allow(clippy::too_many_arguments)]
 fn decode_reader(
     py: Python<'_>,
@@ -314,12 +318,11 @@ fn decode_reader(
     byte_limit: Option<usize>,
     columns: Option<Vec<String>>,
     row_offset: usize,
+    registry: Option<&codecs::NativeCodec>,
 ) -> PyResult<(PyArrowType<Schema>, Py<NativeBatchStream>)> {
-    let format = DataFormat::parse(format).map_err(to_python_error)?;
     let schema = schema.map(|schema| std::sync::Arc::new(schema.0));
     let reader: Box<dyn CodecReader> = Box::new(PythonReader { source: reader });
-    let stream = DEFAULT_REGISTRY
-        .get(format)
+    let stream = codecs::get(registry, format)
         .and_then(|codec| {
             let options = StreamOptions {
                 batch_size,
@@ -532,6 +535,7 @@ fn to_python_error(error: InterchangeError) -> PyErr {
 #[pymodule]
 fn fsspec_data(m: &Bound<PyModule>) -> PyResult<()> {
     registration::register(m)?;
+    codecs::register(m)?;
     async_parquet::register(m)?;
     tables::register(m)?;
     view_write::register(m)?;

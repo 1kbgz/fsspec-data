@@ -107,3 +107,32 @@ operation.
 call. `SEEK` takes `whence` (`start`, `current`, `end`) and `offset`, returning an
 unsigned absolute byte position. Start offsets are unsigned; current/end offsets
 are signed. Releasing the handle closes the owned reader.
+
+## Codec operations
+
+These operations extend the version 1 dispatch table without changing handle
+layout. Older registry providers reject the new operation numbers. Codecs require
+a host that supports them.
+
+| Handle       | Operation                 | Arguments and inputs                                                                      | Success output                           |
+| ------------ | ------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Registry     | `REGISTER_CODEC` (7)      | `replace`; borrowed codec child                                                           | Null                                     |
+| Registry     | `GET_CODEC` (8)           | `name`                                                                                    | Owned codec handle                       |
+| Registry     | `CODECS` (9)              | `{}`                                                                                      | Installed descriptors, without discovery |
+| Registry     | `CODEC_FROM_PATH` (11)    | `path`                                                                                    | Format name or null, with discovery      |
+| Codec        | `CODEC_INFO` (60)         | `{}`                                                                                      | Descriptor plus `builtin` flag           |
+| Codec        | `DECODE` (61)             | `batch_size`, `row_limit`, `byte_limit`; borrowed raw reader; optional transferred schema | Arrow stream                             |
+| Codec        | `INFER_SCHEMA` (62)       | `max_records`, `truncated`; borrowed raw sample reader                                    | Arrow schema                             |
+| Codec        | `START_CODEC_WRITER` (63) | Borrowed output child; transferred schema                                                 | Owned codec-writer handle                |
+| Codec writer | `WRITE_BATCH` (41)        | Transferred batch schema and array                                                        | Null                                     |
+| Codec writer | `FINISH` (44)             | `{}`                                                                                      | Null                                     |
+| Output       | `WRITE` (64)              | `bytes`, a JSON byte array of at most 64 KiB                                              | Written byte count                       |
+| Output       | `FLUSH` (42)              | `{}`                                                                                      | Null                                     |
+
+Descriptors follow the [codec registry reference](codec-registry.md). The
+`builtin` flag preserves built-in table-write validation across the bridge.
+Reader and output children are borrowed during creation; a provider retains them
+if needed after the call. Codec writers serialize calls and release unfinished
+encoder state on drop without finishing it. Encoded byte transfers are bounded
+per callback; Arrow batches retain their existing ownership rules. Native codec
+objects, streams and writers remain valid when their registration is replaced.

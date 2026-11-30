@@ -150,7 +150,7 @@ pub(crate) fn parse_node(value: Value) -> Result<Node> {
         writable: facets(&value["writable"])?,
         native_format: serde_json::from_value::<Option<String>>(value["native_format"].clone())?
             .as_deref()
-            .map(DataFormat::parse)
+            .map(DataFormat::new)
             .transpose()?,
     };
     if !node.writable.is_subset(&node.facets) {
@@ -158,7 +158,7 @@ pub(crate) fn parse_node(value: Value) -> Result<Node> {
     }
     Ok(node)
 }
-struct ForeignRaw(Handle);
+pub(super) struct ForeignRaw(pub Handle);
 impl Read for ForeignRaw {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         let response = self

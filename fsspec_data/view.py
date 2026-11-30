@@ -12,7 +12,7 @@ from fsspec.core import url_to_fs
 from fsspec.implementations.chained import ChainedFileSystem
 
 from .describe import DataSource, Facet, FileDataSource, Node
-from .interchange import DEFAULT_REGISTRY, DataFormat, SchemaPolicy, plan_schema
+from .interchange import DEFAULT_REGISTRY, SchemaPolicy, plan_schema
 from .schema import SchemaInput, SchemaProvenance, normalize_schema, resolve_schema
 from .sink import DataSink, DataWriter
 from .view_write import EncodedTableFile
@@ -25,14 +25,24 @@ DEFAULT_MAPPING: dict[str, list[str]] = {
     "index": ["json"],
 }
 
-_TABULAR_FORMS = {"json", *(format.value for format in DataFormat)}
 _FORMS = {
-    "table": {"raw"} | _TABULAR_FORMS,
+    "table": {"raw", "json"},
     "raw": {"raw"},
     "metadata": {"json"},
     "schema": {"json"},
-    "index": _TABULAR_FORMS,
+    "index": {"json"},
 }
+
+
+def _valid_form(facet, form):
+    if form in _FORMS[facet]:
+        return True
+    if facet not in {"table", "index"}:
+        return False
+    try:
+        return DEFAULT_REGISTRY.get(form).capabilities.encode
+    except (ValueError, NotImplementedError):
+        return False
 
 
 @dataclass(frozen=True)
@@ -473,7 +483,7 @@ def _validate_mapping(mapping: Mapping[str, Sequence[str]]) -> dict[str, list[st
             raise ValueError(f"unknown facet in mapping: {facet!r}")
         if isinstance(forms, str):
             raise TypeError(f"forms for {facet!r} must be a list, not a string")
-        unknown = [form for form in forms if form not in _FORMS[facet]]
+        unknown = [form for form in forms if not _valid_form(facet, form)]
         if unknown:
             raise ValueError(f"unknown forms for {facet!r}: {unknown}")
         validated[facet] = list(forms)
