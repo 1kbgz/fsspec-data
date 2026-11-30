@@ -1,0 +1,235 @@
+use super::*;
+#[test]
+fn incompatible_handle_is_rejected() {
+    let handle = Handle::default();
+    assert!(unsafe { handle.retain_foreign() }.is_err());
+}
+
+use crate::{
+    sink::{DataSink, DataWriter, SinkOptions, WriteMode},
+    *,
+};
+use arrow::{
+    array::{Int64Array, RecordBatch},
+    datatypes::Schema,
+};
+use fsspec_rs::{FileSystem, MemoryFs};
+use std::{
+    io::{Read, Seek, SeekFrom},
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    },
+};
+
+#[test]
+fn source_factory_stream_and_raw_file_cross_the_c_interface() -> Result<()> {
+    let fs = Arc::new(MemoryFs::new());
+    fs.pipe_file("/rows.csv", b"value\n1\n2\n3\n")?;
+    let drops = Arc::new(AtomicUsize::new(0));
+    struct Owned {
+        fs: Arc<MemoryFs>,
+        drops: Arc<AtomicUsize>,
+    }
+    impl Drop for Owned {
+        fn drop(&mut self) {
+            self.drops.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+    let owned = Owned {
+        fs,
+        drops: drops.clone(),
+    };
+    let factory = dispatch::export(dispatch::Object::SourceFactory(Arc::new(
+        move |_: &str, options: &FsOptions| {
+            assert_eq!(options["scope"], "caller");
+            let _ = &owned;
+            Ok((
+                Arc::new(FileDataSource::new(owned.fs.clone())) as Arc<dyn DataSource>,
+                "/rows.csv".into(),
+            ))
+        },
+    )));
+    let registry = export_registry();
+    let protocol = format!("fixture-{}", uuid::Uuid::new_v4());
+    registry.call(
+        operation::REGISTER_SOURCE,
+        json!({"protocol":protocol,"replace":false}),
+        Some(&factory),
+        None,
+        None,
+    )?;
+    drop(factory);
+    assert_eq!(drops.load(Ordering::SeqCst), 0);
+    let (source, path) = adapters::open_source(
+        &registry,
+        operation::OPEN_SOURCE,
+        &format!("{protocol}://"),
+        &[("scope".into(), "caller".into())].into(),
+    )?;
+    assert!(source.describe(&path)?.has(Facet::Table));
+    let schema = source.schema(&path)?;
+    let batches = source
+        .scan_selected(
+            &path,
+            &ScanSelection {
+                columns: Some(vec!["value".into()]),
+                row_offset: 1,
+            },
+            StreamOptions {
+                batch_size: 1,
+                row_limit: Some(1),
+                byte_limit: None,
+            },
+            CancellationToken::new(),
+        )?
+        .collect_batches()?;
+    assert_eq!(batches.len(), 1);
+    assert_eq!(batches[0].num_rows(), 1);
+    assert_eq!(batches[0].schema(), schema);
+    let mut raw = source.open_raw(&path)?;
+    raw.seek(SeekFrom::Start(6))?;
+    let mut bytes = String::new();
+    raw.read_to_string(&mut bytes)?;
+    assert_eq!(bytes, "1\n2\n3\n");
+    // Replacing the factory drops its captures once, outside the owner lock.
+    DEFAULT_SOURCES.register(
+        &protocol,
+        |_: &str, _: &FsOptions| Err(fsspec_rs::FsError::PermissionDenied("denied".into()).into()),
+        true,
+    )?;
+    assert_eq!(drops.load(Ordering::SeqCst), 1);
+    let error = adapters::open_source(
+        &registry,
+        operation::OPEN_SOURCE,
+        &format!("{protocol}://"),
+        &FsOptions::new(),
+    )
+    .err()
+    .unwrap();
+    assert!(
+        matches!(error,InterchangeError::Operation(e) if e.kind()==ErrorKind::PermissionDenied && !e.retry_safe())
+    );
+    Ok(())
+}
+
+#[test]
+fn sink_commit_retry_and_drop_preserve_publication() -> Result<()> {
+    let fs = Arc::new(MemoryFs::new());
+    let sink = RegisteredSink::new(ManifestTableSink::new(fs.clone(), "/table"), |value| {
+        if value != json!({}) {
+            return Err(OperationError::Detailed {
+                kind: ErrorKind::Invalid,
+                message: "unexpected options".into(),
+                retry_safe: false,
+            });
+        }
+        Ok(SinkOptions::default())
+    });
+    let handle = dispatch::export(dispatch::Object::SinkFactory(Arc::new(
+        move |_: &str, _: &FsOptions| Ok(sink.clone()),
+    )));
+    let sink = adapters::open_sink(&handle, operation::CREATE, "fixture://", &FsOptions::new())?;
+    let batch =
+        RecordBatch::try_from_iter([("value", Arc::new(Int64Array::from(vec![1, 2])) as _)])?;
+    let schema = Arc::new(Schema::new_with_metadata(
+        batch.schema().fields().clone(),
+        std::collections::HashMap::<String, String>::from([("custom".into(), "metadata".into())]),
+    ));
+    let batch = RecordBatch::try_new(schema.clone(), batch.columns().to_vec())?;
+    let mut writer = sink.open_writer(schema.clone(), WriteMode::Create, json!({}))?;
+    assert_eq!(writer.schema(), schema);
+    let token = writer.recovery_token()?;
+    writer.write_batch(0, "first", &batch)?;
+    writer.write_batch(0, "first", &batch)?;
+    assert_eq!(writer.position(), 2);
+    let gap = writer.write_batch(3, "gap", &batch).unwrap_err();
+    assert_eq!(gap.kind(), ErrorKind::Gap);
+    let receipt = writer.commit()?;
+    assert_eq!(receipt["progress"], 2);
+    assert_eq!(receipt["complete"], false);
+    assert_eq!(receipt["recovery"], token);
+    writer.write_batch(2, "unpublished", &batch)?;
+    drop(writer);
+    let snapshot = manifest::ManifestReader::new(fs, "/table", manifest::ReadLimits::default())?
+        .read(manifest::Selection::Latest)?;
+    assert_eq!(snapshot.manifest().num_rows, 2);
+    assert!(!snapshot.manifest().complete);
+    Ok(())
+}
+
+#[test]
+fn invalid_operation_consumes_transferred_arrow_schema() {
+    let handle = export_registry();
+    let mut schema = FFI_ArrowSchema::try_from(&Schema::empty()).unwrap();
+    let args = b"{}";
+    let mut response = Response::default();
+    unsafe {
+        handle.invoke.unwrap()(
+            handle.data,
+            999,
+            args.as_ptr(),
+            args.len(),
+            std::ptr::null(),
+            &mut schema,
+            std::ptr::null_mut(),
+            &mut response,
+        );
+    }
+    assert_eq!(response.error_kind, ErrorKind::Invalid as i32);
+    // from_raw replaces transferred input with an empty/released schema.
+    assert!(schema.release().is_none());
+}
+
+#[test]
+fn empty_column_scan_retains_rows_and_cancellation() -> Result<()> {
+    struct EmptyColumns;
+    impl DataSource for EmptyColumns {
+        fn describe(&self, path: &str) -> Result<Node> {
+            Ok(Node::new(path, [Facet::Table]))
+        }
+        fn scan(
+            &self,
+            _: &str,
+            options: StreamOptions,
+            cancellation: CancellationToken,
+        ) -> Result<DecodedStream> {
+            let schema = Arc::new(Schema::empty());
+            let batch = RecordBatch::try_new_with_options(
+                schema.clone(),
+                vec![],
+                &arrow::array::RecordBatchOptions::new().with_row_count(Some(3)),
+            )?;
+            DecodedStream::new(
+                schema,
+                Box::new(std::iter::once(Ok(batch))),
+                options,
+                cancellation,
+            )
+        }
+    }
+    let handle = dispatch::export(dispatch::Object::SourceFactory(Arc::new(
+        |_: &str, _: &FsOptions| Ok((Arc::new(EmptyColumns) as Arc<dyn DataSource>, "rows".into())),
+    )));
+    let (source, path) =
+        adapters::open_source(&handle, operation::CREATE, "fixture://", &FsOptions::new())?;
+    let cancel = CancellationToken::new();
+    let mut stream = source.scan(
+        &path,
+        StreamOptions {
+            batch_size: 1,
+            ..Default::default()
+        },
+        cancel.clone(),
+    )?;
+    let batch = stream.next().unwrap()?;
+    assert_eq!(batch.num_rows(), 1);
+    assert_eq!(batch.num_columns(), 0);
+    cancel.cancel();
+    assert!(matches!(
+        stream.next(),
+        Some(Err(InterchangeError::StreamCancelled))
+    ));
+    assert!(stream.next().is_none());
+    Ok(())
+}

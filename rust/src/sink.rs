@@ -176,14 +176,15 @@ pub enum RecoveryAction {
     Retry,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct MarkerError {
+    #[serde(serialize_with = "serialize_error_kind")]
     pub kind: ErrorKind,
     pub message: String,
 }
 
 /// A successful receipt authorizes checkpointing this committed progress.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct PublicationReceipt {
     pub recovery: RecoveryToken,
     pub sha256: Checksum,
@@ -191,6 +192,13 @@ pub struct PublicationReceipt {
     pub num_rows: u64,
     pub complete: bool,
     pub marker_error: Option<MarkerError>,
+}
+
+fn serialize_error_kind<S: serde::Serializer>(
+    kind: &ErrorKind,
+    serializer: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    serializer.serialize_str(kind.as_str())
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

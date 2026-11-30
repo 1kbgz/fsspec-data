@@ -23,6 +23,18 @@ from .interchange import (
     plan_schema,
 )
 from .json_schema import json_schema_to_arrow
+from .registration import (
+    DEFAULT_SINKS,
+    DEFAULT_SOURCES,
+    SINK_ENTRY_POINT_GROUP,
+    SOURCE_ENTRY_POINT_GROUP,
+    DataSinkRegistry,
+    DataSourceRegistry,
+    open_sink,
+    open_source,
+    register_sink,
+    register_source,
+)
 from .s3 import S3ParquetSource
 from .scan_identity import ScanIdentity, SourceIdentity
 from .schema import (
@@ -63,6 +75,10 @@ __all__ = [
     "DEFAULT_MAPPING",
     "DEFAULT_REGISTRY",
     "DEFAULT_SCHEMA_RESOLVERS",
+    "DEFAULT_SINKS",
+    "DEFAULT_SOURCES",
+    "SINK_ENTRY_POINT_GROUP",
+    "SOURCE_ENTRY_POINT_GROUP",
     "AsyncDecodedBatchStream",
     "AsyncTableWatcher",
     "BatchReceipt",
@@ -74,7 +90,9 @@ __all__ = [
     "ConverterRegistry",
     "DataFormat",
     "DataSink",
+    "DataSinkRegistry",
     "DataSource",
+    "DataSourceRegistry",
     "DataViewFileSystem",
     "DataWriter",
     "DecodedBatchStream",
@@ -114,7 +132,11 @@ __all__ = [
     "WatchPosition",
     "__version__",
     "json_schema_to_arrow",
+    "open_sink",
+    "open_source",
     "plan_schema",
+    "register_sink",
+    "register_source",
     "resolve_schema",
     "scan_parquet_async",
 ]

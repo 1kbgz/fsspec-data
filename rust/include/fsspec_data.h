@@ -1,0 +1,96 @@
+#ifndef FSSPEC_DATA_H
+#define FSSPEC_DATA_H
+
+#include <stddef.h>
+#include <stdint.h>
+#include <arrow/c/abi.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define FSSPEC_DATA_ABI_VERSION 1
+#define FSSPEC_DATA_CAPSULE_NAME "fsspec_data.registry.v1"
+
+struct fsspec_data_handle;
+struct fsspec_data_response;
+
+struct fsspec_data_buffer {
+    const uint8_t *data;
+    size_t len;
+    void *private_data;
+    void (*release)(void *private_data);
+};
+
+/* Callbacks may be concurrent. Calls borrow args and child for their duration.
+ * Non-NULL Arrow inputs transfer ownership, including on failure: the callback
+ * must replace them with released structs. out must point to empty storage.
+ * All pointers, callbacks and the producing library must remain valid until
+ * their last owned object is released. No callback may unwind across this ABI.
+ */
+struct fsspec_data_handle {
+    uint32_t abi_version;
+    size_t struct_size;
+    void *data;
+    void (*invoke)(void *data, uint32_t operation, const uint8_t *args, size_t args_len,
+                   const struct fsspec_data_handle *child,
+                   struct ArrowSchema *schema, struct ArrowArray *array,
+                   struct fsspec_data_response *out);
+    void *(*retain)(void *data);
+    void (*release)(void *data);
+};
+
+struct fsspec_data_response {
+    int32_t error_kind; /* 0: success; otherwise fsspec-rs ErrorKind. */
+    uint8_t retry_safe;
+    struct fsspec_data_buffer payload; /* JSON, raw bytes, or UTF-8 error message. */
+    struct fsspec_data_handle handle;
+    struct ArrowSchema schema;
+    struct ArrowArrayStream stream;
+};
+
+enum fsspec_data_operation {
+    FSSPEC_DATA_REGISTER_SOURCE = 1,
+    FSSPEC_DATA_REGISTER_SINK = 2,
+    FSSPEC_DATA_OPEN_SOURCE = 3,
+    FSSPEC_DATA_OPEN_SINK = 4,
+    FSSPEC_DATA_SOURCES = 5,
+    FSSPEC_DATA_SINKS = 6,
+    FSSPEC_DATA_CREATE = 10,
+    FSSPEC_DATA_DESCRIBE = 20,
+    FSSPEC_DATA_CHILDREN = 21,
+    FSSPEC_DATA_METADATA = 22,
+    FSSPEC_DATA_SCHEMA = 23,
+    FSSPEC_DATA_SCAN = 24,
+    FSSPEC_DATA_OPEN_RAW = 25,
+    FSSPEC_DATA_OPEN_WRITER = 30,
+    FSSPEC_DATA_WRITER_STATE = 40,
+    FSSPEC_DATA_WRITE_BATCH = 41,
+    FSSPEC_DATA_FLUSH = 42,
+    FSSPEC_DATA_COMMIT = 43,
+    FSSPEC_DATA_FINISH = 44,
+    FSSPEC_DATA_ABORT = 45,
+    FSSPEC_DATA_CLOSE = 46,
+    FSSPEC_DATA_RESOLVE = 47,
+    FSSPEC_DATA_READ = 50,
+    FSSPEC_DATA_SEEK = 51
+};
+
+/* Only call for an owned response. Moving a field out requires zeroing that field. */
+static inline void fsspec_data_response_release(struct fsspec_data_response *response) {
+    if (response->payload.release) {
+        response->payload.release(response->payload.private_data);
+        response->payload.release = NULL;
+    }
+    if (response->handle.data && response->handle.release) {
+        response->handle.release(response->handle.data);
+        response->handle.data = NULL;
+    }
+    if (response->schema.release) response->schema.release(&response->schema);
+    if (response->stream.release) response->stream.release(&response->stream);
+}
+
+#ifdef __cplusplus
+}
+#endif
+#endif

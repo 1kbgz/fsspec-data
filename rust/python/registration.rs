@@ -1,0 +1,755 @@
+use super::{lock, NativeBatchStream, PythonReader};
+use arrow::{
+    array::RecordBatch,
+    datatypes::{Schema, SchemaRef},
+    pyarrow::PyArrowType,
+};
+use fsspec_data::{
+    sink::{DataSink, DataWriter, RecoveryAction, WriteMode},
+    *,
+};
+use fsspec_rs::{ErrorKind, FsOptions, OperationError};
+use pyo3::{
+    prelude::*,
+    types::{PyBytes, PyCapsule, PyDict},
+};
+use serde_json::{json, Value};
+use std::{
+    io::{Read, Seek, SeekFrom},
+    sync::{Arc, Mutex},
+};
+
+fn error(error: PyErr) -> InterchangeError {
+    Python::attach(|py| {
+        let value = error.value(py);
+        let name = value
+            .getattr("kind")
+            .and_then(|v| v.extract::<String>())
+            .unwrap_or_default();
+        let kind = match name.as_str() {
+            "conflict" => ErrorKind::Conflict,
+            "gap" => ErrorKind::Gap,
+            "unavailable" => ErrorKind::Unavailable,
+            "timeout" => ErrorKind::Timeout,
+            "corrupt" => ErrorKind::Corrupt,
+            "cancelled" => ErrorKind::Cancelled,
+            "unknown_outcome" => ErrorKind::UnknownOutcome,
+            "not_found" => ErrorKind::NotFound,
+            "already_exists" => ErrorKind::AlreadyExists,
+            "permission_denied" => ErrorKind::PermissionDenied,
+            "invalid" => ErrorKind::Invalid,
+            "not_supported" => ErrorKind::NotSupported,
+            _ if error.is_instance_of::<pyo3::exceptions::PyFileNotFoundError>(py) => {
+                ErrorKind::NotFound
+            }
+            _ if error.is_instance_of::<pyo3::exceptions::PyFileExistsError>(py) => {
+                ErrorKind::AlreadyExists
+            }
+            _ if error.is_instance_of::<pyo3::exceptions::PyPermissionError>(py) => {
+                ErrorKind::PermissionDenied
+            }
+            _ if error.is_instance_of::<pyo3::exceptions::PyNotImplementedError>(py) => {
+                ErrorKind::NotSupported
+            }
+            _ => ErrorKind::Other,
+        };
+        let retry_safe = value
+            .getattr("retry_safe")
+            .and_then(|v| v.extract::<bool>())
+            .unwrap_or(false);
+        OperationError::Detailed {
+            kind,
+            message: error.to_string(),
+            retry_safe: retry_safe && kind != ErrorKind::UnknownOutcome,
+        }
+        .into()
+    })
+}
+fn write_error(e: InterchangeError) -> OperationError {
+    match e {
+        InterchangeError::Operation(e) => e,
+        InterchangeError::FileSystem(e) => e.into(),
+        e => OperationError::Detailed {
+            kind: ErrorKind::Other,
+            message: e.to_string(),
+            retry_safe: false,
+        },
+    }
+}
+fn py_error(e: InterchangeError) -> PyErr {
+    match e {
+        InterchangeError::Operation(e) => super::async_parquet::storage_error(e),
+        InterchangeError::FileSystem(e) => super::async_parquet::storage_error(e.into()),
+        e => super::to_python_error(e),
+    }
+}
+fn document(value: &Bound<'_, PyAny>) -> PyResult<Value> {
+    let text: String = value
+        .py()
+        .import("fsspec_data.registration")?
+        .getattr("_document")?
+        .call1((value,))?
+        .extract()?;
+    serde_json::from_str(&text).map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))
+}
+fn py_json<'py>(py: Python<'py>, value: &Value) -> PyResult<Bound<'py, PyAny>> {
+    py.import("json")?
+        .call_method1("loads", (value.to_string(),))
+}
+fn node(value: &Bound<'_, PyAny>) -> PyResult<Node> {
+    fn facets(value: Bound<'_, PyAny>) -> PyResult<std::collections::BTreeSet<Facet>> {
+        value
+            .try_iter()?
+            .map(|v| match v?.extract::<String>()?.as_str() {
+                "children" => Ok(Facet::Children),
+                "table" => Ok(Facet::Table),
+                "raw" => Ok(Facet::Raw),
+                "metadata" => Ok(Facet::Metadata),
+                _ => Err(pyo3::exceptions::PyValueError::new_err("unknown facet")),
+            })
+            .collect()
+    }
+    let format = value.getattr("native_format")?;
+    let node = Node {
+        path: value.getattr("path")?.extract()?,
+        facets: facets(value.getattr("facets")?)?,
+        writable: facets(value.getattr("writable")?)?,
+        native_format: if format.is_none() {
+            None
+        } else {
+            Some(DataFormat::parse(&format.extract::<String>()?).map_err(py_error)?)
+        },
+    };
+    if !node.writable.is_subset(&node.facets) {
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "writable facets must be present",
+        ));
+    }
+    Ok(node)
+}
+fn node_json(node: Node) -> Value {
+    json!({"path":node.path,"facets":node.facets.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"writable":node.writable.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"native_format":node.native_format.map(|f|f.as_str())})
+}
+struct PythonSource(Py<PyAny>);
+impl DataSource for PythonSource {
+    fn describe(&self, path: &str) -> Result<Node> {
+        Python::attach(|py| node(&self.0.bind(py).call_method1("describe", (path,))?))
+            .map_err(error)
+    }
+    fn children(&self, path: &str) -> Result<Vec<Node>> {
+        Python::attach(|py| {
+            self.0
+                .bind(py)
+                .call_method1("children", (path,))?
+                .try_iter()?
+                .map(|n| node(&n?))
+                .collect::<PyResult<_>>()
+        })
+        .map_err(error)
+    }
+    fn metadata(&self, path: &str) -> Result<Metadata> {
+        let value =
+            Python::attach(|py| document(&self.0.bind(py).call_method1("metadata", (path,))?))
+                .map_err(error)?;
+        Ok(serde_json::from_value(value)?)
+    }
+    fn schema(&self, path: &str) -> Result<SchemaRef> {
+        Python::attach(|py| {
+            self.0
+                .bind(py)
+                .call_method1("schema", (path,))?
+                .extract::<PyArrowType<Schema>>()
+                .map(|s| Arc::new(s.0))
+        })
+        .map_err(error)
+    }
+    fn scan(
+        &self,
+        path: &str,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        self.scan_selected(path, &ScanSelection::default(), options, cancellation)
+    }
+    fn scan_columns(
+        &self,
+        path: &str,
+        columns: &[String],
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        self.scan_selected(
+            path,
+            &ScanSelection {
+                columns: Some(columns.to_vec()),
+                row_offset: 0,
+            },
+            options,
+            cancellation,
+        )
+    }
+    fn scan_selected(
+        &self,
+        path: &str,
+        selection: &ScanSelection,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        let (schema, iterator) = Python::attach(|py| {
+            let kwargs = PyDict::new(py);
+            kwargs.set_item("columns", &selection.columns)?;
+            kwargs.set_item("row_offset", selection.row_offset)?;
+            kwargs.set_item("batch_size", options.batch_size)?;
+            kwargs.set_item("row_limit", options.row_limit)?;
+            kwargs.set_item("byte_limit", options.byte_limit)?;
+            let stream = self
+                .0
+                .bind(py)
+                .call_method("scan_selected", (path,), Some(&kwargs))?;
+            let schema = stream
+                .getattr("schema")?
+                .extract::<PyArrowType<Schema>>()?
+                .0;
+            Ok::<_, PyErr>((Arc::new(schema), stream.try_iter()?.into_any().unbind()))
+        })
+        .map_err(error)?;
+        DecodedStream::new(
+            schema,
+            Box::new(PythonBatches(iterator)),
+            options,
+            cancellation,
+        )
+    }
+    fn open_raw(&self, path: &str) -> Result<Box<dyn CodecReader>> {
+        Python::attach(|py| {
+            self.0
+                .bind(py)
+                .call_method1("open_raw", (path,))
+                .map(|r| Box::new(PythonReader { source: r.unbind() }) as Box<dyn CodecReader>)
+        })
+        .map_err(error)
+    }
+}
+struct PythonBatches(Py<PyAny>);
+impl Iterator for PythonBatches {
+    type Item = Result<RecordBatch>;
+    fn next(&mut self) -> Option<Self::Item> {
+        Python::attach(|py| match self.0.bind(py).call_method0("__next__") {
+            Ok(batch) => Some(
+                batch
+                    .extract::<PyArrowType<RecordBatch>>()
+                    .map(|b| b.0)
+                    .map_err(error),
+            ),
+            Err(e) if e.is_instance_of::<pyo3::exceptions::PyStopIteration>(py) => None,
+            Err(e) => Some(Err(error(e))),
+        })
+    }
+}
+impl Drop for PythonBatches {
+    fn drop(&mut self) {
+        Python::attach(|py| {
+            if let Ok(cancel) = self
+                .0
+                .bind(py)
+                .getattr("cancel")
+                .or_else(|_| self.0.bind(py).getattr("close"))
+            {
+                let _ = cancel.call0();
+            }
+        });
+    }
+}
+struct PythonSink(Py<PyAny>);
+impl DataSink for PythonSink {
+    type Options = Value;
+    type Writer = RegisteredWriter;
+    fn open_writer(
+        &self,
+        schema: SchemaRef,
+        mode: WriteMode,
+        options: Value,
+    ) -> std::result::Result<RegisteredWriter, OperationError> {
+        Python::attach(|py| {
+            let kwargs = PyDict::new(py);
+            kwargs.set_item(
+                "mode",
+                match mode {
+                    WriteMode::Create => "create",
+                    WriteMode::Append => "append",
+                    WriteMode::Replace => "replace",
+                },
+            )?;
+            kwargs.set_item("options", py_json(py, &options)?)?;
+            let writer = self.0.bind(py).call_method(
+                "open_writer",
+                (PyArrowType(schema.as_ref().clone()),),
+                Some(&kwargs),
+            )?;
+            let position = writer.getattr("position")?.extract()?;
+            let progress_unit = writer.getattr("progress_unit")?.extract()?;
+            let schema = Arc::new(
+                writer
+                    .getattr("schema")?
+                    .extract::<PyArrowType<Schema>>()?
+                    .0,
+            );
+            Ok(RegisteredWriter::from_erased(Box::new(PythonWriter {
+                writer: writer.unbind(),
+                position,
+                progress_unit,
+                schema,
+                closed: false,
+            })))
+        })
+        .map_err(|e| write_error(error(e)))
+    }
+}
+struct PythonWriter {
+    writer: Py<PyAny>,
+    position: u64,
+    progress_unit: String,
+    schema: SchemaRef,
+    closed: bool,
+}
+impl PythonWriter {
+    fn command(
+        &mut self,
+        name: &str,
+        retry: Option<bool>,
+    ) -> std::result::Result<Value, OperationError> {
+        Python::attach(|py| {
+            let kwargs = PyDict::new(py);
+            if let Some(retry) = retry {
+                kwargs.set_item("retry", retry)?;
+            }
+            let result = self.writer.bind(py).call_method(name, (), Some(&kwargs));
+            if let Ok(position) = self
+                .writer
+                .bind(py)
+                .getattr("position")
+                .and_then(|v| v.extract())
+            {
+                self.position = position;
+            }
+            let result = result?;
+            if matches!(name, "close" | "abort") {
+                self.closed = true;
+            }
+            document(&result)
+        })
+        .map_err(|e| write_error(error(e)))
+    }
+}
+impl DataWriter for PythonWriter {
+    type BatchReceipt = Value;
+    type PublicationReceipt = Value;
+    type RecoveryToken = std::result::Result<Value, OperationError>;
+    fn schema(&self) -> SchemaRef {
+        self.schema.clone()
+    }
+    fn position(&self) -> u64 {
+        self.position
+    }
+    fn progress_unit(&self) -> &str {
+        &self.progress_unit
+    }
+    fn recovery_token(&self) -> Self::RecoveryToken {
+        Python::attach(|py| document(&self.writer.bind(py).getattr("recovery_token")?))
+            .map_err(|e| write_error(error(e)))
+    }
+    fn write_batch(
+        &mut self,
+        position: u64,
+        key: &str,
+        batch: &RecordBatch,
+    ) -> std::result::Result<Value, OperationError> {
+        Python::attach(|py| {
+            let kwargs = PyDict::new(py);
+            kwargs.set_item("expected_position", position)?;
+            kwargs.set_item("key", key)?;
+            let result = self.writer.bind(py).call_method(
+                "write_batch",
+                (PyArrowType(batch.clone()),),
+                Some(&kwargs),
+            );
+            if let Ok(position) = self
+                .writer
+                .bind(py)
+                .getattr("position")
+                .and_then(|v| v.extract())
+            {
+                self.position = position;
+            }
+            document(&result?)
+        })
+        .map_err(|e| write_error(error(e)))
+    }
+    fn flush(&mut self) -> std::result::Result<(), OperationError> {
+        self.command("flush", None).map(|_| ())
+    }
+    fn commit(&mut self) -> std::result::Result<Value, OperationError> {
+        self.command("commit", None)
+    }
+    fn finish(&mut self) -> std::result::Result<Value, OperationError> {
+        self.command("finish", None)
+    }
+    fn abort(&mut self) -> std::result::Result<(), OperationError> {
+        self.command("abort", None).map(|_| ())
+    }
+    fn close(&mut self) -> std::result::Result<(), OperationError> {
+        self.command("close", None).map(|_| ())
+    }
+    fn resolve(&mut self, action: RecoveryAction) -> std::result::Result<Value, OperationError> {
+        self.command("resolve", Some(matches!(action, RecoveryAction::Retry)))
+    }
+}
+impl Drop for PythonWriter {
+    fn drop(&mut self) {
+        if !self.closed {
+            let _ = self.command("close", None);
+        }
+    }
+}
+
+struct PythonSourceFactory(Py<PyAny>);
+impl DataSourceFactory for PythonSourceFactory {
+    fn open(&self, url: &str, options: &FsOptions) -> Result<OpenedSource> {
+        Python::attach(|py| {
+            let (source, path): (Py<PyAny>, String) =
+                self.0.bind(py).call1((url, options.clone()))?.extract()?;
+            Ok((Arc::new(PythonSource(source)) as Arc<dyn DataSource>, path))
+        })
+        .map_err(error)
+    }
+}
+struct PythonSinkFactory(Py<PyAny>);
+impl DataSinkFactory for PythonSinkFactory {
+    fn open(&self, url: &str, options: &FsOptions) -> Result<RegisteredSink> {
+        Python::attach(|py| {
+            self.0
+                .bind(py)
+                .call1((url, options.clone()))
+                .map(|s| RegisteredSink::from_erased(Arc::new(PythonSink(s.unbind()))))
+        })
+        .map_err(error)
+    }
+}
+#[pyfunction]
+fn register_data_factory(
+    kind: &str,
+    protocol: &str,
+    factory: Py<PyAny>,
+    replace: bool,
+) -> PyResult<()> {
+    match kind {
+        "source" => register_source(protocol, PythonSourceFactory(factory), replace),
+        "sink" => register_sink(protocol, PythonSinkFactory(factory), replace),
+        _ => {
+            return Err(pyo3::exceptions::PyValueError::new_err(
+                "invalid registry kind",
+            ))
+        }
+    }
+    .map_err(py_error)
+}
+#[pyfunction]
+fn python_data_factory(py: Python<'_>, kind: &str, protocol: &str) -> PyResult<Option<Py<PyAny>>> {
+    match kind {
+        "source" => Ok(DEFAULT_SOURCES
+            .factory(protocol)
+            .map_err(py_error)?
+            .and_then(|f| {
+                (f.as_ref() as &dyn std::any::Any)
+                    .downcast_ref::<PythonSourceFactory>()
+                    .map(|f| f.0.clone_ref(py))
+            })),
+        "sink" => Ok(DEFAULT_SINKS
+            .factory(protocol)
+            .map_err(py_error)?
+            .and_then(|f| {
+                (f.as_ref() as &dyn std::any::Any)
+                    .downcast_ref::<PythonSinkFactory>()
+                    .map(|f| f.0.clone_ref(py))
+            })),
+        _ => Err(pyo3::exceptions::PyValueError::new_err(
+            "invalid registry kind",
+        )),
+    }
+}
+#[pyfunction]
+fn data_protocols(kind: &str) -> PyResult<Vec<String>> {
+    match kind {
+        "source" => Ok(DEFAULT_SOURCES.protocols()),
+        "sink" => Ok(DEFAULT_SINKS.protocols()),
+        _ => Err(pyo3::exceptions::PyValueError::new_err(
+            "invalid registry kind",
+        )),
+    }
+}
+#[pyfunction]
+fn open_registered_source(
+    py: Python<'_>,
+    url: String,
+    options: FsOptions,
+) -> PyResult<(NativeSource, String)> {
+    py.detach(|| open_source(&url, &options))
+        .map(|(source, path)| (NativeSource(source), path))
+        .map_err(py_error)
+}
+#[pyfunction]
+fn open_registered_sink(py: Python<'_>, url: String, options: FsOptions) -> PyResult<NativeSink> {
+    py.detach(|| open_sink(&url, &options))
+        .map(NativeSink)
+        .map_err(py_error)
+}
+#[pyclass]
+struct NativeSource(Arc<dyn DataSource>);
+#[pymethods]
+impl NativeSource {
+    fn describe(&self, py: Python<'_>, path: String) -> PyResult<String> {
+        py.detach(|| self.0.describe(&path))
+            .map(|n| node_json(n).to_string())
+            .map_err(py_error)
+    }
+    fn children(&self, py: Python<'_>, path: String) -> PyResult<String> {
+        py.detach(|| self.0.children(&path))
+            .map(|n| json!(n.into_iter().map(node_json).collect::<Vec<_>>()).to_string())
+            .map_err(py_error)
+    }
+    fn metadata(&self, py: Python<'_>, path: String) -> PyResult<String> {
+        py.detach(|| self.0.metadata(&path))
+            .map(|m| json!(m).to_string())
+            .map_err(py_error)
+    }
+    fn schema(&self, py: Python<'_>, path: String) -> PyResult<PyArrowType<Schema>> {
+        py.detach(|| self.0.schema(&path))
+            .map(|s| PyArrowType(s.as_ref().clone()))
+            .map_err(py_error)
+    }
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature=(path, columns, row_offset, batch_size, row_limit, byte_limit))]
+    fn scan(
+        &self,
+        py: Python<'_>,
+        path: String,
+        columns: Option<Vec<String>>,
+        row_offset: usize,
+        batch_size: usize,
+        row_limit: Option<usize>,
+        byte_limit: Option<usize>,
+    ) -> PyResult<(PyArrowType<Schema>, NativeBatchStream)> {
+        py.detach(|| {
+            self.0.scan_selected(
+                &path,
+                &ScanSelection {
+                    columns,
+                    row_offset,
+                },
+                StreamOptions {
+                    batch_size,
+                    row_limit,
+                    byte_limit,
+                },
+                CancellationToken::new(),
+            )
+        })
+        .map(|s| {
+            (
+                PyArrowType(s.schema.as_ref().clone()),
+                NativeBatchStream::new(s),
+            )
+        })
+        .map_err(py_error)
+    }
+    fn open_raw(&self, py: Python<'_>, path: String) -> PyResult<NativeRaw> {
+        py.detach(|| self.0.open_raw(&path))
+            .map(|f| NativeRaw(Mutex::new(Some(f))))
+            .map_err(py_error)
+    }
+}
+#[pyclass]
+struct NativeSink(RegisteredSink);
+#[pymethods]
+impl NativeSink {
+    fn open_writer(
+        &self,
+        py: Python<'_>,
+        schema: PyArrowType<Schema>,
+        mode: &str,
+        options: &str,
+    ) -> PyResult<NativeWriter> {
+        let mode = match mode {
+            "create" => WriteMode::Create,
+            "append" => WriteMode::Append,
+            "replace" => WriteMode::Replace,
+            _ => {
+                return Err(pyo3::exceptions::PyValueError::new_err(
+                    "invalid write mode",
+                ))
+            }
+        };
+        let options = serde_json::from_str(options).map_err(|e| py_error(e.into()))?;
+        py.detach(|| self.0.open_writer(Arc::new(schema.0), mode, options))
+            .map(|w| NativeWriter(Mutex::new(w)))
+            .map_err(super::async_parquet::storage_error)
+    }
+}
+#[pyclass]
+struct NativeWriter(Mutex<RegisteredWriter>);
+#[pymethods]
+impl NativeWriter {
+    #[getter]
+    fn schema(&self, py: Python<'_>) -> PyArrowType<Schema> {
+        py.detach(|| PyArrowType(lock(&self.0).schema().as_ref().clone()))
+    }
+    #[getter]
+    fn position(&self, py: Python<'_>) -> u64 {
+        py.detach(|| lock(&self.0).position())
+    }
+    #[getter]
+    fn progress_unit(&self, py: Python<'_>) -> String {
+        py.detach(|| lock(&self.0).progress_unit().to_owned())
+    }
+    fn recovery_token(&self, py: Python<'_>) -> PyResult<String> {
+        py.detach(|| lock(&self.0).recovery_token())
+            .map(|v| v.to_string())
+            .map_err(super::async_parquet::storage_error)
+    }
+    fn write_batch(
+        &self,
+        py: Python<'_>,
+        batch: PyArrowType<RecordBatch>,
+        position: u64,
+        key: String,
+    ) -> PyResult<String> {
+        py.detach(|| lock(&self.0).write_batch(position, &key, &batch.0))
+            .map(|v| v.to_string())
+            .map_err(super::async_parquet::storage_error)
+    }
+    fn command(&self, py: Python<'_>, name: String) -> PyResult<String> {
+        py.detach(|| {
+            let mut writer = lock(&self.0);
+            match name.as_str() {
+                "flush" => writer.flush().map(|_| Value::Null),
+                "commit" => writer.commit(),
+                "finish" => writer.finish(),
+                "abort" => writer.abort().map(|_| Value::Null),
+                "close" => writer.close().map(|_| Value::Null),
+                "resolve" => writer.resolve(RecoveryAction::Observe),
+                "retry" => writer.resolve(RecoveryAction::Retry),
+                _ => Err(OperationError::Detailed {
+                    kind: ErrorKind::Invalid,
+                    message: "invalid writer command".into(),
+                    retry_safe: false,
+                }),
+            }
+        })
+        .map(|v| v.to_string())
+        .map_err(super::async_parquet::storage_error)
+    }
+}
+#[pyclass]
+struct NativeRaw(Mutex<Option<Box<dyn CodecReader>>>);
+#[pymethods]
+impl NativeRaw {
+    #[pyo3(signature=(size=-1))]
+    fn read<'py>(&self, py: Python<'py>, size: isize) -> PyResult<Bound<'py, PyBytes>> {
+        let data = py.detach(|| {
+            let mut guard = lock(&self.0);
+            let file = guard
+                .as_mut()
+                .ok_or_else(|| std::io::Error::other("file is closed"))?;
+            let mut data = Vec::new();
+            if size < 0 {
+                file.read_to_end(&mut data)?;
+            } else {
+                file.take(size as u64).read_to_end(&mut data)?;
+            }
+            Ok::<_, std::io::Error>(data)
+        })?;
+        Ok(PyBytes::new(py, &data))
+    }
+    #[pyo3(signature=(offset,whence=0))]
+    fn seek(&self, py: Python<'_>, offset: i64, whence: u8) -> PyResult<u64> {
+        let position = match whence {
+            0 if offset >= 0 => SeekFrom::Start(offset as u64),
+            1 => SeekFrom::Current(offset),
+            2 => SeekFrom::End(offset),
+            _ => return Err(pyo3::exceptions::PyValueError::new_err("invalid seek")),
+        };
+        Ok(py.detach(|| {
+            lock(&self.0)
+                .as_mut()
+                .ok_or_else(|| std::io::Error::other("file is closed"))?
+                .seek(position)
+        })?)
+    }
+    fn tell(&self, py: Python<'_>) -> PyResult<u64> {
+        self.seek(py, 0, 1)
+    }
+    fn close(&self, py: Python<'_>) {
+        py.detach(|| {
+            let file = lock(&self.0).take();
+            drop(file);
+        });
+    }
+    #[getter]
+    fn closed(&self, py: Python<'_>) -> bool {
+        py.detach(|| lock(&self.0).is_none())
+    }
+    fn readable(&self, py: Python<'_>) -> bool {
+        !self.closed(py)
+    }
+    fn seekable(&self, py: Python<'_>) -> bool {
+        !self.closed(py)
+    }
+    fn writable(&self) -> bool {
+        false
+    }
+    fn __enter__(slf: PyRef<'_, Self>) -> PyRef<'_, Self> {
+        slf
+    }
+    fn __exit__(
+        &self,
+        py: Python<'_>,
+        _ty: &Bound<'_, PyAny>,
+        _value: &Bound<'_, PyAny>,
+        _tb: &Bound<'_, PyAny>,
+    ) {
+        self.close(py);
+    }
+}
+
+pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    for (kind, source) in [("source", true), ("sink", false)] {
+        let discover: Arc<source_registry::Discovery> = Arc::new(move |protocol| {
+            Python::attach(|py| {
+                py.import("fsspec_data.registration")?
+                    .getattr("_discover")?
+                    .call1((kind, protocol))
+                    .map(|_| ())
+            })
+            .map_err(error)
+        });
+        if source {
+            DEFAULT_SOURCES.set_discovery(discover);
+        } else {
+            DEFAULT_SINKS.set_discovery(discover);
+        }
+    }
+    m.add_function(wrap_pyfunction!(register_data_factory, m)?)?;
+    m.add_function(wrap_pyfunction!(data_protocols, m)?)?;
+    m.add_function(wrap_pyfunction!(python_data_factory, m)?)?;
+    m.add_function(wrap_pyfunction!(open_registered_source, m)?)?;
+    m.add_function(wrap_pyfunction!(open_registered_sink, m)?)?;
+    m.add(
+        "_registry_v1",
+        PyCapsule::new_with_value(
+            m.py(),
+            registry_abi::export_registry(),
+            c"fsspec_data.registry.v1",
+        )?,
+    )?;
+    Ok(())
+}
