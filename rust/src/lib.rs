@@ -53,3 +53,12 @@ pub use schema::{
 };
 pub use sink::{DataSink, DataWriter, ManifestTableSink};
 pub use stream::{CancellationToken, DecodedStream, ScanSelection, StreamOptions};
+
+pub mod view_write;
+
+pub mod view;
+pub use view::{DataViewFileSystem, ViewEntry, ViewMapping, ViewOptions};
+pub use view_write::{EncodedTableFile, TableWriteOptions};
+
+#[cfg(test)]
+mod view_tests;
