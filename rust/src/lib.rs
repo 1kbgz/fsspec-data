@@ -17,8 +17,19 @@ mod parquet_range_tests;
 mod parquet_ranges;
 pub mod parts;
 mod plan;
+pub mod registry_abi;
 mod scan_identity;
 mod schema;
+pub mod sink_registry;
+pub mod source_registry;
+pub use sink_registry::{
+    open_sink, register_sink, DataSinkFactory, DataSinkRegistry, RegisteredSink, RegisteredWriter,
+    DEFAULT_SINKS,
+};
+pub use source_registry::{
+    open_source, register_source, DataSourceFactory, DataSourceRegistry, OpenedSource,
+    DEFAULT_SOURCES,
+};
 pub mod sink;
 mod writable;
 pub use writable::{SinkBinding, SinkDataSource, WritableDataSource};

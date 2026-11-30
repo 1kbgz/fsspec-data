@@ -33,9 +33,13 @@ append retries, and publication recovery.
 [Convert Xarray and Zarr resources](docs/how-to-convert-resources.md) covers native
 resource routes and converter registration.
 
+[Register data backends](docs/how-to-register-data-backends.md) covers URL factories,
+package entry points, and registrations shared with Rust extensions.
+
 ## Reference and explanation
 
 The [interchange API reference](docs/api.md) covers codecs, policies, limits, and
 planning. [Schema and converter reference](docs/resources.md) describes resolution
 and resource routes. Read [Interchange design](docs/explanation.md) for the
 boundaries between schemas, data, and consumers.
+[Data registry C ABI](docs/data-registry-c-abi.md) specifies handle ownership and Arrow interchange.

@@ -1,0 +1,109 @@
+# Data registry C ABI
+
+The version 1 header is `rust/include/fsspec_data.h`. It includes Arrow's
+`arrow/c/abi.h`. Wheels install the header as `fsspec_data/include/fsspec_data.h`;
+PyArrow supplies the Arrow header under `pyarrow.get_include()`. The Python extension owns the default registry and exposes a
+`fsspec_data.registry.v1` capsule as `fsspec_data.fsspec_data._registry_v1`. A Rust
+host can export its default registries with `registry_abi::export_registry()`.
+The registry does not add Arrow or table APIs to libfsspec.
+
+## Handles and ownership
+
+A handle contains its ABI version, exact struct size, provider data, and `invoke`,
+`retain`, and `release` callbacks. Version 1 requires all callbacks. Retaining a
+handle returns another owned reference to the same object. Each owned reference
+requires one release. Registry replacement releases its reference to the previous
+factory after releasing the registry lock. Existing sources and writers remain
+valid.
+
+Calls borrow UTF-8 JSON arguments and an optional child handle. Non-null Arrow
+schema/array inputs transfer ownership even if the call fails. The callback replaces
+transferred inputs with empty, released structures. Output storage must be empty.
+A response owns its payload, child handle, Arrow schema, and Arrow stream. Moving a
+field requires clearing it in the response. `fsspec_data_response_release` releases
+remaining fields through their original provider callbacks.
+
+Providers support concurrent calls; writers and raw handles serialize operations.
+Callbacks must not unwind through C. Producing libraries must remain loaded until
+all handles, Arrow outputs and release callbacks have been released. The Rust
+exporter converts unwinding panics into errors; builds configured to abort on panic
+still abort.
+
+## Responses
+
+`error_kind == 0` denotes success. Errors use fsspec-rs `ErrorKind` numeric values,
+a UTF-8 message in `payload`, and an explicit `retry_safe` flag. Unknown outcomes
+are never marked safe to retry. Receipt serialization can fail after publication;
+that failure is not safe to retry. No bridge operation retries a write.
+
+Success payloads are JSON except raw `READ` responses, whose payload is bytes.
+Arrow streams preserve schema metadata and own their batch buffers. Source scan
+cancellation is observed between synchronous batch reads; it cannot interrupt an
+in-progress foreign callback. Errors returned while advancing an Arrow stream use the Arrow C stream error
+contract; they do not retain a structured fsspec-rs error category. This interface
+is synchronous.
+
+## Registry and factory operations
+
+| Handle         | Operation                          | JSON arguments        | Success output                                              |
+| -------------- | ---------------------------------- | --------------------- | ----------------------------------------------------------- |
+| Registry       | `REGISTER_SOURCE`, `REGISTER_SINK` | `protocol`, `replace` | Null; borrowed child is a factory, retained by the registry |
+| Registry       | `OPEN_SOURCE`                      | `url`, `options`      | Source handle; `{"path": "..."}`                            |
+| Registry       | `OPEN_SINK`                        | `url`, `options`      | Sink handle; null                                           |
+| Registry       | `SOURCES`, `SINKS`                 | `{}`                  | Sorted registered protocol names                            |
+| Source factory | `CREATE`                           | `url`, `options`      | Source handle; `{"path": "..."}`                            |
+| Sink factory   | `CREATE`                           | `url`, `options`      | Sink handle; null                                           |
+
+Options are a JSON object of string keys and string values. Protocol names normalize
+to lowercase. Connection instances are not cached by the data registry. Factories
+receive the original URL. Discovery and factories run outside registry locks.
+
+## Source operations
+
+All source calls include `path`.
+
+| Operation  | Additional arguments                                             | Success output        |
+| ---------- | ---------------------------------------------------------------- | --------------------- |
+| `DESCRIBE` | None                                                             | Node object           |
+| `CHILDREN` | None                                                             | Array of node objects |
+| `METADATA` | None                                                             | JSON metadata object  |
+| `SCHEMA`   | None                                                             | Arrow schema          |
+| `SCAN`     | `columns`, `row_offset`, `batch_size`, `row_limit`, `byte_limit` | Arrow stream          |
+| `OPEN_RAW` | None                                                             | Raw-file handle       |
+
+A node has `path`, `facets`, `writable`, and nullable `native_format`. Facet names
+are `children`, `table`, `raw`, and `metadata`; writable facets are a subset of
+facets. Formats use fsspec-data's codec names. Scan columns and row/byte limits
+accept null; `row_offset` is nonnegative and `batch_size` is positive. Selection
+precedes output limits. Empty schemas retain their row counts.
+
+## Sink and writer operations
+
+`OPEN_WRITER` takes an Arrow schema and JSON `mode` (`create`, `append`, `replace`)
+and `options`. It returns a writer handle, its Arrow schema, and writer state.
+Writer state is a JSON object with `position`, `progress_unit`, `recovery_token`,
+and `value`. `value` is the operation's backend receipt, or null for a void call.
+Receipts and recovery tokens retain backend fields.
+
+| Operation        | Inputs                                                | Result value                                |
+| ---------------- | ----------------------------------------------------- | ------------------------------------------- |
+| `WRITER_STATE`   | `{}`                                                  | Null                                        |
+| `WRITE_BATCH`    | Arrow struct array/schema; `expected_position`, `key` | Batch receipt                               |
+| `FLUSH`          | `{}`                                                  | Null; stages without publishing             |
+| `COMMIT`         | `{}`                                                  | Publication receipt; writer remains open    |
+| `FINISH`         | `{}`                                                  | Publication receipt; table becomes complete |
+| `ABORT`, `CLOSE` | `{}`                                                  | Null; discard unpublished work              |
+| `RESOLVE`        | `retry` boolean                                       | Publication receipt                         |
+
+Every successful writer operation returns state. Releasing an unfinished writer
+uses the backend's drop/close behavior and must discard pending work. It never
+finishes a table. Positions cached by a foreign adapter represent its last observed
+provider state; after an error it attempts a state read without replaying the
+operation.
+
+## Raw-file operations
+
+`READ` takes nonnegative `size`; the Rust exporter transfers at most 1 MiB per
+call. `SEEK` takes `whence` (`start`, `current`, `end`) and `offset`, returning an
+unsigned absolute byte position. Start offsets are unsigned; current/end offsets
+are signed. Releasing the handle closes the owned reader.

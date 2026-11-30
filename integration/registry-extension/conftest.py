@@ -1,0 +1,30 @@
+import ctypes
+import os
+import pathlib
+import sys
+
+import pytest
+
+from fsspec_data.interchange import _rust
+
+
+@pytest.fixture(scope="session")
+def extension():
+    target = pathlib.Path(os.environ.get("CARGO_TARGET_DIR", pathlib.Path(__file__).parents[2] / "target"))
+    name = "data_registry_fixture.dll" if sys.platform == "win32" else "libdata_registry_fixture" + (".dylib" if sys.platform == "darwin" else ".so")
+    library = ctypes.CDLL(str(target / "debug" / name))
+    get_pointer = ctypes.pythonapi.PyCapsule_GetPointer
+    get_pointer.argtypes = [ctypes.py_object, ctypes.c_char_p]
+    get_pointer.restype = ctypes.c_void_p
+    library.fixture_register.argtypes = [ctypes.c_void_p]
+    library.fixture_register.restype = ctypes.c_int
+    assert library.fixture_register(get_pointer(_rust._registry_v1, b"fsspec_data.registry.v1")) == 0
+    library.fixture_scan.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+    library.fixture_scan.restype = ctypes.c_int64
+    library.fixture_render_csv.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_void_p, ctypes.c_size_t]
+    library.fixture_render_csv.restype = ctypes.c_int64
+    library.fixture_write.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+    library.fixture_write.restype = ctypes.c_int64
+    library.fixture_replace.argtypes = [ctypes.c_char_p]
+    library.fixture_replace.restype = ctypes.c_int
+    return library

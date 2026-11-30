@@ -1,6 +1,7 @@
 mod async_file;
 mod async_parquet;
 mod async_tables;
+mod registration;
 mod scan_identity;
 mod shared_reads;
 mod tables;
@@ -530,6 +531,7 @@ fn to_python_error(error: InterchangeError) -> PyErr {
 
 #[pymodule]
 fn fsspec_data(m: &Bound<PyModule>) -> PyResult<()> {
+    registration::register(m)?;
     async_parquet::register(m)?;
     tables::register(m)?;
     view_write::register(m)?;

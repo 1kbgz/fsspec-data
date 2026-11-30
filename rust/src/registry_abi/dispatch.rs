@@ -1,0 +1,347 @@
+use super::{operation::*, *};
+use crate::{
+    sink::{DataSink, DataWriter, RecoveryAction, WriteMode},
+    *,
+};
+use arrow::{
+    array::{Array, RecordBatch, RecordBatchReader, StructArray},
+    datatypes::Schema,
+    error::ArrowError,
+    ffi::from_ffi,
+};
+use serde_json::{json, Value};
+use std::{
+    io::SeekFrom,
+    panic::{catch_unwind, AssertUnwindSafe},
+    sync::{Arc, Mutex},
+};
+
+pub(super) enum Object {
+    Registry,
+    SourceFactory(Arc<dyn DataSourceFactory>),
+    SinkFactory(Arc<dyn DataSinkFactory>),
+    Source(Arc<dyn DataSource>),
+    Sink(RegisteredSink),
+    Writer(Mutex<RegisteredWriter>),
+    Raw(Mutex<Box<dyn CodecReader>>),
+}
+
+pub(super) fn export(object: Object) -> Handle {
+    export_arc(Arc::new(object))
+}
+fn export_arc(object: Arc<Object>) -> Handle {
+    unsafe extern "C" fn retain(data: *mut c_void) -> *mut c_void {
+        Box::into_raw(Box::new((&*data.cast::<Arc<Object>>()).clone())).cast()
+    }
+    unsafe extern "C" fn release(data: *mut c_void) {
+        drop(Box::from_raw(data.cast::<Arc<Object>>()));
+    }
+    Handle {
+        data: Box::into_raw(Box::new(object)).cast(),
+        invoke: Some(invoke),
+        retain: Some(retain),
+        release: Some(release),
+        ..Handle::default()
+    }
+}
+unsafe extern "C" fn invoke(
+    data: *mut c_void,
+    op: u32,
+    args: *const u8,
+    len: usize,
+    child: *const Handle,
+    schema: *mut FFI_ArrowSchema,
+    array: *mut FFI_ArrowArray,
+    out: *mut Response,
+) {
+    // The caller provides valid pointers and uninitialized output storage. Consume
+    // Arrow inputs before parsing so errors release transferred buffers too.
+    let schema = (!schema.is_null()).then(|| FFI_ArrowSchema::from_raw(schema));
+    let array = (!array.is_null()).then(|| FFI_ArrowArray::from_raw(array));
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        let args = if len == 0 {
+            &[]
+        } else {
+            std::slice::from_raw_parts(args, len)
+        };
+        let args: Value = serde_json::from_slice(args)?;
+        run(
+            &*data.cast::<Arc<Object>>(),
+            op,
+            args,
+            child.as_ref(),
+            schema,
+            array,
+        )
+    }));
+    let response = match result {
+        Ok(Ok(response)) => response,
+        Ok(Err(error)) => Response::error(error),
+        Err(_) => Response::error(
+            OperationError::Detailed {
+                kind: ErrorKind::Other,
+                message: "data provider panicked".into(),
+                retry_safe: false,
+            }
+            .into(),
+        ),
+    };
+    out.write(response);
+}
+fn text<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
+    args.get(key)
+        .and_then(Value::as_str)
+        .ok_or_else(|| invalid(format!("missing or invalid {key}")))
+}
+fn uint(args: &Value, key: &str) -> Result<u64> {
+    args.get(key)
+        .and_then(Value::as_u64)
+        .ok_or_else(|| invalid(format!("missing or invalid {key}")))
+}
+fn input_schema(schema: Option<FFI_ArrowSchema>) -> Result<Arc<Schema>> {
+    let schema = schema.ok_or_else(|| invalid("missing Arrow schema"))?;
+    if schema.release().is_none() {
+        return Err(invalid("released Arrow schema"));
+    }
+    Ok(Arc::new(Schema::try_from(&schema)?))
+}
+
+fn object_response(object: Object, value: Value) -> Result<Response> {
+    Ok(Response {
+        handle: export(object),
+        ..Response::value(value)?
+    })
+}
+fn run(
+    object: &Object,
+    op: u32,
+    args: Value,
+    child: Option<&Handle>,
+    schema: Option<FFI_ArrowSchema>,
+    array: Option<FFI_ArrowArray>,
+) -> Result<Response> {
+    match object {
+        Object::Registry => match op {
+            REGISTER_SOURCE | REGISTER_SINK => {
+                let protocol = text(&args, "protocol")?;
+                let replace = args
+                    .get("replace")
+                    .and_then(Value::as_bool)
+                    .ok_or_else(|| invalid("missing replace flag"))?;
+                let child = child.ok_or_else(|| invalid("missing factory handle"))?;
+                let child = unsafe { child.retain_foreign()? };
+                if op == REGISTER_SOURCE {
+                    DEFAULT_SOURCES.register(
+                        protocol,
+                        adapters::ForeignSourceFactory(child),
+                        replace,
+                    )?;
+                } else {
+                    DEFAULT_SINKS.register(
+                        protocol,
+                        adapters::ForeignSinkFactory(child),
+                        replace,
+                    )?;
+                }
+                Response::value(Value::Null)
+            }
+            OPEN_SOURCE | OPEN_SINK => {
+                let url = text(&args, "url")?;
+                let options = serde_json::from_value(args["options"].clone())?;
+                if op == OPEN_SOURCE {
+                    let (source, path) = DEFAULT_SOURCES.open(url, &options)?;
+                    object_response(Object::Source(source), json!({"path":path}))
+                } else {
+                    object_response(
+                        Object::Sink(DEFAULT_SINKS.open(url, &options)?),
+                        Value::Null,
+                    )
+                }
+            }
+            SOURCES => Response::value(json!(DEFAULT_SOURCES.protocols())),
+            SINKS => Response::value(json!(DEFAULT_SINKS.protocols())),
+            _ => Err(invalid("unsupported registry operation")),
+        },
+        Object::SourceFactory(factory) if op == CREATE => {
+            let (source, path) = factory.open(
+                text(&args, "url")?,
+                &serde_json::from_value(args["options"].clone())?,
+            )?;
+            object_response(Object::Source(source), json!({"path":path}))
+        }
+        Object::SinkFactory(factory) if op == CREATE => object_response(
+            Object::Sink(factory.open(
+                text(&args, "url")?,
+                &serde_json::from_value(args["options"].clone())?,
+            )?),
+            Value::Null,
+        ),
+        Object::Source(source) => {
+            let path = text(&args, "path")?;
+            match op {
+                DESCRIBE => Response::value(node_json(&source.describe(path)?)),
+                CHILDREN => Response::value(Value::Array(
+                    source.children(path)?.iter().map(node_json).collect(),
+                )),
+                METADATA => Response::value(Value::Object(source.metadata(path)?)),
+                SCHEMA => Ok(Response {
+                    schema: FFI_ArrowSchema::try_from(source.schema(path)?.as_ref())?,
+                    ..Response::default()
+                }),
+                SCAN => {
+                    let options = StreamOptions {
+                        batch_size: serde_json::from_value(args["batch_size"].clone())?,
+                        row_limit: serde_json::from_value(args["row_limit"].clone())?,
+                        byte_limit: serde_json::from_value(args["byte_limit"].clone())?,
+                    };
+                    let selection = ScanSelection {
+                        columns: serde_json::from_value(args["columns"].clone())?,
+                        row_offset: serde_json::from_value(args["row_offset"].clone())?,
+                    };
+                    let stream = source.scan_selected(
+                        path,
+                        &selection,
+                        options,
+                        CancellationToken::new(),
+                    )?;
+                    Ok(Response {
+                        stream: FFI_ArrowArrayStream::new(Box::new(Batches(stream))),
+                        ..Response::default()
+                    })
+                }
+                OPEN_RAW => {
+                    object_response(Object::Raw(Mutex::new(source.open_raw(path)?)), Value::Null)
+                }
+                _ => Err(invalid("unsupported source operation")),
+            }
+        }
+        Object::Sink(sink) if op == OPEN_WRITER => {
+            let mode = match text(&args, "mode")? {
+                "create" => WriteMode::Create,
+                "append" => WriteMode::Append,
+                "replace" => WriteMode::Replace,
+                _ => return Err(invalid("invalid write mode")),
+            };
+            let writer = sink.open_writer(input_schema(schema)?, mode, args["options"].clone())?;
+            let state = writer_state(&writer, Value::Null)?;
+            let schema = FFI_ArrowSchema::try_from(writer.schema().as_ref())?;
+            Ok(Response {
+                schema,
+                ..object_response(Object::Writer(Mutex::new(writer)), state)?
+            })
+        }
+        Object::Writer(writer) => {
+            let mut writer = writer.lock().unwrap_or_else(|e| e.into_inner());
+            let value = match op {
+                WRITER_STATE => Value::Null,
+                WRITE_BATCH => {
+                    let schema = schema.ok_or_else(|| invalid("missing batch schema"))?;
+                    let array = array.ok_or_else(|| invalid("missing batch array"))?;
+                    if array.is_released() || schema.release().is_none() {
+                        return Err(invalid("released Arrow batch"));
+                    }
+                    let data = unsafe { from_ffi(array, &schema)? };
+                    if !matches!(data.data_type(), arrow::datatypes::DataType::Struct(_)) {
+                        return Err(invalid("batch must be an Arrow struct array"));
+                    }
+                    let array = StructArray::from(data);
+                    if array.null_count() != 0 {
+                        return Err(invalid("record batch cannot contain null struct rows"));
+                    }
+                    let batch = RecordBatch::from(array);
+                    // Restore top-level schema metadata, absent from StructArray.
+                    let batch = RecordBatch::try_new_with_options(
+                        input_schema(Some(schema))?,
+                        batch.columns().to_vec(),
+                        &arrow::array::RecordBatchOptions::new()
+                            .with_row_count(Some(batch.num_rows())),
+                    )?;
+                    writer.write_batch(
+                        uint(&args, "expected_position")?,
+                        text(&args, "key")?,
+                        &batch,
+                    )?
+                }
+                FLUSH => {
+                    writer.flush()?;
+                    Value::Null
+                }
+                COMMIT => writer.commit()?,
+                FINISH => writer.finish()?,
+                ABORT => {
+                    writer.abort()?;
+                    Value::Null
+                }
+                CLOSE => {
+                    writer.close()?;
+                    Value::Null
+                }
+                RESOLVE => writer.resolve(match args.get("retry").and_then(Value::as_bool) {
+                    Some(true) => RecoveryAction::Retry,
+                    Some(false) => RecoveryAction::Observe,
+                    None => return Err(invalid("missing retry flag")),
+                })?,
+                _ => return Err(invalid("unsupported writer operation")),
+            };
+            Response::value(writer_state(&writer, value)?)
+        }
+        Object::Raw(reader) => {
+            let mut reader = reader.lock().unwrap_or_else(|e| e.into_inner());
+            match op {
+                READ => {
+                    let count = usize::try_from(uint(&args, "size")?)
+                        .map_err(|_| invalid("read size exceeds address space"))?;
+                    // A fixed transfer cap bounds ABI staging independently of caller buffers.
+                    let mut buffer = vec![0; count.min(1024 * 1024)];
+                    let read = reader.read(&mut buffer)?;
+                    buffer.truncate(read);
+                    Ok(Response {
+                        payload: Buffer::new(buffer),
+                        ..Response::default()
+                    })
+                }
+                SEEK => {
+                    let position = match text(&args, "whence")? {
+                        "start" => SeekFrom::Start(uint(&args, "offset")?),
+                        "current" => SeekFrom::Current(
+                            args["offset"]
+                                .as_i64()
+                                .ok_or_else(|| invalid("invalid offset"))?,
+                        ),
+                        "end" => SeekFrom::End(
+                            args["offset"]
+                                .as_i64()
+                                .ok_or_else(|| invalid("invalid offset"))?,
+                        ),
+                        _ => return Err(invalid("invalid seek origin")),
+                    };
+                    Response::value(json!(reader.seek(position)?))
+                }
+                _ => Err(invalid("unsupported raw file operation")),
+            }
+        }
+        _ => Err(invalid("unsupported handle operation")),
+    }
+}
+fn writer_state(writer: &RegisteredWriter, value: Value) -> Result<Value> {
+    Ok(
+        json!({"value":value,"position":writer.position(),"progress_unit":writer.progress_unit(),"recovery_token":writer.recovery_token()?}),
+    )
+}
+pub(super) fn node_json(node: &Node) -> Value {
+    json!({"path":node.path,"facets":node.facets.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"writable":node.writable.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"native_format":node.native_format.map(|f|f.as_str())})
+}
+struct Batches(DecodedStream);
+impl Iterator for Batches {
+    type Item = std::result::Result<RecordBatch, ArrowError>;
+    fn next(&mut self) -> Option<Self::Item> {
+        self.0
+            .next()
+            .map(|r| r.map_err(|e| ArrowError::ExternalError(Box::new(e))))
+    }
+}
+impl RecordBatchReader for Batches {
+    fn schema(&self) -> arrow::datatypes::SchemaRef {
+        self.0.schema.clone()
+    }
+}
