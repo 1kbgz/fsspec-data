@@ -56,7 +56,11 @@ enum fsspec_data_operation {
     FSSPEC_DATA_OPEN_SINK = 4,
     FSSPEC_DATA_SOURCES = 5,
     FSSPEC_DATA_SINKS = 6,
+    FSSPEC_DATA_REGISTER_CODEC = 7,
+    FSSPEC_DATA_GET_CODEC = 8,
+    FSSPEC_DATA_CODECS = 9,
     FSSPEC_DATA_CREATE = 10,
+    FSSPEC_DATA_CODEC_FROM_PATH = 11,
     FSSPEC_DATA_DESCRIBE = 20,
     FSSPEC_DATA_CHILDREN = 21,
     FSSPEC_DATA_METADATA = 22,
@@ -73,7 +77,12 @@ enum fsspec_data_operation {
     FSSPEC_DATA_CLOSE = 46,
     FSSPEC_DATA_RESOLVE = 47,
     FSSPEC_DATA_READ = 50,
-    FSSPEC_DATA_SEEK = 51
+    FSSPEC_DATA_SEEK = 51,
+    FSSPEC_DATA_CODEC_INFO = 60,
+    FSSPEC_DATA_DECODE = 61,
+    FSSPEC_DATA_INFER_SCHEMA = 62,
+    FSSPEC_DATA_START_CODEC_WRITER = 63,
+    FSSPEC_DATA_WRITE = 64
 };
 
 /* Only call for an owned response. Moving a field out requires zeroing that field. */

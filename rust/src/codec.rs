@@ -1,6 +1,5 @@
-use std::collections::HashMap;
 use std::io::{self, BufReader, Cursor, Read, Seek, SeekFrom, Write};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, Mutex};
 
 use arrow::array::{RecordBatch, RecordBatchReader};
 use arrow::csv::reader::Format as CsvFormat;
@@ -18,17 +17,20 @@ use parquet::arrow::{ArrowWriter, ProjectionMask};
 use parquet::errors::ParquetError;
 use parquet::file::reader::{ChunkReader, Length};
 
-use crate::avro::AvroCodec;
 use crate::{
     CancellationToken, DataFormat, DecodedStream, InterchangeError, Result, ScanSelection,
     StreamOptions,
 };
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct CodecCapabilities {
     pub encode: bool,
     pub decode: bool,
     pub streaming: bool,
+    pub needs_schema: bool,
+    pub infers_schema: bool,
+    pub column_selection: bool,
+    pub row_selection: bool,
 }
 
 pub struct DecodedBatches {
@@ -48,12 +50,22 @@ impl<T: Read + Seek + Send> CodecReader for T {}
 pub trait Codec: Send + Sync {
     fn format(&self) -> DataFormat;
     fn capabilities(&self) -> CodecCapabilities;
+    /// Internal marker preserving built-in validation through adapters.
+    #[doc(hidden)]
+    fn is_builtin(&self) -> bool {
+        false
+    }
+    fn descriptor(&self) -> crate::CodecDescriptor {
+        crate::CodecDescriptor::for_codec(self.format(), self.capabilities())
+    }
     fn encode_stream(
         &self,
         schema: SchemaRef,
         batches: &mut dyn Iterator<Item = Result<RecordBatch>>,
         output: &mut (dyn Write + Send),
-    ) -> Result<()>;
+    ) -> Result<()> {
+        encode_via_owned_writer(self, schema, batches, output)
+    }
     fn decode_stream(
         &self,
         data: Vec<u8>,
@@ -191,28 +203,6 @@ pub trait Codec: Send + Sync {
     }
 }
 
-#[derive(Default)]
-pub struct CodecRegistry {
-    codecs: HashMap<DataFormat, Arc<dyn Codec>>,
-}
-
-impl CodecRegistry {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn register<C: Codec + 'static>(&mut self, codec: C) {
-        self.codecs.insert(codec.format(), Arc::new(codec));
-    }
-
-    pub fn get(&self, format: DataFormat) -> Result<Arc<dyn Codec>> {
-        self.codecs
-            .get(&format)
-            .cloned()
-            .ok_or_else(|| InterchangeError::CodecNotRegistered(format.as_str().to_string()))
-    }
-}
-
 /// The complete records of a sample: all of it, or through its last newline when truncated.
 fn complete_records(sample: &[u8], truncated: bool) -> &[u8] {
     if !truncated {
@@ -223,16 +213,6 @@ fn complete_records(sample: &[u8], truncated: bool) -> &[u8] {
         .rposition(|byte| *byte == b'\n')
         .map_or(&[][..], |end| &sample[..=end])
 }
-
-pub static DEFAULT_REGISTRY: LazyLock<CodecRegistry> = LazyLock::new(|| {
-    let mut registry = CodecRegistry::new();
-    registry.register(ArrowIpcCodec);
-    registry.register(ParquetCodec);
-    registry.register(CsvCodec);
-    registry.register(JsonLinesCodec);
-    registry.register(AvroCodec);
-    registry
-});
 
 pub struct ArrowIpcCodec;
 
@@ -256,6 +236,9 @@ impl<W: Write + Send> CodecWriter for ArrowIpcWriter<W> {
 }
 
 impl Codec for ArrowIpcCodec {
+    fn is_builtin(&self) -> bool {
+        true
+    }
     fn format(&self) -> DataFormat {
         DataFormat::Arrow
     }
@@ -265,6 +248,7 @@ impl Codec for ArrowIpcCodec {
             encode: true,
             decode: true,
             streaming: true,
+            ..Default::default()
         }
     }
 
@@ -456,6 +440,9 @@ pub(crate) fn select_parquet<T>(
 }
 
 impl Codec for ParquetCodec {
+    fn is_builtin(&self) -> bool {
+        true
+    }
     fn format(&self) -> DataFormat {
         DataFormat::Parquet
     }
@@ -465,6 +452,9 @@ impl Codec for ParquetCodec {
             encode: true,
             decode: true,
             streaming: true,
+            column_selection: true,
+            row_selection: true,
+            ..Default::default()
         }
     }
 
@@ -604,6 +594,9 @@ impl<W: Write + Send> CodecWriter for CsvCodecWriter<W> {
 }
 
 impl Codec for CsvCodec {
+    fn is_builtin(&self) -> bool {
+        true
+    }
     fn format(&self) -> DataFormat {
         DataFormat::Csv
     }
@@ -613,6 +606,9 @@ impl Codec for CsvCodec {
             encode: true,
             decode: true,
             streaming: true,
+            needs_schema: true,
+            infers_schema: true,
+            ..Default::default()
         }
     }
 
@@ -711,6 +707,9 @@ impl<W: Write + Send> CodecWriter for JsonLinesCodecWriter<W> {
 }
 
 impl Codec for JsonLinesCodec {
+    fn is_builtin(&self) -> bool {
+        true
+    }
     fn format(&self) -> DataFormat {
         DataFormat::JsonLines
     }
@@ -720,6 +719,9 @@ impl Codec for JsonLinesCodec {
             encode: true,
             decode: true,
             streaming: true,
+            needs_schema: true,
+            infers_schema: true,
+            ..Default::default()
         }
     }
 
@@ -810,8 +812,28 @@ pub(crate) fn validate_batch(schema: &SchemaRef, batch: &RecordBatch) -> Result<
     Ok(())
 }
 
+/// Adapt a borrowed output to an owned writer without retaining caller references.
+pub(crate) fn encode_via_owned_writer<C: Codec + ?Sized>(
+    codec: &C,
+    schema: SchemaRef,
+    batches: &mut dyn Iterator<Item = Result<RecordBatch>>,
+    output: &mut (dyn Write + Send),
+) -> Result<()> {
+    let mut file = tempfile::tempfile()?;
+    let mut writer = codec.start_owned_writer(schema, Box::new(file.try_clone()?))?;
+    for batch in batches {
+        writer.write_batch(&batch?)?;
+    }
+    writer.finish()?;
+    file.rewind()?;
+    io::copy(&mut file, output)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
+    use crate::{CodecRegistry, DEFAULT_REGISTRY};
+    use std::collections::HashMap;
     use std::io;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Mutex;
@@ -915,6 +937,7 @@ mod tests {
                 encode: true,
                 decode: true,
                 streaming: true,
+                ..Default::default()
             }
         );
     }
@@ -965,11 +988,11 @@ mod tests {
             DataFormat::JsonLines,
             DataFormat::Avro,
         ] {
-            let codec = DEFAULT_REGISTRY.get(format).unwrap();
+            let codec = DEFAULT_REGISTRY.get(&format).unwrap();
             let encoded = codec.encode(schema.clone(), &batches).unwrap();
             let decode_schema = match format {
                 DataFormat::Csv | DataFormat::JsonLines => Some(schema.clone()),
-                DataFormat::Arrow | DataFormat::Parquet | DataFormat::Avro => None,
+                _ => None,
             };
             let (reader, _) = CountingReader::new(encoded);
             let decoded = codec
@@ -1024,7 +1047,7 @@ mod tests {
             DataFormat::JsonLines,
             DataFormat::Avro,
         ] {
-            let codec = DEFAULT_REGISTRY.get(format).unwrap();
+            let codec = DEFAULT_REGISTRY.get(&format).unwrap();
             let mut sink = SharedSink::default();
             let observed = sink.clone();
             let mut writer = codec.start_writer(schema.clone(), &mut sink).unwrap();
@@ -1036,6 +1059,7 @@ mod tests {
             writer.finish().unwrap();
 
             match format {
+                DataFormat::Named(_) => unreachable!(),
                 DataFormat::Arrow | DataFormat::Csv | DataFormat::JsonLines | DataFormat::Avro => {
                     assert!(first_len > header_len);
                     assert!(second_len > first_len);
@@ -1046,6 +1070,7 @@ mod tests {
                 }
             }
             match format {
+                DataFormat::Named(_) => unreachable!(),
                 DataFormat::Arrow | DataFormat::Parquet => {
                     assert!(observed.len() > second_len);
                 }
@@ -1056,7 +1081,7 @@ mod tests {
             let encoded = observed.bytes();
             let decode_schema = match format {
                 DataFormat::Csv | DataFormat::JsonLines => Some(schema.clone()),
-                DataFormat::Arrow | DataFormat::Parquet | DataFormat::Avro => None,
+                _ => None,
             };
             let decoded = codec.decode(&encoded, decode_schema).unwrap();
             let combined = arrow::compute::concat_batches(&schema, &decoded.batches).unwrap();
@@ -1077,7 +1102,7 @@ mod tests {
             DataFormat::JsonLines,
             DataFormat::Avro,
         ] {
-            let codec = DEFAULT_REGISTRY.get(format).unwrap();
+            let codec = DEFAULT_REGISTRY.get(&format).unwrap();
             let mut encoded = Vec::new();
             let mut writer = codec.start_writer(schema.clone(), &mut encoded).unwrap();
             let error = writer.write_batch(&mismatched).unwrap_err().to_string();
@@ -1097,7 +1122,7 @@ mod tests {
             DataFormat::JsonLines,
             DataFormat::Avro,
         ] {
-            let codec = DEFAULT_REGISTRY.get(format).unwrap();
+            let codec = DEFAULT_REGISTRY.get(&format).unwrap();
             let sink = SharedSink::default();
             let observed = sink.clone();
             let mut writer = codec
@@ -1110,7 +1135,7 @@ mod tests {
 
             let decode_schema = match format {
                 DataFormat::Csv | DataFormat::JsonLines => Some(schema.clone()),
-                DataFormat::Arrow | DataFormat::Parquet | DataFormat::Avro => None,
+                _ => None,
             };
             let decoded = codec.decode(&observed.bytes(), decode_schema).unwrap();
             let combined = arrow::compute::concat_batches(&schema, &decoded.batches).unwrap();
@@ -1129,7 +1154,7 @@ mod tests {
             DataFormat::JsonLines,
             DataFormat::Avro,
         ] {
-            let codec = DEFAULT_REGISTRY.get(format).unwrap();
+            let codec = DEFAULT_REGISTRY.get(&format).unwrap();
             let encoded = codec.encode(schema.clone(), &batches).unwrap();
             for indices in [vec![1, 0, 1], vec![], vec![0]] {
                 let columns: Vec<_> = indices
@@ -1235,7 +1260,7 @@ mod tests {
     fn column_selection_applies_byte_limit_after_projection_and_cancels() {
         let (schema, batches) = fixture();
         for format in [DataFormat::Arrow, DataFormat::Parquet] {
-            let codec = DEFAULT_REGISTRY.get(format).unwrap();
+            let codec = DEFAULT_REGISTRY.get(&format).unwrap();
             let encoded = codec.encode(schema.clone(), &batches).unwrap();
             let options = StreamOptions {
                 byte_limit: Some(0),
@@ -1344,7 +1369,7 @@ mod tests {
     #[test]
     fn text_decoding_requires_schema() {
         for format in [DataFormat::Csv, DataFormat::JsonLines] {
-            let codec = DEFAULT_REGISTRY.get(format).unwrap();
+            let codec = DEFAULT_REGISTRY.get(&format).unwrap();
             let error = codec.decode(b"", None).err().unwrap().to_string();
 
             assert!(error.contains("requires an Arrow schema"));
@@ -1427,7 +1452,7 @@ mod tests {
             DataFormat::JsonLines,
             DataFormat::Avro,
         ] {
-            let codec = DEFAULT_REGISTRY.get(format).unwrap();
+            let codec = DEFAULT_REGISTRY.get(&format).unwrap();
             let encoded = codec.encode(schema.clone(), &batches).unwrap();
             for offset in [0, 1, 2, 3, 4, usize::MAX] {
                 for limit in [None, Some(0), Some(1), Some(2), Some(usize::MAX)] {
@@ -1608,7 +1633,7 @@ mod tests {
     fn row_selection_applies_byte_limits_after_skipping_and_observes_cancellation() {
         let (schema, batches) = fixture();
         for format in [DataFormat::Parquet, DataFormat::Arrow] {
-            let codec = DEFAULT_REGISTRY.get(format).unwrap();
+            let codec = DEFAULT_REGISTRY.get(&format).unwrap();
             let encoded = codec.encode(schema.clone(), &batches).unwrap();
             let selection = ScanSelection {
                 columns: Some(vec![]),

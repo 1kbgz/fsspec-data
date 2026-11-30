@@ -4,6 +4,8 @@ mod avro;
 mod avro_container;
 pub mod cleanup;
 mod codec;
+mod codec_registry;
+pub use codec_registry::{register_codec, CodecDescriptor, CodecRegistry, DEFAULT_REGISTRY};
 #[cfg(feature = "confluent")]
 mod confluent;
 mod converter;
@@ -40,8 +42,8 @@ pub mod watch;
 pub use async_parquet::{AsyncDecodedStream, AsyncScanOptions};
 pub use avro::{avro_arrow_schema, AvroCodec, AvroFraming, AvroValueDecoder, AvroValueEncoder};
 pub use codec::{
-    ArrowIpcCodec, Codec, CodecCapabilities, CodecReader, CodecRegistry, CodecWriter, CsvCodec,
-    DecodedBatches, JsonLinesCodec, ParquetCodec, DEFAULT_REGISTRY,
+    ArrowIpcCodec, Codec, CodecCapabilities, CodecReader, CodecWriter, CsvCodec, DecodedBatches,
+    JsonLinesCodec, ParquetCodec,
 };
 #[cfg(feature = "confluent")]
 pub use confluent::{

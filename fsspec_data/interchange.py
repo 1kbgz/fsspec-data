@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import importlib.metadata
+import json
+import re
+import threading
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from enum import Enum
 from importlib import import_module
 from itertools import chain
@@ -23,24 +27,23 @@ class DataFormat(str, Enum):
     AVRO = "avro"
 
     @classmethod
+    def _missing_(cls, value):
+        if not isinstance(value, str):
+            raise TypeError("format must be a name")
+        value = value.strip().lower()
+        if not re.fullmatch(r"[a-z][a-z0-9+.-]*", value):
+            raise ValueError("invalid format name")
+        if value in cls._value2member_map_:
+            return cls._value2member_map_[value]
+        member = str.__new__(cls, value)
+        member._name_ = value
+        member._value_ = value
+        return member
+
+    @classmethod
     def from_path(cls, path: str) -> DataFormat | None:
-        """The format named by a path's suffix, such as ``.parquet`` or ``.ndjson``."""
-        name = path.rsplit("/", 1)[-1]
-        if "." not in name:
-            return None
-        return _SUFFIX_FORMATS.get(name.rsplit(".", 1)[-1].lower())
-
-
-_SUFFIX_FORMATS = {
-    "arrow": DataFormat.ARROW,
-    "ipc": DataFormat.ARROW,
-    "parquet": DataFormat.PARQUET,
-    "pq": DataFormat.PARQUET,
-    "csv": DataFormat.CSV,
-    "jsonl": DataFormat.JSONL,
-    "ndjson": DataFormat.JSONL,
-    "avro": DataFormat.AVRO,
-}
+        """Resolve registered suffixes, loading codec entry points when necessary."""
+        return DEFAULT_REGISTRY.from_path(path)
 
 
 class SchemaPolicy(str, Enum):
@@ -55,6 +58,10 @@ class CodecCapabilities:
     encode: bool
     decode: bool
     streaming: bool
+    needs_schema: bool = False
+    infers_schema: bool = False
+    column_selection: bool = False
+    row_selection: bool = False
 
 
 @dataclass(frozen=True)
@@ -104,6 +111,10 @@ class PlannedBatchStream:
 class Codec:
     format: DataFormat
     capabilities: CodecCapabilities
+    suffixes: tuple[str, ...] = ()
+    media_type: str = "application/octet-stream"
+    builtin: bool = False
+    _codec: Any = field(default=None, repr=False, compare=False)
 
     def encode_batches(
         self,
@@ -120,7 +131,7 @@ class Codec:
         for batch in batches:
             if not isinstance(batch, pa.RecordBatch):
                 raise TypeError("batches must contain pyarrow.RecordBatch objects")
-        return _rust.encode_batches(self.format.value, schema, batches)
+        return _rust.encode_batches(self.format.value, schema, batches, self._codec)
 
     def encode_batches_to(
         self,
@@ -140,7 +151,7 @@ class Codec:
             schema = first.schema
             batches = chain((first,), batches)
         schema = _ensure_pyarrow(schema)
-        writer = _rust.start_codec_writer(self.format.value, schema, output)
+        writer = _rust.start_codec_writer(self.format.value, schema, output, self._codec)
         for batch in batches:
             if not isinstance(batch, pa.RecordBatch):
                 raise TypeError("batches must contain pyarrow.RecordBatch objects")
@@ -157,7 +168,7 @@ class Codec:
         """Infer a schema from the start of an encoded source. CSV and JSONL support
         inference. A ``truncated`` sample, such as the first bytes of a larger file, may end
         inside a record, which is ignored."""
-        return _rust.infer_schema(self.format.value, bytes(sample), max_records, truncated)
+        return _rust.infer_schema(self.format.value, bytes(sample), max_records, truncated, self._codec)
 
     def decode_batches(
         self,
@@ -203,6 +214,7 @@ class Codec:
                 byte_limit,
                 columns,
                 row_offset,
+                self._codec,
             )
         elif hasattr(data, "read"):
             decoded_schema, native = _rust.decode_reader(
@@ -214,6 +226,7 @@ class Codec:
                 byte_limit,
                 columns,
                 row_offset,
+                self._codec,
             )
         else:
             raise TypeError("data must be bytes-like or a binary file-like object")
@@ -221,13 +234,94 @@ class Codec:
 
 
 class CodecRegistry:
+    """Independent codec registrations; the default registry is shared with Rust."""
+
+    def __init__(self, *, discover_entry_points: bool = True, _shared: bool = False):
+        self._native = None if _shared else _rust.NativeCodecRegistry()
+        self._discover_entry_points = discover_entry_points
+        self._entries = None
+        self._loaded = set()
+        self._loading = threading.local()
+        self._lock = threading.RLock()
+
+    def register(
+        self,
+        name: str,
+        implementation,
+        *,
+        suffixes: Sequence[str],
+        capabilities: CodecCapabilities,
+        media_type: str = "application/octet-stream",
+        replace: bool = False,
+    ) -> None:
+        name = DataFormat(name).value
+        if capabilities.decode and not callable(getattr(implementation, "iter_batches", None)):
+            raise TypeError("decoding codecs require iter_batches")
+        if capabilities.encode and not callable(getattr(implementation, "encode_batches_to", None)):
+            raise TypeError("encoding codecs require encode_batches_to")
+        if capabilities.infers_schema and not callable(getattr(implementation, "infer_schema", None)):
+            raise TypeError("schema inference requires infer_schema")
+        descriptor = {"name": name, "suffixes": list(suffixes), "media_type": media_type, "capabilities": asdict(capabilities)}
+        _rust.register_codec(self._native, json.dumps(descriptor), implementation, replace)
+
+    def _discover(self, name: str) -> None:
+        if not self._discover_entry_points:
+            return
+        with self._lock:
+            if self._entries is None:
+                entries = {}
+                for entry in importlib.metadata.entry_points(group="fsspec_data.codecs"):
+                    entries.setdefault(DataFormat(entry.name).value, []).append(entry)
+                self._entries = entries
+            names = list(self._entries) if name == "*" else [name]
+        for candidate in names:
+            with self._lock:
+                if candidate in self._loaded or _rust.codec_registered(self._native, candidate):
+                    continue
+                entries = self._entries.get(candidate, [])
+                if len(entries) > 1:
+                    raise ValueError(f"duplicate fsspec_data.codecs entry points for {candidate!r}")
+                if not entries:
+                    continue
+                entry = entries[0]
+            # The entry point exports a codec object with registration metadata.
+            loading = getattr(self._loading, "names", set())
+            if candidate in loading:
+                raise RuntimeError(f"recursive codec entry point lookup for {candidate!r}")
+            self._loading.names = loading | {candidate}
+            try:
+                codec = entry.load()
+            finally:
+                self._loading.names = loading
+            with self._lock:
+                if _rust.codec_registered(self._native, candidate):
+                    continue
+                try:
+                    self.register(candidate, codec, suffixes=codec.suffixes, capabilities=codec.capabilities, media_type=codec.media_type)
+                except ValueError:
+                    if not _rust.codec_registered(self._native, candidate):
+                        raise
+                self._loaded.add(candidate)
+
     def get(self, format: DataFormat | str) -> Codec:
         format = DataFormat(format)
-        encode, decode, streaming = _rust.codec_capabilities(format.value)
-        return Codec(format, CodecCapabilities(encode, decode, streaming))
+        self._discover(format.value)
+        codec, descriptor, builtin = _rust.select_codec(self._native, format.value)
+        descriptor = json.loads(descriptor)
+        return Codec(format, CodecCapabilities(**descriptor["capabilities"]), tuple(descriptor["suffixes"]), descriptor["media_type"], builtin, codec)
+
+    def descriptors(self) -> list[dict[str, Any]]:
+        """List installed codecs without importing entry points."""
+        return json.loads(_rust.codec_descriptors(self._native))
+
+    def from_path(self, path: str) -> DataFormat | None:
+        self._discover("*")
+        name = _rust.codec_from_path(self._native, path)
+        return DataFormat(name) if name is not None else None
 
 
-DEFAULT_REGISTRY = CodecRegistry()
+DEFAULT_REGISTRY = CodecRegistry(_shared=True)
+register_codec = DEFAULT_REGISTRY.register
 
 
 @dataclass(frozen=True)
@@ -333,7 +427,7 @@ class InterchangePlan:
         row_limit: int | None = None,
         byte_limit: int | None = None,
     ) -> PlannedBatchStream:
-        decode_schema = self.provided_schema if self.provided_format in {DataFormat.CSV, DataFormat.JSONL} else None
+        decode_schema = self.provided_schema if DEFAULT_REGISTRY.get(self.provided_format).capabilities.needs_schema else None
         source = DEFAULT_REGISTRY.get(self.provided_format).iter_batches(
             data,
             schema=decode_schema,

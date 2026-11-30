@@ -6,6 +6,7 @@
 //! module through the supplied callbacks. Providers must support concurrent calls;
 //! individual writers and raw files serialize their operations.
 mod adapters;
+mod codecs;
 mod dispatch;
 #[cfg(test)]
 mod tests;
@@ -32,7 +33,16 @@ pub mod operation {
     pub const OPEN_SINK: u32 = 4;
     pub const SOURCES: u32 = 5;
     pub const SINKS: u32 = 6;
+    pub const REGISTER_CODEC: u32 = 7;
+    pub const GET_CODEC: u32 = 8;
+    pub const CODECS: u32 = 9;
     pub const CREATE: u32 = 10;
+    pub const CODEC_FROM_PATH: u32 = 11;
+    pub const CODEC_INFO: u32 = 60;
+    pub const DECODE: u32 = 61;
+    pub const INFER_SCHEMA: u32 = 62;
+    pub const START_CODEC_WRITER: u32 = 63;
+    pub const WRITE: u32 = 64;
     pub const DESCRIBE: u32 = 20;
     pub const CHILDREN: u32 = 21;
     pub const METADATA: u32 = 22;
@@ -357,5 +367,41 @@ pub(crate) fn shared_register_sink(
             None,
         )
         .map(|_| ())
+    })
+}
+
+pub(crate) fn shared_register_codec(
+    codec: Arc<dyn crate::Codec>,
+    replace: bool,
+) -> Option<Result<()>> {
+    SHARED.get().map(|r| {
+        r.call(
+            operation::REGISTER_CODEC,
+            json!({"replace":replace}),
+            Some(&dispatch::export(dispatch::Object::Codec(codec))),
+            None,
+            None,
+        )
+        .map(|_| ())
+    })
+}
+pub(crate) fn shared_get_codec(name: &str) -> Option<Result<Arc<dyn crate::Codec>>> {
+    SHARED.get().map(|r| {
+        let response = r.call(operation::GET_CODEC, json!({"name":name}), None, None, None)?;
+        Ok(Arc::new(codecs::ForeignCodec::new(response.handle)?) as Arc<dyn crate::Codec>)
+    })
+}
+pub(crate) fn shared_codec_descriptors() -> Option<Result<Vec<crate::CodecDescriptor>>> {
+    SHARED.get().map(|r| {
+        Ok(serde_json::from_value(
+            r.json(operation::CODECS, json!({}))?,
+        )?)
+    })
+}
+pub(crate) fn shared_codec_from_path(path: &str) -> Option<Result<Option<crate::DataFormat>>> {
+    SHARED.get().map(|r| {
+        let name: Option<String> =
+            serde_json::from_value(r.json(operation::CODEC_FROM_PATH, json!({"path":path}))?)?;
+        name.map(|n| crate::DataFormat::new(&n)).transpose()
     })
 }

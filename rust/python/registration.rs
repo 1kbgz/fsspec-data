@@ -19,7 +19,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-fn error(error: PyErr) -> InterchangeError {
+pub(super) fn error(error: PyErr) -> InterchangeError {
     Python::attach(|py| {
         let value = error.value(py);
         let name = value
@@ -117,7 +117,7 @@ fn node(value: &Bound<'_, PyAny>) -> PyResult<Node> {
         native_format: if format.is_none() {
             None
         } else {
-            Some(DataFormat::parse(&format.extract::<String>()?).map_err(py_error)?)
+            Some(DataFormat::new(&format.extract::<String>()?).map_err(py_error)?)
         },
     };
     if !node.writable.is_subset(&node.facets) {
@@ -128,7 +128,7 @@ fn node(value: &Bound<'_, PyAny>) -> PyResult<Node> {
     Ok(node)
 }
 fn node_json(node: Node) -> Value {
-    json!({"path":node.path,"facets":node.facets.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"writable":node.writable.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"native_format":node.native_format.map(|f|f.as_str())})
+    json!({"path":node.path,"facets":node.facets.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"writable":node.writable.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"native_format":node.native_format.as_ref().map(|f|f.as_str())})
 }
 struct PythonSource(Py<PyAny>);
 impl DataSource for PythonSource {
@@ -230,7 +230,7 @@ impl DataSource for PythonSource {
         .map_err(error)
     }
 }
-struct PythonBatches(Py<PyAny>);
+pub(super) struct PythonBatches(pub Py<PyAny>);
 impl Iterator for PythonBatches {
     type Item = Result<RecordBatch>;
     fn next(&mut self) -> Option<Self::Item> {

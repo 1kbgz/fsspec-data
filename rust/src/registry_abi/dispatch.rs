@@ -18,6 +18,9 @@ use std::{
 
 pub(super) enum Object {
     Registry,
+    Codec(Arc<dyn Codec>),
+    CodecWriter(Mutex<Option<Box<dyn CodecWriter>>>),
+    Output(Mutex<Box<dyn std::io::Write + Send>>),
     SourceFactory(Arc<dyn DataSourceFactory>),
     SinkFactory(Arc<dyn DataSinkFactory>),
     Source(Arc<dyn DataSource>),
@@ -98,7 +101,7 @@ fn uint(args: &Value, key: &str) -> Result<u64> {
         .and_then(Value::as_u64)
         .ok_or_else(|| invalid(format!("missing or invalid {key}")))
 }
-fn input_schema(schema: Option<FFI_ArrowSchema>) -> Result<Arc<Schema>> {
+pub(super) fn input_schema(schema: Option<FFI_ArrowSchema>) -> Result<Arc<Schema>> {
     let schema = schema.ok_or_else(|| invalid("missing Arrow schema"))?;
     if schema.release().is_none() {
         return Err(invalid("released Arrow schema"));
@@ -106,7 +109,7 @@ fn input_schema(schema: Option<FFI_ArrowSchema>) -> Result<Arc<Schema>> {
     Ok(Arc::new(Schema::try_from(&schema)?))
 }
 
-fn object_response(object: Object, value: Value) -> Result<Response> {
+pub(super) fn object_response(object: Object, value: Value) -> Result<Response> {
     Ok(Response {
         handle: export(object),
         ..Response::value(value)?
@@ -121,7 +124,27 @@ fn run(
     array: Option<FFI_ArrowArray>,
 ) -> Result<Response> {
     match object {
+        Object::Codec(_) | Object::CodecWriter(_) | Object::Output(_) => {
+            super::codecs::dispatch(object, op, args, child, schema, array)
+        }
         Object::Registry => match op {
+            REGISTER_CODEC => {
+                let child = child.ok_or_else(|| invalid("missing codec handle"))?;
+                let codec = super::codecs::ForeignCodec::new(unsafe { child.retain_foreign()? })?;
+                let replace = args["replace"]
+                    .as_bool()
+                    .ok_or_else(|| invalid("missing replace flag"))?;
+                DEFAULT_REGISTRY.register(codec, replace)?;
+                Response::value(Value::Null)
+            }
+            GET_CODEC => object_response(
+                Object::Codec(DEFAULT_REGISTRY.get_local(text(&args, "name")?)?),
+                Value::Null,
+            ),
+            CODECS => Response::value(serde_json::to_value(DEFAULT_REGISTRY.descriptors()?)?),
+            CODEC_FROM_PATH => Response::value(json!(DEFAULT_REGISTRY
+                .from_path(text(&args, "path")?)?
+                .map(|f| f.as_str().to_owned()))),
             REGISTER_SOURCE | REGISTER_SINK => {
                 let protocol = text(&args, "protocol")?;
                 let replace = args
@@ -329,9 +352,9 @@ fn writer_state(writer: &RegisteredWriter, value: Value) -> Result<Value> {
     )
 }
 pub(super) fn node_json(node: &Node) -> Value {
-    json!({"path":node.path,"facets":node.facets.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"writable":node.writable.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"native_format":node.native_format.map(|f|f.as_str())})
+    json!({"path":node.path,"facets":node.facets.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"writable":node.writable.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"native_format":node.native_format.as_ref().map(|f|f.as_str())})
 }
-struct Batches(DecodedStream);
+pub(super) struct Batches(pub DecodedStream);
 impl Iterator for Batches {
     type Item = std::result::Result<RecordBatch, ArrowError>;
     fn next(&mut self) -> Option<Self::Item> {

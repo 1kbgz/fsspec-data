@@ -14,7 +14,7 @@ from typing import Any, BinaryIO, Self, cast
 
 import pyarrow as pa
 
-from .interchange import DEFAULT_REGISTRY, DataFormat, DecodedBatchStream, SchemaPolicy, _rust, plan_schema
+from .interchange import DEFAULT_REGISTRY, DecodedBatchStream, SchemaPolicy, _rust, plan_schema
 from .sink import DataSink, DataWriter
 
 
@@ -41,7 +41,11 @@ class EncodedTableFile:
         key: str | None = None,
         sink_options: Any = None,
     ) -> None:
-        if format not in {value.value for value in DataFormat}:
+        try:
+            self._codec = DEFAULT_REGISTRY.get(format)
+        except NotImplementedError as error:
+            raise NotImplementedError("encoded table writes require a supported table codec") from error
+        if not self._codec.capabilities.decode:
             raise NotImplementedError("encoded table writes require a supported table codec")
         for name, value in (
             ("spool_max_size", spool_max_size),
@@ -131,7 +135,7 @@ class EncodedTableFile:
 
     def _decode(self) -> None:
         self._buffer.seek(0)
-        if self._format == "csv":
+        if self._format == "csv" and self._codec.builtin:
             text = io.TextIOWrapper(self._buffer, encoding="utf-8", newline="")
             try:
                 header = next(csv.reader(text), None)
@@ -140,13 +144,13 @@ class EncodedTableFile:
             finally:
                 text.detach()
             self._buffer.seek(0)
-        if self._format == "avro":
+        if self._format == "avro" and self._codec.builtin:
             _rust.validate_avro_write(self._buffer)
-        if self._format == "jsonl":
+        if self._format == "jsonl" and self._codec.builtin:
             schema, native = _rust.decode_jsonl_write(self._buffer, self._schema, self._batch_size)
             stream = DecodedBatchStream(schema, native)
         else:
-            stream = DEFAULT_REGISTRY.get(self._format).iter_batches(cast(BinaryIO, self._buffer), schema=self._schema, batch_size=self._batch_size)
+            stream = self._codec.iter_batches(cast(BinaryIO, self._buffer), schema=self._schema, batch_size=self._batch_size)
         try:
             plan = plan_schema(stream.schema, self._schema, SchemaPolicy.EXACT)
             # Bind all batch keys to this entire input and segmentation. Changed retries
@@ -159,7 +163,7 @@ class EncodedTableFile:
                 batch = plan.apply_batch(batch)
                 self.writer.write_batch(batch, expected_position=position, key=f"view:{identity}:{index}")
                 position += batch.num_rows
-            if self._format == "arrow" and self._buffer.tell() != self._size:
+            if self._format == "arrow" and self._codec.builtin and self._buffer.tell() != self._size:
                 raise ValueError("trailing bytes after the Arrow IPC stream")
             if position == self.expected_position and position != self.writer.position:
                 raise ValueError("empty input expected_position does not match the writer position")

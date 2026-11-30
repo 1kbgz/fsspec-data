@@ -212,7 +212,7 @@ fn rendered_writes_commit_once_and_refresh_views_for_all_formats() {
         .unwrap();
         let path = format!("orders.{}", format.as_str());
         let mut file = view.open(&path, OpenMode::Write, None).unwrap();
-        file.write_all(&encode(format, vec![3, 4])).unwrap();
+        file.write_all(&encode(format.clone(), vec![3, 4])).unwrap();
         file.flush().unwrap();
         assert_eq!(rows(source.as_ref()), [1, 2]);
         file.commit().unwrap();
@@ -223,11 +223,13 @@ fn rendered_writes_commit_once_and_refresh_views_for_all_formats() {
             b"id\n3\n4\n"
         );
         let mut append = view.open(&path, OpenMode::Append, None).unwrap();
-        append.write_all(&encode(format, vec![5])).unwrap();
+        append.write_all(&encode(format.clone(), vec![5])).unwrap();
         append.commit().unwrap();
         assert_eq!(rows(source.as_ref()), [3, 4, 5]);
         let mut discarded = view.open(&path, OpenMode::Write, None).unwrap();
-        discarded.write_all(&encode(format, vec![9])).unwrap();
+        discarded
+            .write_all(&encode(format.clone(), vec![9]))
+            .unwrap();
         drop(discarded);
         assert_eq!(rows(source.as_ref()), [3, 4, 5]);
     }

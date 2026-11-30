@@ -9,13 +9,14 @@ use arrow::datatypes::{DataType, Schema, SchemaRef};
 use crate::error::{InterchangeError, Result};
 use crate::{CancellationToken, CodecReader, DecodedStream, StreamOptions, DEFAULT_REGISTRY};
 
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub enum DataFormat {
     Arrow,
     Parquet,
     Csv,
     JsonLines,
     Avro,
+    Named(String),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -48,38 +49,42 @@ impl SchemaPolicy {
 }
 
 impl DataFormat {
-    /// The format named by a path's suffix, such as `.parquet` or `.ndjson`.
+    /// Validate and normalize a format name without looking up a codec.
+    pub fn new(value: &str) -> Result<Self> {
+        let value = crate::source_registry::normalize_protocol(value)?;
+        Ok(match value.as_str() {
+            "arrow" => Self::Arrow,
+            "parquet" => Self::Parquet,
+            "csv" => Self::Csv,
+            "jsonl" => Self::JsonLines,
+            "avro" => Self::Avro,
+            _ => Self::Named(value),
+        })
+    }
+
+    /// Resolve a suffix using registered codecs; provider discovery errors propagate.
+    pub fn try_from_path(path: &str) -> Result<Option<Self>> {
+        DEFAULT_REGISTRY.from_path(path)
+    }
+
     pub fn from_path(path: &str) -> Option<Self> {
-        let name = path.rsplit('/').next().unwrap_or(path);
-        let (_, suffix) = name.rsplit_once('.')?;
-        match suffix.to_ascii_lowercase().as_str() {
-            "arrow" | "ipc" => Some(Self::Arrow),
-            "parquet" | "pq" => Some(Self::Parquet),
-            "csv" => Some(Self::Csv),
-            "jsonl" | "ndjson" => Some(Self::JsonLines),
-            "avro" => Some(Self::Avro),
-            _ => None,
-        }
+        Self::try_from_path(path).ok().flatten()
     }
 
     pub fn parse(value: &str) -> Result<Self> {
-        match value {
-            "arrow" => Ok(Self::Arrow),
-            "parquet" => Ok(Self::Parquet),
-            "csv" => Ok(Self::Csv),
-            "jsonl" => Ok(Self::JsonLines),
-            "avro" => Ok(Self::Avro),
-            value => Err(InterchangeError::UnknownFormat(value.to_string())),
-        }
+        let format = Self::new(value)?;
+        DEFAULT_REGISTRY.get(&format)?;
+        Ok(format)
     }
 
-    pub fn as_str(self) -> &'static str {
+    pub fn as_str(&self) -> &str {
         match self {
             Self::Arrow => "arrow",
             Self::Parquet => "parquet",
             Self::Csv => "csv",
             Self::JsonLines => "jsonl",
             Self::Avro => "avro",
+            Self::Named(name) => name,
         }
     }
 }
@@ -305,12 +310,12 @@ impl InterchangePlan {
         options: StreamOptions,
         cancellation: CancellationToken,
     ) -> Result<PlannedStream> {
-        let decode_schema = matches!(
-            self.provided_format,
-            DataFormat::Csv | DataFormat::JsonLines
-        )
-        .then(|| self.provided_schema.clone());
-        let source = DEFAULT_REGISTRY.get(self.provided_format)?.decode_reader(
+        let decode_schema = DEFAULT_REGISTRY
+            .get(&self.provided_format)?
+            .capabilities()
+            .needs_schema
+            .then(|| self.provided_schema.clone());
+        let source = DEFAULT_REGISTRY.get(&self.provided_format)?.decode_reader(
             reader,
             decode_schema,
             options,
@@ -331,7 +336,7 @@ impl InterchangePlan {
         options: StreamOptions,
     ) -> Result<()> {
         let mut batches = self.iter_batches(reader, options, CancellationToken::new())?;
-        DEFAULT_REGISTRY.get(self.requested_format)?.encode_stream(
+        DEFAULT_REGISTRY.get(&self.requested_format)?.encode_stream(
             self.requested_schema.clone(),
             &mut batches,
             output,
@@ -365,16 +370,16 @@ impl Iterator for PlannedStream {
 }
 
 pub fn plan(request: &InterchangeRequest) -> Result<InterchangePlan> {
-    DEFAULT_REGISTRY.get(request.provided_format)?;
-    DEFAULT_REGISTRY.get(request.requested_format)?;
+    DEFAULT_REGISTRY.get(&request.provided_format)?;
+    DEFAULT_REGISTRY.get(&request.requested_format)?;
     let mut plan = plan_schema_with(
         request.provided_schema.clone(),
         request.requested_schema.clone(),
         request.policy,
         &request.options,
     )?;
-    plan.provided_format = request.provided_format;
-    plan.requested_format = request.requested_format;
+    plan.provided_format = request.provided_format.clone();
+    plan.requested_format = request.requested_format.clone();
     Ok(plan)
 }
 
@@ -827,6 +832,12 @@ fn schema_fields_equal(left: &Schema, right: &Schema) -> bool {
 
 pub fn schema_ref(schema: Schema) -> SchemaRef {
     Arc::new(schema)
+}
+
+impl AsRef<str> for DataFormat {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
 }
 
 #[cfg(test)]

@@ -68,7 +68,10 @@ impl ViewOptions {
         for (facet, forms) in &self.mapping {
             let mut seen = std::collections::BTreeSet::new();
             for form in forms {
-                let tabular = form == "json" || DataFormat::parse(form).is_ok();
+                let tabular = form == "json"
+                    || DEFAULT_REGISTRY
+                        .get(form)
+                        .is_ok_and(|c| c.capabilities().encode);
                 let valid = match facet.as_str() {
                     "table" => form == "raw" || tabular,
                     "raw" => form == "raw",
@@ -156,6 +159,9 @@ impl DataViewFileSystem {
                 return Err(invalid(
                     "replace recovery requires the original writer/token",
                 ));
+            }
+            if !DEFAULT_REGISTRY.get(&format)?.capabilities().decode {
+                return Err(invalid("codec does not decode"));
             }
             let schema = source.schema(&node.path)?;
             let writer =
@@ -286,7 +292,7 @@ impl DataViewFileSystem {
         }
         if node.has(Facet::Table) {
             let forms = self.forms("table");
-            let native = node.native_format.map(DataFormat::as_str);
+            let native = node.native_format.as_ref().map(DataFormat::as_str);
             let keep_raw = forms.iter().any(|f| f == "raw")
                 && node.has(Facet::Raw)
                 && !(self.options.converts() && forms.iter().any(|f| Some(f.as_str()) == native));
@@ -326,7 +332,7 @@ impl DataViewFileSystem {
         let options = self.options.stream;
         let stream = if let (Some(schema), Some(format), true) = (
             &self.options.provided_schema,
-            node.native_format,
+            node.native_format.as_ref(),
             node.has(Facet::Raw),
         ) {
             DEFAULT_REGISTRY.get(format)?.decode_reader(
@@ -376,7 +382,8 @@ impl DataViewFileSystem {
         if entry.facet == "raw"
             || (entry.facet == "table"
                 && entry.node.has(Facet::Raw)
-                && entry.node.native_format.map(DataFormat::as_str) == Some(entry.form.as_str())
+                && entry.node.native_format.as_ref().map(DataFormat::as_str)
+                    == Some(entry.form.as_str())
                 && !self.options.converts())
         {
             return self.source.open_raw(&entry.node.path);
@@ -466,7 +473,7 @@ impl DataViewFileSystem {
                 let (parent, name) = path.rsplit_once('/').unwrap_or(("", &path));
                 let target = join(&self.source_dir(parent)?, name);
                 let mut node = Node::new(&target, [Facet::Raw, Facet::Metadata]);
-                if let Some(format) = DataFormat::from_path(name) {
+                if let Some(format) = DataFormat::try_from_path(name)? {
                     node.facets.insert(Facet::Table);
                     node.native_format = Some(format);
                 }
