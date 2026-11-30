@@ -90,7 +90,12 @@ class _FactoryRegistry:
                     # A concurrent explicit Rust registration takes precedence.
                     if protocol in _rust.data_protocols(self._kind):
                         return _rust.python_data_factory(self._kind, protocol)
-                    _rust.register_data_factory(self._kind, protocol, factory, False)
+                    try:
+                        _rust.register_data_factory(self._kind, protocol, factory, False)
+                    except ValueError:
+                        if protocol in _rust.data_protocols(self._kind):
+                            return _rust.python_data_factory(self._kind, protocol)
+                        raise
                     return factory
                 self._factories[protocol] = factory
             return self._factories[protocol]

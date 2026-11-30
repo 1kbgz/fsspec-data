@@ -129,6 +129,21 @@ def test_native_first_lookup_discovers_python_entry_point(monkeypatch):
     assert _NativeSource(source).schema(path) == pa.schema([("value", pa.int64())])
 
 
+def test_explicit_registration_wins_during_entry_point_publication(monkeypatch):
+    protocol = "race-" + uuid4().hex
+    registry = DataSourceRegistry(_shared=True)
+    monkeypatch.setattr(importlib.metadata, "entry_points", lambda **kw: [entry(protocol, lambda url, options: (Rows("entry"), "table"))])
+    register = _rust.register_data_factory
+
+    def concurrent_registration(kind, name, factory, replace):
+        register(kind, name, lambda url, options: (Rows("explicit"), "table"), False)
+        return register(kind, name, factory, replace)
+
+    monkeypatch.setattr(_rust, "register_data_factory", concurrent_registration)
+    source, path = registry.open(f"{protocol}://table")
+    assert source.metadata(path) == {"scope": "explicit"}
+
+
 @dataclass
 class Receipt:
     progress: int
