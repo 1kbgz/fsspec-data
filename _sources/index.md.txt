@@ -64,6 +64,7 @@ For application work, [connect a batch producer or consumer](docs/how-to-integra
 Parquet tables, positioned writes, and recovery.
 [Use a sink through a data view](docs/how-to-bind-sinks.md) connects configured table writers
 to logical source paths while preserving their backend options and receipts.
+[Use data views from Rust](docs/how-to-use-native-views.md) covers native rendering, registration, and sink writes.
 [Write table files through a data view](docs/how-to-write-view-files.md) covers file handles,
 append retries, and publication recovery.
 [Convert Xarray and Zarr resources](docs/how-to-convert-resources.md) covers native
