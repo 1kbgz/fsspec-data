@@ -78,3 +78,46 @@ resolved = resolve_schema(SchemaRef(
 Supply actual registry credentials through your application's configuration.
 Consult [Schema reference](resources.md) for supported versions, formats,
 JSON Schema limits, and provenance fields.
+
+## Register a schema format and provider
+
+Register a decoder for a custom schema document and a provider for its URL protocol:
+
+```python
+import pyarrow as pa
+from fsspec_data import (
+    SchemaDocument, SchemaProvenance, SchemaRef,
+    register_schema_format, register_schema_provider, resolve_schema,
+)
+
+
+def decode_fields(data):
+    return pa.schema([(name, pa.string()) for name in data.decode().splitlines()])
+
+
+def fetch_catalog(reference):
+    # Fetch the document using reference.storage_options in a real provider.
+    return SchemaDocument(
+        b"id\nname", "field-list",
+        SchemaProvenance(reference.url, "field-list", "catalog", version="1"),
+    )
+
+
+register_schema_format("field-list", decode_fields)
+register_schema_provider("catalog", fetch_catalog)
+resolved = resolve_schema(SchemaRef("catalog://orders", format="field-list"))
+```
+
+To distribute these registrations, export the functions and declare entry points:
+
+```toml
+[project.entry-points."fsspec_data.schema_formats"]
+field-list = "my_package.schemas:decode_fields"
+
+[project.entry-points."fsspec_data.schema_providers"]
+catalog = "my_package.schemas:fetch_catalog"
+```
+
+Pass `replace=True` when replacing an explicit registration. Use
+`SchemaResolverRegistry(discover_entry_points=False)` to keep registrations local
+and disable discovery. See the [schema reference](resources.md) for bridge limits.

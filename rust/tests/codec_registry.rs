@@ -125,7 +125,7 @@ fn discovery_runs_without_registry_lock_and_explicit_entries_win() -> Result<()>
         assert_eq!(name, "discovered");
         Ok(())
     }));
-    assert_eq!(registry.descriptors()?.len(), 5);
+    assert_eq!(registry.descriptors()?.len(), 8);
     registry.get("discovered")?;
     // A second lookup does not invoke discovery or encounter a duplicate.
     registry.get("discovered")?;

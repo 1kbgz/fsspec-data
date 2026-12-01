@@ -44,7 +44,7 @@ impl SchemaProvider for ConfluentProvider {
         };
         Ok(SchemaDocument {
             data: document.schema.into_bytes(),
-            format,
+            format: format.clone(),
             provenance: SchemaProvenance {
                 source: reference.url.clone(),
                 format: format.as_str().to_string(),

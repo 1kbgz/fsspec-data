@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::fmt;
 use std::io::Cursor;
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, RwLock};
 
 use arrow::datatypes::{DataType, Field, IntervalUnit, Schema, SchemaRef, TimeUnit};
 use arrow::ipc::reader::StreamReader;
@@ -17,31 +17,34 @@ pub use fsspec_rs::SharedFileSystem;
 /// Decodes a schema document into an Arrow schema.
 pub type SchemaDecoder = Arc<dyn Fn(&[u8]) -> Result<SchemaRef> + Send + Sync>;
 
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub enum SchemaFormat {
     ArrowIpc,
     ArrowJson,
     JsonSchema,
     Avro,
+    Named(String),
 }
 
 impl SchemaFormat {
     pub fn parse(value: &str) -> Result<Self> {
-        match value {
+        let value = crate::source_registry::normalize_protocol(value)?;
+        match value.as_str() {
             "arrow-ipc-schema" => Ok(Self::ArrowIpc),
             "arrow-json" => Ok(Self::ArrowJson),
             "json-schema" => Ok(Self::JsonSchema),
             "avro-schema" => Ok(Self::Avro),
-            _ => Err(schema_error(format!("unknown schema format {value:?}"))),
+            _ => Ok(Self::Named(value)),
         }
     }
 
-    pub fn as_str(self) -> &'static str {
+    pub fn as_str(&self) -> &str {
         match self {
             Self::ArrowIpc => "arrow-ipc-schema",
             Self::ArrowJson => "arrow-json",
             Self::JsonSchema => "json-schema",
             Self::Avro => "avro-schema",
+            Self::Named(name) => name,
         }
     }
 
@@ -120,7 +123,7 @@ impl fmt::Debug for SchemaReference {
     }
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct SchemaProvenance {
     pub source: String,
     pub format: String,
@@ -143,13 +146,13 @@ pub struct SchemaDocument {
 }
 
 /// Fetches schema documents for one URL protocol, such as a schema registry.
-pub trait SchemaProvider: Send + Sync {
+pub trait SchemaProvider: Send + Sync + std::any::Any {
     fn fetch(&self, reference: &SchemaReference) -> Result<SchemaDocument>;
 }
 
 impl<F> SchemaProvider for F
 where
-    F: Fn(&SchemaReference) -> Result<SchemaDocument> + Send + Sync,
+    F: Fn(&SchemaReference) -> Result<SchemaDocument> + Send + Sync + 'static,
 {
     fn fetch(&self, reference: &SchemaReference) -> Result<SchemaDocument> {
         self(reference)
@@ -163,22 +166,41 @@ where
 /// filesystem registry ([`fsspec_rs::url_to_fs`]). The document is then decoded by the
 /// decoder registered for its format.
 pub struct SchemaResolverRegistry {
-    decoders: HashMap<SchemaFormat, SchemaDecoder>,
-    providers: HashMap<String, Arc<dyn SchemaProvider>>,
+    decoders: RwLock<HashMap<SchemaFormat, SchemaDecoder>>,
+    providers: RwLock<HashMap<String, Arc<dyn SchemaProvider>>>,
     filesystems: HashMap<String, SharedFileSystem>,
+    builtin_decoders: HashMap<SchemaFormat, SchemaDecoder>,
+    builtin_providers: RwLock<HashMap<String, Arc<dyn SchemaProvider>>>,
+    discovery: RwLock<Option<Arc<SchemaDiscovery>>>,
+    shared: bool,
 }
 
+/// Called with `format` or `provider` and a normalized name. Never runs under a registry lock.
+pub type SchemaDiscovery = dyn Fn(&str, &str) -> Result<()> + Send + Sync;
+
 impl Default for SchemaResolverRegistry {
-    /// Decoders for every [`SchemaFormat`] and the Confluent provider when the `confluent`
-    /// feature is enabled.
     fn default() -> Self {
         let mut registry = Self::empty();
-        registry.register_decoder(SchemaFormat::ArrowIpc, decode_arrow_ipc);
-        registry.register_decoder(SchemaFormat::ArrowJson, decode_arrow_json);
-        registry.register_decoder(SchemaFormat::JsonSchema, decode_json_schema);
-        registry.register_decoder(SchemaFormat::Avro, decode_avro);
+        for (format, decoder) in [
+            (
+                SchemaFormat::ArrowIpc,
+                decode_arrow_ipc as fn(&[u8]) -> Result<SchemaRef>,
+            ),
+            (SchemaFormat::ArrowJson, decode_arrow_json),
+            (SchemaFormat::JsonSchema, decode_json_schema),
+            (SchemaFormat::Avro, decode_avro),
+        ] {
+            registry.builtin_decoders.insert(format, Arc::new(decoder));
+        }
         #[cfg(feature = "confluent")]
-        registry.register_provider("confluent", crate::confluent::ConfluentProvider);
+        registry
+            .builtin_providers
+            .get_mut()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(
+                "confluent".into(),
+                Arc::new(crate::confluent::ConfluentProvider),
+            );
         registry
     }
 }
@@ -186,36 +208,238 @@ impl Default for SchemaResolverRegistry {
 impl SchemaResolverRegistry {
     pub fn empty() -> Self {
         Self {
-            decoders: HashMap::new(),
-            providers: HashMap::new(),
+            decoders: RwLock::new(HashMap::new()),
+            providers: RwLock::new(HashMap::new()),
             filesystems: HashMap::new(),
+            builtin_decoders: HashMap::new(),
+            builtin_providers: RwLock::new(HashMap::new()),
+            discovery: RwLock::new(None),
+            shared: false,
         }
     }
-
+    pub fn set_discovery(&self, discovery: Arc<SchemaDiscovery>) {
+        let previous = self
+            .discovery
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .replace(discovery);
+        drop(previous);
+    }
+    fn discover(&self, kind: &str, name: &str) -> Result<()> {
+        let discovery = self
+            .discovery
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        if let Some(discovery) = discovery {
+            discovery(kind, name)?;
+        }
+        Ok(())
+    }
+    /// Legacy registration replaces an existing decoder. New integrations should use
+    /// `register_format` with an explicit replacement policy.
     pub fn register_decoder<F>(&mut self, format: SchemaFormat, decoder: F)
     where
         F: Fn(&[u8]) -> Result<SchemaRef> + Send + Sync + 'static,
     {
-        self.decoders.insert(format, Arc::new(decoder));
+        let previous = self
+            .decoders
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(format, Arc::new(decoder));
+        drop(previous);
     }
-
+    pub fn register_format(
+        &self,
+        format: SchemaFormat,
+        decoder: SchemaDecoder,
+        replace: bool,
+    ) -> Result<()> {
+        let format = SchemaFormat::parse(format.as_str())?;
+        if self.shared {
+            if let Some(result) = crate::registry_abi::shared_register_schema_format(
+                &format,
+                decoder.clone(),
+                replace,
+            ) {
+                return result;
+            }
+        }
+        let previous = {
+            let mut entries = self.decoders.write().unwrap_or_else(|e| e.into_inner());
+            if !replace && entries.contains_key(&format) {
+                return Err(schema_error("schema format is already registered"));
+            }
+            entries.insert(format, decoder)
+        };
+        drop(previous);
+        Ok(())
+    }
+    /// Legacy registration replaces an existing provider.
     pub fn register_provider<P: SchemaProvider + 'static>(&mut self, protocol: &str, provider: P) {
-        self.providers
+        let previous = self
+            .providers
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
             .insert(protocol.to_lowercase(), Arc::new(provider));
+        drop(previous);
     }
-
+    pub fn register_provider_shared(
+        &self,
+        protocol: &str,
+        provider: Arc<dyn SchemaProvider>,
+        replace: bool,
+    ) -> Result<()> {
+        let protocol = crate::source_registry::normalize_protocol(protocol)?;
+        if self.shared {
+            if let Some(result) = crate::registry_abi::shared_register_schema_provider(
+                &protocol,
+                provider.clone(),
+                replace,
+            ) {
+                return result;
+            }
+        }
+        let previous = {
+            let mut entries = self.providers.write().unwrap_or_else(|e| e.into_inner());
+            if !replace && entries.contains_key(&protocol) {
+                return Err(schema_error("schema provider is already registered"));
+            }
+            entries.insert(protocol, provider)
+        };
+        drop(previous);
+        Ok(())
+    }
+    pub fn registered_format(&self, name: &str) -> Result<Option<SchemaDecoder>> {
+        Ok(self
+            .decoders
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&SchemaFormat::parse(name)?)
+            .cloned())
+    }
+    pub fn registered_provider(&self, name: &str) -> Result<Option<Arc<dyn SchemaProvider>>> {
+        let name = crate::source_registry::normalize_protocol(name)?;
+        Ok(self
+            .providers
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&name)
+            .cloned())
+    }
+    pub fn decoder(&self, format: &SchemaFormat) -> Result<SchemaDecoder> {
+        if self.shared {
+            if let Some(result) = crate::registry_abi::shared_schema_decoder(format) {
+                return result;
+            }
+        }
+        if let Some(decoder) = self.registered_format(format.as_str())? {
+            return Ok(decoder);
+        }
+        self.discover("format", format.as_str())?;
+        self.registered_format(format.as_str())?
+            .or_else(|| self.builtin_decoders.get(format).cloned())
+            .ok_or_else(|| {
+                schema_error(format!(
+                    "no schema decoder registered for {:?}",
+                    format.as_str()
+                ))
+            })
+    }
+    pub fn provider(&self, protocol: &str) -> Result<Option<Arc<dyn SchemaProvider>>> {
+        // Local file references have no protocol.
+        if protocol.is_empty() {
+            return Ok(None);
+        }
+        let protocol = crate::source_registry::normalize_protocol(protocol)?;
+        if self.shared {
+            if let Some(result) = crate::registry_abi::shared_schema_provider(&protocol) {
+                return result;
+            }
+        }
+        if let Some(provider) = self.registered_provider(&protocol)? {
+            return Ok(Some(provider));
+        }
+        self.discover("provider", &protocol)?;
+        Ok(self.registered_provider(&protocol)?.or_else(|| {
+            self.builtin_providers
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .get(&protocol)
+                .cloned()
+        }))
+    }
+    pub fn formats(&self) -> Result<Vec<String>> {
+        if self.shared {
+            if let Some(result) = crate::registry_abi::shared_schema_names(false) {
+                return result;
+            }
+        }
+        let mut names = self
+            .builtin_decoders
+            .keys()
+            .chain(
+                self.decoders
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .keys(),
+            )
+            .map(|f| f.as_str().to_owned())
+            .collect::<Vec<_>>();
+        names.sort();
+        names.dedup();
+        Ok(names)
+    }
+    pub fn providers(&self) -> Result<Vec<String>> {
+        if self.shared {
+            if let Some(result) = crate::registry_abi::shared_schema_names(true) {
+                return result;
+            }
+        }
+        let mut names = self
+            .builtin_providers
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .keys()
+            .chain(
+                self.providers
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .keys(),
+            )
+            .cloned()
+            .collect::<Vec<_>>();
+        names.sort();
+        names.dedup();
+        Ok(names)
+    }
+    /// Set a host-provided fallback before discovery; explicit registrations take precedence.
+    pub fn register_builtin_provider(
+        &self,
+        protocol: &str,
+        provider: Arc<dyn SchemaProvider>,
+    ) -> Result<()> {
+        let protocol = crate::source_registry::normalize_protocol(protocol)?;
+        let previous = self
+            .builtin_providers
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(protocol, provider);
+        drop(previous);
+        Ok(())
+    }
     pub fn register_filesystem(&mut self, protocol: &str, filesystem: SharedFileSystem) {
         self.filesystems.insert(protocol.to_lowercase(), filesystem);
     }
 
     pub fn resolve(&self, reference: &SchemaReference) -> Result<ResolvedSchema> {
         let protocol = reference.protocol();
-        let document = match self.providers.get(&protocol) {
+        let document = match self.provider(&protocol)? {
             Some(provider) => provider.fetch(reference)?,
             None => self.read_document(reference, &protocol)?,
         };
-        if let Some(format) = reference.format {
-            if format != document.format {
+        if let Some(format) = &reference.format {
+            if format != &document.format {
                 return Err(schema_error(format!(
                     "schema reference requested {:?} but provider returned {:?}",
                     format.as_str(),
@@ -223,12 +447,7 @@ impl SchemaResolverRegistry {
                 )));
             }
         }
-        let decoder = self.decoders.get(&document.format).ok_or_else(|| {
-            schema_error(format!(
-                "no schema decoder registered for {:?}",
-                document.format.as_str()
-            ))
-        })?;
+        let decoder = self.decoder(&document.format)?;
         Ok(ResolvedSchema {
             schema: decoder(&document.data)?,
             provenance: SchemaProvenance {
@@ -239,8 +458,8 @@ impl SchemaResolverRegistry {
     }
 
     fn read_document(&self, reference: &SchemaReference, protocol: &str) -> Result<SchemaDocument> {
-        let format = match reference.format {
-            Some(format) => format,
+        let format = match &reference.format {
+            Some(format) => format.clone(),
             None => SchemaFormat::from_url(&reference.url)?,
         };
         let (filesystem, path) = match reference
@@ -265,7 +484,7 @@ impl SchemaResolverRegistry {
         let data = filesystem.cat_file(&path, None, None)?;
         Ok(SchemaDocument {
             data,
-            format,
+            format: format.clone(),
             provenance: SchemaProvenance {
                 source: reference.url.clone(),
                 format: format.as_str().to_string(),
@@ -278,7 +497,10 @@ impl SchemaResolverRegistry {
 }
 
 pub static DEFAULT_SCHEMA_RESOLVERS: LazyLock<SchemaResolverRegistry> =
-    LazyLock::new(SchemaResolverRegistry::default);
+    LazyLock::new(|| SchemaResolverRegistry {
+        shared: true,
+        ..SchemaResolverRegistry::default()
+    });
 
 /// Builds a schema from Arrow field descriptors: `{"fields": [...]}` or a bare list of
 /// `{"name", "type", "nullable"}` objects. Types use PyArrow alias names such as `int64`,
@@ -390,6 +612,21 @@ fn decode_avro(data: &[u8]) -> Result<SchemaRef> {
 
 pub(crate) fn schema_error(message: impl Into<String>) -> InterchangeError {
     InterchangeError::SchemaReference(message.into())
+}
+
+pub fn register_schema_format(
+    format: SchemaFormat,
+    decoder: SchemaDecoder,
+    replace: bool,
+) -> Result<()> {
+    DEFAULT_SCHEMA_RESOLVERS.register_format(format, decoder, replace)
+}
+pub fn register_schema_provider(
+    protocol: &str,
+    provider: Arc<dyn SchemaProvider>,
+    replace: bool,
+) -> Result<()> {
+    DEFAULT_SCHEMA_RESOLVERS.register_provider_shared(protocol, provider, replace)
 }
 
 #[cfg(test)]
@@ -618,7 +855,7 @@ mod tests {
         assert!(error
             .to_string()
             .contains("no schema decoder registered for \"avro-schema\""));
-        assert!(SchemaFormat::parse("xml").is_err());
+        assert_eq!(SchemaFormat::parse("xml").unwrap().as_str(), "xml");
         assert!(!format!(
             "{:?}",
             SchemaReference::new("x").with_option("password", "secret")

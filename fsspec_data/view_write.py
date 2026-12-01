@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import csv
+import gzip
 import hashlib
 import io
+import json
 import tempfile
 import uuid
 from collections.abc import Callable
@@ -135,18 +137,22 @@ class EncodedTableFile:
 
     def _decode(self) -> None:
         self._buffer.seek(0)
-        if self._format == "csv" and self._codec.builtin:
-            text = io.TextIOWrapper(self._buffer, encoding="utf-8", newline="")
+        encoding = self._codec.encoding
+        if encoding is not None and encoding.format == "csv" and self._codec.builtin:
+            reader = gzip.GzipFile(fileobj=self._buffer, mode="rb") if encoding.options.get("compression") == "gzip" else self._buffer
+            text = io.TextIOWrapper(reader, encoding="utf-8", newline="")
             try:
-                header = next(csv.reader(text), None)
+                header = next(csv.reader(text, delimiter=encoding.options.get("delimiter", ",")), None)
                 if header != self._schema.names:
                     raise ValueError("CSV header must match destination field names and order")
             finally:
                 text.detach()
+                if reader is not self._buffer:
+                    reader.close()
             self._buffer.seek(0)
-        if self._format == "avro" and self._codec.builtin:
+        if encoding is not None and encoding.format == "avro" and self._codec.builtin:
             _rust.validate_avro_write(self._buffer)
-        if self._format == "jsonl" and self._codec.builtin:
+        if encoding is not None and encoding.format == "jsonl" and self._codec.builtin:
             schema, native = _rust.decode_jsonl_write(self._buffer, self._schema, self._batch_size)
             stream = DecodedBatchStream(schema, native)
         else:
@@ -155,7 +161,14 @@ class EncodedTableFile:
             plan = plan_schema(stream.schema, self._schema, SchemaPolicy.EXACT)
             # Bind all batch keys to this entire input and segmentation. Changed retries
             # conflict at their original position instead of extending an earlier upload.
-            identity = hashlib.sha256(f"{self.key}\0{self._format}\0{self._batch_size}\0{self._digest.hexdigest()}".encode()).hexdigest()
+            configuration = ""
+            if encoding is not None and (encoding.options or encoding.format != self._format):
+                configuration = "\0" + json.dumps(
+                    {"format": encoding.format.value, "options": encoding.options}, sort_keys=True, separators=(",", ":")
+                )
+            identity = hashlib.sha256(
+                f"{self.key}\0{self._format}\0{self._batch_size}{configuration}\0{self._digest.hexdigest()}".encode()
+            ).hexdigest()
             position = self.expected_position
             for index, batch in enumerate(stream):
                 if batch.get_total_buffer_size() > self._max_batch_bytes:
@@ -163,7 +176,7 @@ class EncodedTableFile:
                 batch = plan.apply_batch(batch)
                 self.writer.write_batch(batch, expected_position=position, key=f"view:{identity}:{index}")
                 position += batch.num_rows
-            if self._format == "arrow" and self._codec.builtin and self._buffer.tell() != self._size:
+            if encoding is not None and encoding.format == "arrow" and self._codec.builtin and self._buffer.tell() != self._size:
                 raise ValueError("trailing bytes after the Arrow IPC stream")
             if position == self.expected_position and position != self.writer.position:
                 raise ValueError("empty input expected_position does not match the writer position")

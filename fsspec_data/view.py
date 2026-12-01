@@ -328,6 +328,9 @@ class DataViewFileSystem(ChainedFileSystem):
         for suffix in (".metadata.json", ".schema.json"):
             if name.endswith(suffix):
                 stems.append(name[: -len(suffix)])
+        resolved = DEFAULT_REGISTRY.split_path(name)
+        if resolved is not None:
+            stems.append(resolved[0])
         if "." in name:
             stems.append(name.rsplit(".", 1)[0])
         for stem in stems:
@@ -344,7 +347,8 @@ class DataViewFileSystem(ChainedFileSystem):
         """The view entries for one node, named after ``base``."""
         stem = base
         if node.native_format is not None and "." in base:
-            stem = base.rsplit(".", 1)[0]
+            resolved = DEFAULT_REGISTRY.split_path(base)
+            stem = resolved[0] if resolved is not None else base.rsplit(".", 1)[0]
         entries = []
         if node.has(Facet.CHILDREN):
             entries.append(self._entry_for(node, base, "children", "dir"))

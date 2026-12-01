@@ -47,7 +47,26 @@ pub trait CodecReader: Read + Seek + Send {}
 
 impl<T: Read + Seek + Send> CodecReader for T {}
 
+/// Per-encoding configuration. Implementations must reject unknown options.
+pub type CodecOptions = std::collections::BTreeMap<String, serde_json::Value>;
+
 pub trait Codec: Send + Sync {
+    fn options(&self) -> CodecOptions {
+        CodecOptions::new()
+    }
+    fn encoding(&self) -> crate::Encoding {
+        crate::Encoding {
+            format: self.format().as_str().into(),
+            options: self.options(),
+        }
+    }
+    /// Return an independent configured handle; never mutate the registered implementation.
+    fn configure(&self, _options: &CodecOptions) -> Result<Arc<dyn Codec>> {
+        Err(option_error(format!(
+            "codec {:?} does not support options",
+            self.format().as_str()
+        )))
+    }
     fn format(&self) -> DataFormat;
     fn capabilities(&self) -> CodecCapabilities;
     /// Internal marker preserving built-in validation through adapters.
@@ -594,6 +613,9 @@ impl<W: Write + Send> CodecWriter for CsvCodecWriter<W> {
 }
 
 impl Codec for CsvCodec {
+    fn configure(&self, options: &CodecOptions) -> Result<Arc<dyn Codec>> {
+        Ok(Arc::new(ConfiguredCsv::new(options)?))
+    }
     fn is_builtin(&self) -> bool {
         true
     }
@@ -828,6 +850,155 @@ pub(crate) fn encode_via_owned_writer<C: Codec + ?Sized>(
     file.rewind()?;
     io::copy(&mut file, output)?;
     Ok(())
+}
+
+struct ConfiguredCsv {
+    options: CodecOptions,
+    delimiter: u8,
+    gzip: bool,
+}
+impl ConfiguredCsv {
+    fn new(options: &CodecOptions) -> Result<Self> {
+        for name in options.keys() {
+            if !matches!(name.as_str(), "delimiter" | "compression") {
+                return Err(option_error(format!("unknown CSV option {name:?}")));
+            }
+        }
+        let delimiter = match options.get("delimiter") {
+            None => b',',
+            Some(serde_json::Value::String(value))
+                if value.len() == 1
+                    && !matches!(value.as_bytes()[0], b'\r' | b'\n' | b'"' | 0)
+                    && value.is_ascii() =>
+            {
+                value.as_bytes()[0]
+            }
+            _ => {
+                return Err(option_error(
+                    "CSV delimiter must be one ASCII byte other than quote, newline or NUL",
+                ))
+            }
+        };
+        let gzip = match options.get("compression") {
+            None => false,
+            Some(serde_json::Value::String(value)) if value == "gzip" => true,
+            Some(serde_json::Value::String(value)) if value == "none" => false,
+            _ => return Err(option_error("CSV compression must be gzip or none")),
+        };
+        Ok(Self {
+            options: options.clone(),
+            delimiter,
+            gzip,
+        })
+    }
+}
+fn option_error(message: impl Into<String>) -> InterchangeError {
+    fsspec_rs::FsError::InvalidArgument(message.into()).into()
+}
+struct GzipCsvWriter {
+    schema: SchemaRef,
+    writer: CsvWriter<flate2::write::GzEncoder<Box<dyn Write + Send>>>,
+}
+impl CodecWriter for GzipCsvWriter {
+    fn write_batch(&mut self, batch: &RecordBatch) -> Result<()> {
+        validate_batch(&self.schema, batch)?;
+        self.writer.write(batch)?;
+        Ok(())
+    }
+    fn finish(self: Box<Self>) -> Result<()> {
+        let mut output = self.writer.into_inner().finish()?;
+        output.flush()?;
+        Ok(())
+    }
+}
+impl Codec for ConfiguredCsv {
+    fn format(&self) -> DataFormat {
+        DataFormat::Csv
+    }
+    fn capabilities(&self) -> CodecCapabilities {
+        CsvCodec.capabilities()
+    }
+    fn is_builtin(&self) -> bool {
+        true
+    }
+    fn options(&self) -> CodecOptions {
+        self.options.clone()
+    }
+    fn configure(&self, options: &CodecOptions) -> Result<Arc<dyn Codec>> {
+        CsvCodec.configure(options)
+    }
+    fn decode_stream(
+        &self,
+        data: Vec<u8>,
+        schema: Option<SchemaRef>,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        self.decode_reader(Box::new(Cursor::new(data)), schema, options, cancellation)
+    }
+    fn decode_reader(
+        &self,
+        reader: Box<dyn CodecReader>,
+        schema: Option<SchemaRef>,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        let schema = required_schema(DataFormat::Csv, schema)?;
+        let reader: Box<dyn Read + Send> = if self.gzip {
+            Box::new(flate2::read::MultiGzDecoder::new(reader))
+        } else {
+            reader
+        };
+        let reader = CsvReaderBuilder::new(schema.clone())
+            .with_header(true)
+            .with_delimiter(self.delimiter)
+            .with_batch_size(options.batch_size)
+            .build(reader)?;
+        DecodedStream::new(
+            schema,
+            Box::new(reader.map(|b| b.map_err(Into::into))),
+            options,
+            cancellation,
+        )
+    }
+    fn infer_schema(
+        &self,
+        sample: &[u8],
+        max_records: Option<usize>,
+        truncated: bool,
+    ) -> Result<SchemaRef> {
+        let reader: Box<dyn Read + '_> = if self.gzip {
+            Box::new(flate2::read::MultiGzDecoder::new(sample))
+        } else {
+            Box::new(complete_records(sample, truncated))
+        };
+        let (schema, _) = CsvFormat::default()
+            .with_header(true)
+            .with_delimiter(self.delimiter)
+            .infer_schema(reader, max_records)?;
+        Ok(Arc::new(schema))
+    }
+    fn start_owned_writer(
+        &self,
+        schema: SchemaRef,
+        output: Box<dyn Write + Send>,
+    ) -> Result<Box<dyn CodecWriter>> {
+        let builder = CsvWriterBuilder::new().with_delimiter(self.delimiter);
+        if self.gzip {
+            Ok(Box::new(GzipCsvWriter {
+                schema,
+                writer: builder.build(flate2::write::GzEncoder::new(
+                    output,
+                    flate2::Compression::default(),
+                )),
+            }))
+        } else {
+            Ok(Box::new(CsvCodecWriter {
+                schema,
+                writer: builder.build(output),
+            }))
+        }
+    }
 }
 
 #[cfg(test)]

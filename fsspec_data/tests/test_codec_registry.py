@@ -63,7 +63,7 @@ def test_entry_point_is_lazy_and_explicit_registration_wins(monkeypatch):
 
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda **kw: [Entry()])
     registry = CodecRegistry()
-    assert len(registry.descriptors()) == 5
+    assert {d["name"] for d in registry.descriptors()} == {"arrow", "parquet", "csv", "jsonl", "avro", "tsv", "csv.gz", "tsv.gz"}
     assert loads == []
     assert registry.get("orc").format == "orc"
     assert loads == ["orc"]

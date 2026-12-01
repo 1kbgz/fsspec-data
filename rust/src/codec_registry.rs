@@ -80,6 +80,27 @@ impl CodecRegistry {
                 .register_shared(codec, false)
                 .expect("valid built-in codec");
         }
+        for (name, options) in [
+            ("tsv", serde_json::json!({"delimiter":"\t"})),
+            ("csv.gz", serde_json::json!({"compression":"gzip"})),
+            (
+                "tsv.gz",
+                serde_json::json!({"delimiter":"\t","compression":"gzip"}),
+            ),
+        ] {
+            registry
+                .register_encoding(
+                    name,
+                    &crate::Encoding::new(
+                        "csv",
+                        serde_json::from_value(options).expect("valid CSV options"),
+                    )
+                    .expect("valid encoding"),
+                    vec![name.into()],
+                    false,
+                )
+                .expect("valid built-in encoding");
+        }
         Self {
             builtins: registry
                 .entries
@@ -106,6 +127,35 @@ impl CodecRegistry {
             discover(name)?;
         }
         Ok(())
+    }
+    /// Register a configured codec snapshot under a name and filename suffixes.
+    pub fn register_encoding(
+        &self,
+        name: &str,
+        encoding: &crate::Encoding,
+        suffixes: Vec<String>,
+        replace: bool,
+    ) -> Result<()> {
+        let codec = encoding.codec(self)?;
+        self.register(
+            crate::encoding::NamedEncoding::new(name, suffixes, codec)?,
+            replace,
+        )
+    }
+    /// Remove the matched registered suffix, including compound suffixes.
+    pub fn split_path(&self, path: &str) -> Result<Option<(String, DataFormat)>> {
+        let Some(format) = self.from_path(path)? else {
+            return Ok(None);
+        };
+        let descriptor = self.get(&format)?.descriptor();
+        let lower = path.to_ascii_lowercase();
+        let suffix = descriptor
+            .suffixes
+            .iter()
+            .filter(|s| lower.ends_with(&format!(".{s}")))
+            .max_by_key(|s| s.len())
+            .ok_or_else(|| invalid("codec suffix changed during lookup"))?;
+        Ok(Some((path[..path.len() - suffix.len() - 1].into(), format)))
     }
     pub fn register<C: Codec + 'static>(&self, codec: C, replace: bool) -> Result<()> {
         self.register_shared(Arc::new(codec), replace)
@@ -156,6 +206,18 @@ impl CodecRegistry {
     pub fn is_builtin(&self, name: impl AsRef<str>) -> Result<bool> {
         let codec = self.get(name)?;
         Ok(codec.is_builtin())
+    }
+    pub fn get_with_options(
+        &self,
+        name: impl AsRef<str>,
+        options: &crate::CodecOptions,
+    ) -> Result<Arc<dyn Codec>> {
+        let codec = self.get(name)?;
+        if options.is_empty() {
+            Ok(codec)
+        } else {
+            codec.configure(options)
+        }
     }
     pub fn get(&self, name: impl AsRef<str>) -> Result<Arc<dyn Codec>> {
         let name = DataFormat::new(name.as_ref())?;

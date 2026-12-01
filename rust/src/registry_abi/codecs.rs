@@ -19,6 +19,8 @@ pub(super) struct ForeignCodec {
     handle: Handle,
     descriptor: CodecDescriptor,
     builtin: bool,
+    options: CodecOptions,
+    encoding: Encoding,
 }
 impl ForeignCodec {
     pub(super) fn new(handle: Handle) -> Result<Self> {
@@ -27,16 +29,40 @@ impl ForeignCodec {
             .get("builtin")
             .and_then(Value::as_bool)
             .unwrap_or(false);
+        let options = serde_json::from_value(info.get("options").cloned().unwrap_or(json!({})))?;
+        let encoding: Encoding = serde_json::from_value(
+            info.get("encoding")
+                .cloned()
+                .unwrap_or_else(|| json!({"format":info["name"],"options":{}})),
+        )?;
         let mut descriptor: CodecDescriptor = serde_json::from_value(info)?;
         descriptor.validate()?;
         Ok(Self {
             handle,
             descriptor,
             builtin,
+            options,
+            encoding,
         })
     }
 }
 impl Codec for ForeignCodec {
+    fn encoding(&self) -> Encoding {
+        self.encoding.clone()
+    }
+    fn options(&self) -> CodecOptions {
+        self.options.clone()
+    }
+    fn configure(&self, options: &CodecOptions) -> Result<Arc<dyn Codec>> {
+        let response = self.handle.call(
+            CONFIGURE_CODEC,
+            serde_json::to_value(options)?,
+            None,
+            None,
+            None,
+        )?;
+        Ok(Arc::new(Self::new(response.handle)?))
+    }
     fn is_builtin(&self) -> bool {
         self.builtin
     }
@@ -169,9 +195,18 @@ pub(super) fn dispatch(
 ) -> Result<Response> {
     match object {
         Object::Codec(codec) => match op {
+            CONFIGURE_CODEC => {
+                let codec = codec.configure(&serde_json::from_value(args)?)?;
+                Ok(Response {
+                    handle: dispatch::export(Object::Codec(codec)),
+                    ..Response::default()
+                })
+            }
             CODEC_INFO => {
                 let mut info = serde_json::to_value(codec.descriptor())?;
                 info["builtin"] = json!(codec.is_builtin());
+                info["options"] = serde_json::to_value(codec.options())?;
+                info["encoding"] = serde_json::to_value(codec.encoding())?;
                 Response::value(info)
             }
             DECODE | INFER_SCHEMA => {

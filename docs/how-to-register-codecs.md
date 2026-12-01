@@ -65,3 +65,27 @@ shared registry before registering the codec, as described in
 
 See the [codec registry reference](codec-registry.md) for callback contracts,
 replacement behavior and memory limits.
+
+## Configure CSV encodings
+
+Select options directly for an operation:
+
+```python
+from fsspec_data import DEFAULT_REGISTRY, Encoding
+
+codec = DEFAULT_REGISTRY.get(Encoding("csv", {"delimiter": "|", "compression": "gzip"}))
+payload = codec.encode_batches(batches, schema=schema)
+```
+
+For file discovery and view mappings, register the configuration under a name:
+
+```python
+DEFAULT_REGISTRY.register_encoding(
+    "pipe-gzip",
+    Encoding("csv", {"delimiter": "|", "compression": "gzip"}),
+    suffixes=["pipe.gz"],
+)
+view = DataViewFileSystem(source=source, fo="/data", mapping={"table": ["pipe-gzip"]})
+```
+
+Use built-in `tsv`, `csv.gz`, or `tsv.gz` names when those configurations suffice.
