@@ -233,3 +233,73 @@ fn empty_column_scan_retains_rows_and_cancellation() -> Result<()> {
     assert!(stream.next().is_none());
     Ok(())
 }
+
+#[test]
+fn view_renderers_cross_the_c_interface_and_retain_selected_handles() -> Result<()> {
+    let name = format!("text-{}", uuid::Uuid::new_v4());
+    let registry = export_registry();
+    let renderer = dispatch::export(dispatch::Object::ViewRenderer(Arc::new(|value: &Value| {
+        Ok(value["value"].as_str().unwrap().as_bytes().to_vec())
+    })));
+    let args = json!({"facet":"metadata", "name":name, "replace":false});
+    registry.call(
+        operation::REGISTER_VIEW_RENDERER,
+        args.clone(),
+        Some(&renderer),
+        None,
+        None,
+    )?;
+    assert!(registry
+        .call(
+            operation::REGISTER_VIEW_RENDERER,
+            args,
+            Some(&renderer),
+            None,
+            None
+        )
+        .is_err());
+    drop(renderer);
+    let selected = registry.call(
+        operation::GET_VIEW_RENDERER,
+        json!({"facet":"metadata","name":name}),
+        None,
+        None,
+        None,
+    )?;
+    let foreign = renderers::ForeignRenderer(selected.handle);
+    assert_eq!(foreign.render(&json!({"value":"hello"}))?, b"hello");
+    DEFAULT_VIEW_RENDERERS.register(
+        "metadata",
+        &name,
+        |_: &Value| Ok(b"replacement".to_vec()),
+        true,
+    )?;
+    assert_eq!(foreign.render(&json!({"value":"retained"}))?, b"retained");
+    assert_eq!(
+        DEFAULT_VIEW_RENDERERS
+            .get("metadata", &name)?
+            .unwrap()
+            .render(&Value::Null)?,
+        b"replacement"
+    );
+    let names = registry.json(operation::VIEW_RENDERERS, json!({}))?;
+    assert!(names
+        .as_array()
+        .unwrap()
+        .contains(&json!(["metadata", name])));
+    assert_eq!(
+        registry.json(
+            operation::GET_VIEW_RENDERER,
+            json!({"facet":"schema","name":name})
+        )?,
+        json!(false)
+    );
+    assert!(registry
+        .json(
+            operation::GET_VIEW_RENDERER,
+            json!({"facet":"raw","name":name})
+        )
+        .is_err());
+    assert!(foreign.0.json(999, json!({})).is_err());
+    Ok(())
+}

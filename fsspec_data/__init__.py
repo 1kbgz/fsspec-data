@@ -38,6 +38,7 @@ from .registration import (
     register_sink,
     register_source,
 )
+from .renderers import DEFAULT_VIEW_RENDERERS, ViewRendererRegistry, register_view_renderer
 from .s3 import S3ParquetSource
 from .scan_identity import ScanIdentity, SourceIdentity
 from .schema import (
@@ -84,6 +85,7 @@ __all__ = [
     "DEFAULT_SCHEMA_RESOLVERS",
     "DEFAULT_SINKS",
     "DEFAULT_SOURCES",
+    "DEFAULT_VIEW_RENDERERS",
     "SCHEMA_FORMAT_ENTRY_POINT_GROUP",
     "SCHEMA_PROVIDER_ENTRY_POINT_GROUP",
     "SINK_ENTRY_POINT_GROUP",
@@ -137,6 +139,7 @@ __all__ = [
     "TableWatcher",
     "TableWriter",
     "ViewEntry",
+    "ViewRendererRegistry",
     "WatchBatch",
     "WatchEnd",
     "WatchPosition",
@@ -151,6 +154,7 @@ __all__ = [
     "register_schema_provider",
     "register_sink",
     "register_source",
+    "register_view_renderer",
     "resolve_schema",
     "scan_parquet_async",
 ]

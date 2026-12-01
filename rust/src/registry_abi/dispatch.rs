@@ -18,6 +18,7 @@ use std::{
 
 pub(super) enum Object {
     Registry,
+    ViewRenderer(Arc<dyn ViewRenderer>),
     SchemaDecoder(SchemaDecoder),
     SchemaProvider(Arc<dyn SchemaProvider>),
     Converter(Arc<dyn Converter>),
@@ -127,6 +128,7 @@ fn run(
     array: Option<FFI_ArrowArray>,
 ) -> Result<Response> {
     match object {
+        Object::ViewRenderer(_) => super::renderers::render(object, op, args),
         Object::SchemaDecoder(_) | Object::SchemaProvider(_) | Object::Converter(_) => {
             super::extensions::dispatch(object, op, args, child)
         }
@@ -134,6 +136,7 @@ fn run(
             super::codecs::dispatch(object, op, args, child, schema, array)
         }
         Object::Registry => match op {
+            REGISTER_VIEW_RENDERER..=VIEW_RENDERERS => super::renderers::registry(op, args, child),
             REGISTER_SCHEMA_FORMAT..=CONVERTERS => super::extensions::registry(op, args, child),
             REGISTER_CODEC => {
                 let child = child.ok_or_else(|| invalid("missing codec handle"))?;

@@ -80,3 +80,9 @@ pub use view_write::{EncodedTableFile, TableWriteOptions};
 
 #[cfg(test)]
 mod view_tests;
+
+mod view_renderer;
+pub use view_renderer::{
+    register_view_renderer, ViewRenderer, ViewRendererDiscovery, ViewRendererRegistry,
+    DEFAULT_VIEW_RENDERERS,
+};

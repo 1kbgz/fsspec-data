@@ -450,3 +450,58 @@ fn typed_handles_resolve_publication_without_resending_batches() {
     let counts = counts.lock().unwrap();
     assert_eq!((counts.batches, counts.commits, counts.aborted), (1, 1, 0));
 }
+
+#[test]
+fn document_renderers_work_in_native_views() -> Result<()> {
+    let fs = Arc::new(MemoryFs::new());
+    fs.pipe_file("orders.csv", b"id\n1\n2\n")?;
+    let renderers = Arc::new(ViewRendererRegistry::new());
+    renderers.register(
+        "metadata",
+        "pretty.txt",
+        |value: &serde_json::Value| Ok(format!("size={}", value["size"]).into_bytes()),
+        false,
+    )?;
+    renderers.register(
+        "schema",
+        "txt",
+        |value: &serde_json::Value| {
+            Ok(value["fields"][0]["name"]
+                .as_str()
+                .unwrap()
+                .as_bytes()
+                .to_vec())
+        },
+        false,
+    )?;
+    renderers.register(
+        "index",
+        "txt",
+        |value: &serde_json::Value| Ok(value[0]["name"].as_str().unwrap().as_bytes().to_vec()),
+        false,
+    )?;
+    let view = DataViewFileSystem::from_filesystem(
+        fs,
+        "",
+        ViewOptions {
+            renderers,
+            mapping: BTreeMap::from([
+                ("metadata".into(), vec!["pretty.txt".into()]),
+                ("schema".into(), vec!["txt".into()]),
+                ("index".into(), vec!["txt".into()]),
+            ]),
+            ..Default::default()
+        },
+    )?;
+    assert_eq!(
+        view.cat_file("orders.metadata.pretty.txt", None, None)?,
+        b"size=7"
+    );
+    assert_eq!(view.cat_file("orders.schema.txt", None, None)?, b"id");
+    assert_eq!(view.cat_file(".txt", None, None)?, b"orders.csv");
+    assert!(view
+        .open("orders.metadata.pretty.txt", OpenMode::Write, None)
+        .is_err());
+    assert!(view.rm_file("orders.schema.txt").is_err());
+    Ok(())
+}

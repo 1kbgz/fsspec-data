@@ -7,6 +7,7 @@ mod registration;
 mod scan_identity;
 mod shared_reads;
 mod tables;
+mod view_renderer;
 mod view_write;
 
 use std::collections::HashMap;
@@ -538,6 +539,7 @@ fn fsspec_data(m: &Bound<PyModule>) -> PyResult<()> {
     registration::register(m)?;
     codecs::register(m)?;
     extensions::register(m)?;
+    view_renderer::register(m)?;
     async_parquet::register(m)?;
     tables::register(m)?;
     view_write::register(m)?;
