@@ -5,7 +5,9 @@ mod avro_container;
 pub mod cleanup;
 mod codec;
 mod codec_registry;
+mod encoding;
 pub use codec_registry::{register_codec, CodecDescriptor, CodecRegistry, DEFAULT_REGISTRY};
+pub use encoding::Encoding;
 #[cfg(feature = "confluent")]
 mod confluent;
 mod converter;
@@ -42,14 +44,17 @@ pub mod watch;
 pub use async_parquet::{AsyncDecodedStream, AsyncScanOptions};
 pub use avro::{avro_arrow_schema, AvroCodec, AvroFraming, AvroValueDecoder, AvroValueEncoder};
 pub use codec::{
-    ArrowIpcCodec, Codec, CodecCapabilities, CodecReader, CodecWriter, CsvCodec, DecodedBatches,
-    JsonLinesCodec, ParquetCodec,
+    ArrowIpcCodec, Codec, CodecCapabilities, CodecOptions, CodecReader, CodecWriter, CsvCodec,
+    DecodedBatches, JsonLinesCodec, ParquetCodec,
 };
 #[cfg(feature = "confluent")]
 pub use confluent::{
     fetch_confluent_schema, fetch_confluent_versions, ConfluentProvider, ConfluentSchemaDocument,
 };
-pub use converter::{ConversionEndpoint, Converter, ConverterRegistry};
+pub use converter::{
+    register_converter, ConversionEndpoint, Converter, ConverterDiscovery, ConverterRegistry,
+    DEFAULT_CONVERTERS,
+};
 pub use describe::{DataSource, Facet, FileDataSource, Metadata, Node};
 pub use error::{InterchangeError, Result};
 pub use json_schema::json_schema_to_arrow;
@@ -60,9 +65,9 @@ pub use plan::{
 };
 pub use scan_identity::{ScanIdentity, SourceIdentity};
 pub use schema::{
-    schema_from_fields, ResolvedSchema, SchemaDecoder, SchemaDocument, SchemaFormat,
-    SchemaProvenance, SchemaProvider, SchemaReference, SchemaResolverRegistry, SharedFileSystem,
-    DEFAULT_SCHEMA_RESOLVERS,
+    register_schema_format, register_schema_provider, schema_from_fields, ResolvedSchema,
+    SchemaDecoder, SchemaDiscovery, SchemaDocument, SchemaFormat, SchemaProvenance, SchemaProvider,
+    SchemaReference, SchemaResolverRegistry, SharedFileSystem, DEFAULT_SCHEMA_RESOLVERS,
 };
 pub use sink::{DataSink, DataWriter, ManifestTableSink};
 pub use stream::{CancellationToken, DecodedStream, ScanSelection, StreamOptions};

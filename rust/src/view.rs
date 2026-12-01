@@ -217,6 +217,10 @@ impl DataViewFileSystem {
                 stems.push(stem);
             }
         }
+        let resolved = DEFAULT_REGISTRY.split_path(name)?;
+        if let Some((stem, _)) = &resolved {
+            stems.push(stem);
+        }
         if let Some((stem, _)) = name.rsplit_once('.') {
             stems.push(stem);
         }
@@ -227,7 +231,7 @@ impl DataViewFileSystem {
                 Err(e) => return Err(e),
             };
             if let Some(found) = self
-                .render_node(&node, stem)
+                .render_node(&node, stem)?
                 .into_iter()
                 .find(|e| e.name == name)
             {
@@ -257,30 +261,31 @@ impl DataViewFileSystem {
         if path == self.root {
             let root = self.source.describe(path)?;
             if !root.has(Facet::Children) {
-                for entry in self.render_node(&root, basename(&root.path)) {
+                for entry in self.render_node(&root, basename(&root.path))? {
                     add(entry)?;
                 }
                 return Ok(entries);
             }
-            for entry in self.render_node(&root, "") {
+            for entry in self.render_node(&root, "")? {
                 if entry.facet != "children" {
                     add(entry)?;
                 }
             }
         }
         for node in self.source.children(path)? {
-            for entry in self.render_node(&node, basename(&node.path)) {
+            for entry in self.render_node(&node, basename(&node.path))? {
                 add(entry)?;
             }
         }
         Ok(entries)
     }
-    fn render_node(&self, node: &Node, base: &str) -> Vec<ViewEntry> {
-        let stem = if node.native_format.is_some() {
-            base.rsplit_once('.').map_or(base, |(stem, _)| stem)
+    fn render_node(&self, node: &Node, base: &str) -> Result<Vec<ViewEntry>> {
+        let resolved = if node.native_format.is_some() {
+            DEFAULT_REGISTRY.split_path(base)?
         } else {
-            base
+            None
         };
+        let stem = resolved.as_ref().map_or(base, |(stem, _)| stem.as_str());
         let mut entries = Vec::new();
         if node.has(Facet::Children) {
             entries.push(entry(node, base, "children", "dir"));
@@ -326,7 +331,7 @@ impl DataViewFileSystem {
                 ));
             }
         }
-        entries
+        Ok(entries)
     }
     fn rows(&self, node: &Node) -> Result<DecodedStream> {
         let options = self.options.stream;
@@ -478,7 +483,7 @@ impl DataViewFileSystem {
                     node.native_format = Some(format);
                 }
                 if self
-                    .render_node(&node, name)
+                    .render_node(&node, name)?
                     .iter()
                     .any(|e| e.name == name && e.facet == "raw")
                 {

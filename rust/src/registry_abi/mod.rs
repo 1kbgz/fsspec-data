@@ -8,6 +8,7 @@
 mod adapters;
 mod codecs;
 mod dispatch;
+mod extensions;
 #[cfg(test)]
 mod tests;
 
@@ -27,6 +28,19 @@ use std::{
 pub const ABI_VERSION: u32 = 1;
 /// Operation numbers are scoped by handle kind. Unknown operations fail.
 pub mod operation {
+    pub const REGISTER_SCHEMA_FORMAT: u32 = 70;
+    pub const GET_SCHEMA_FORMAT: u32 = 71;
+    pub const SCHEMA_FORMATS: u32 = 72;
+    pub const REGISTER_SCHEMA_PROVIDER: u32 = 73;
+    pub const GET_SCHEMA_PROVIDER: u32 = 74;
+    pub const SCHEMA_PROVIDERS: u32 = 75;
+    pub const REGISTER_CONVERTER: u32 = 76;
+    pub const GET_CONVERTER: u32 = 77;
+    pub const CONVERTERS: u32 = 78;
+    pub const DECODE_SCHEMA: u32 = 80;
+    pub const FETCH_SCHEMA: u32 = 81;
+    pub const CONVERT: u32 = 82;
+
     pub const REGISTER_SOURCE: u32 = 1;
     pub const REGISTER_SINK: u32 = 2;
     pub const OPEN_SOURCE: u32 = 3;
@@ -38,6 +52,7 @@ pub mod operation {
     pub const CODECS: u32 = 9;
     pub const CREATE: u32 = 10;
     pub const CODEC_FROM_PATH: u32 = 11;
+    pub const CONFIGURE_CODEC: u32 = 65;
     pub const CODEC_INFO: u32 = 60;
     pub const DECODE: u32 = 61;
     pub const INFER_SCHEMA: u32 = 62;
@@ -403,5 +418,120 @@ pub(crate) fn shared_codec_from_path(path: &str) -> Option<Result<Option<crate::
         let name: Option<String> =
             serde_json::from_value(r.json(operation::CODEC_FROM_PATH, json!({"path":path}))?)?;
         name.map(|n| crate::DataFormat::new(&n)).transpose()
+    })
+}
+
+pub(crate) fn shared_register_schema_format(
+    format: &crate::SchemaFormat,
+    decoder: crate::SchemaDecoder,
+    replace: bool,
+) -> Option<Result<()>> {
+    SHARED.get().map(|r| {
+        r.call(
+            operation::REGISTER_SCHEMA_FORMAT,
+            json!({"name":format.as_str(),"replace":replace}),
+            Some(&dispatch::export(dispatch::Object::SchemaDecoder(decoder))),
+            None,
+            None,
+        )
+        .map(|_| ())
+    })
+}
+pub(crate) fn shared_register_schema_provider(
+    name: &str,
+    provider: Arc<dyn crate::SchemaProvider>,
+    replace: bool,
+) -> Option<Result<()>> {
+    SHARED.get().map(|r| {
+        r.call(
+            operation::REGISTER_SCHEMA_PROVIDER,
+            json!({"name":name,"replace":replace}),
+            Some(&dispatch::export(dispatch::Object::SchemaProvider(
+                provider,
+            ))),
+            None,
+            None,
+        )
+        .map(|_| ())
+    })
+}
+pub(crate) fn shared_schema_decoder(
+    format: &crate::SchemaFormat,
+) -> Option<Result<crate::SchemaDecoder>> {
+    SHARED.get().map(|r| {
+        extensions::foreign_decoder(
+            r.call(
+                operation::GET_SCHEMA_FORMAT,
+                json!({"name":format.as_str()}),
+                None,
+                None,
+                None,
+            )?
+            .handle,
+        )
+    })
+}
+pub(crate) fn shared_schema_provider(
+    name: &str,
+) -> Option<Result<Option<Arc<dyn crate::SchemaProvider>>>> {
+    SHARED.get().map(|r| {
+        let response = r.call(
+            operation::GET_SCHEMA_PROVIDER,
+            json!({"name":name}),
+            None,
+            None,
+            None,
+        )?;
+        if response.json()?.as_bool() == Some(false) {
+            return Ok(None);
+        }
+        response.handle.validate()?;
+        Ok(Some(Arc::new(extensions::ForeignProvider(response.handle))
+            as Arc<dyn crate::SchemaProvider>))
+    })
+}
+pub(crate) fn shared_schema_names(providers: bool) -> Option<Result<Vec<String>>> {
+    SHARED.get().map(|r| {
+        Ok(serde_json::from_value(r.json(
+            if providers {
+                operation::SCHEMA_PROVIDERS
+            } else {
+                operation::SCHEMA_FORMATS
+            },
+            json!({}),
+        )?)?)
+    })
+}
+pub(crate) fn shared_register_converter(
+    converter: Arc<dyn crate::Converter>,
+    replace: bool,
+) -> Option<Result<()>> {
+    SHARED.get().map(|r| r.call(operation::REGISTER_CONVERTER, json!({"source":converter.source_type(),"target":converter.target_type(),"replace":replace}), Some(&dispatch::export(dispatch::Object::Converter(converter.clone()))),None,None).map(|_| ()))
+}
+pub(crate) fn shared_converter(
+    source: &str,
+    target: &str,
+) -> Option<Result<Arc<dyn crate::Converter>>> {
+    SHARED.get().map(|r| {
+        let response = r.call(
+            operation::GET_CONVERTER,
+            json!({"source":source,"target":target}),
+            None,
+            None,
+            None,
+        )?;
+        response.handle.validate()?;
+        Ok(Arc::new(extensions::ForeignConverter {
+            handle: response.handle,
+            source_type: source.into(),
+            target_type: target.into(),
+        }) as Arc<dyn crate::Converter>)
+    })
+}
+pub(crate) fn shared_converter_routes() -> Option<Result<Vec<(String, String)>>> {
+    SHARED.get().map(|r| {
+        Ok(serde_json::from_value(
+            r.json(operation::CONVERTERS, json!({}))?,
+        )?)
     })
 }

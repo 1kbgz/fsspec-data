@@ -4,6 +4,7 @@ from .converters import (
     DEFAULT_CONVERTERS,
     Converter,
     ConverterRegistry,
+    register_converter,
 )
 from .describe import DataSource, Facet, FacetNotSupportedError, FileDataSource, Node
 from .interchange import (
@@ -14,6 +15,7 @@ from .interchange import (
     DataFormat,
     DecodedBatches,
     DecodedBatchStream,
+    Encoding,
     FieldAddition,
     FieldMapping,
     InterchangePlan,
@@ -40,12 +42,16 @@ from .s3 import S3ParquetSource
 from .scan_identity import ScanIdentity, SourceIdentity
 from .schema import (
     DEFAULT_SCHEMA_RESOLVERS,
+    SCHEMA_FORMAT_ENTRY_POINT_GROUP,
+    SCHEMA_PROVIDER_ENTRY_POINT_GROUP,
     ResolvedSchema,
     SchemaDocument,
     SchemaFormat,
     SchemaProvenance,
     SchemaRef,
     SchemaResolverRegistry,
+    register_schema_format,
+    register_schema_provider,
     resolve_schema,
 )
 from .sink import DataSink, DataWriter
@@ -78,6 +84,8 @@ __all__ = [
     "DEFAULT_SCHEMA_RESOLVERS",
     "DEFAULT_SINKS",
     "DEFAULT_SOURCES",
+    "SCHEMA_FORMAT_ENTRY_POINT_GROUP",
+    "SCHEMA_PROVIDER_ENTRY_POINT_GROUP",
     "SINK_ENTRY_POINT_GROUP",
     "SOURCE_ENTRY_POINT_GROUP",
     "AsyncDecodedBatchStream",
@@ -98,6 +106,7 @@ __all__ = [
     "DataWriter",
     "DecodedBatchStream",
     "DecodedBatches",
+    "Encoding",
     "Facet",
     "FacetNotSupportedError",
     "FieldAddition",
@@ -137,6 +146,9 @@ __all__ = [
     "open_source",
     "plan_schema",
     "register_codec",
+    "register_converter",
+    "register_schema_format",
+    "register_schema_provider",
     "register_sink",
     "register_source",
     "resolve_schema",

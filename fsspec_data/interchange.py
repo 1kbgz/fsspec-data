@@ -46,6 +46,24 @@ class DataFormat(str, Enum):
         return DEFAULT_REGISTRY.from_path(path)
 
 
+@dataclass(frozen=True, init=False)
+class Encoding:
+    """A codec name and a copied, JSON-serializable set of options."""
+
+    format: DataFormat
+    _options_json: str = field(repr=False)
+
+    def __init__(self, format: DataFormat | str, options: Mapping[str, Any] | None = None) -> None:
+        if options is not None and not isinstance(options, Mapping):
+            raise TypeError("codec options must be a mapping")
+        object.__setattr__(self, "format", DataFormat(format))
+        object.__setattr__(self, "_options_json", json.dumps(dict(options or {}), sort_keys=True, allow_nan=False))
+
+    @property
+    def options(self) -> dict[str, Any]:
+        return json.loads(self._options_json)
+
+
 class SchemaPolicy(str, Enum):
     EXACT = "exact"
     PROJECTION = "projection"
@@ -115,6 +133,7 @@ class Codec:
     media_type: str = "application/octet-stream"
     builtin: bool = False
     _codec: Any = field(default=None, repr=False, compare=False)
+    encoding: Encoding | None = None
 
     def encode_batches(
         self,
@@ -303,16 +322,43 @@ class CodecRegistry:
                         raise
                 self._loaded.add(candidate)
 
-    def get(self, format: DataFormat | str) -> Codec:
-        format = DataFormat(format)
+    def register_encoding(self, name: str, encoding: Encoding, *, suffixes: Sequence[str], replace: bool = False) -> None:
+        self._discover(encoding.format.value)
+        _rust.register_encoding(
+            self._native, DataFormat(name).value, json.dumps({"format": encoding.format.value, "options": encoding.options}), list(suffixes), replace
+        )
+
+    def get(self, format: DataFormat | str | Encoding, *, options: Mapping[str, Any] | None = None) -> Codec:
+        if isinstance(format, Encoding):
+            if options is not None:
+                raise ValueError("supply options in Encoding or in get(), not both")
+            options = format.options
+            format = format.format
+        encoding = Encoding(format, options)
+        format = encoding.format
         self._discover(format.value)
-        codec, descriptor, builtin = _rust.select_codec(self._native, format.value)
+        codec, descriptor, builtin = _rust.select_codec(self._native, format.value, encoding._options_json)
         descriptor = json.loads(descriptor)
-        return Codec(format, CodecCapabilities(**descriptor["capabilities"]), tuple(descriptor["suffixes"]), descriptor["media_type"], builtin, codec)
+        return Codec(
+            format,
+            CodecCapabilities(**descriptor["capabilities"]),
+            tuple(descriptor["suffixes"]),
+            descriptor["media_type"],
+            builtin,
+            codec,
+            Encoding(**descriptor["encoding"]),
+        )
 
     def descriptors(self) -> list[dict[str, Any]]:
         """List installed codecs without importing entry points."""
         return json.loads(_rust.codec_descriptors(self._native))
+
+    def split_path(self, path: str) -> tuple[str, DataFormat] | None:
+        format = self.from_path(path)
+        if format is None:
+            return None
+        suffix = max((suffix for suffix in self.get(format).suffixes if path.lower().endswith(f".{suffix}")), key=len)
+        return path[: -len(suffix) - 1], format
 
     def from_path(self, path: str) -> DataFormat | None:
         self._discover("*")

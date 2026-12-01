@@ -29,4 +29,10 @@ def extension():
     library.fixture_replace.restype = ctypes.c_int
     library.fixture_codec_view.argtypes = [ctypes.c_char_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t]
     library.fixture_codec_view.restype = ctypes.c_int64
+    library.fixture_schema.argtypes = [ctypes.c_char_p]
+    library.fixture_schema.restype = ctypes.c_int64
+    library.fixture_convert.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+    library.fixture_convert.restype = ctypes.c_int
+    library.fixture_configured_csv.argtypes = []
+    library.fixture_configured_csv.restype = ctypes.c_int
     return library

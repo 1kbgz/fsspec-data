@@ -41,15 +41,23 @@ pub(super) fn get(value: Option<&NativeCodec>, name: &str) -> Result<Arc<dyn Cod
     }
 }
 #[pyfunction]
+#[pyo3(signature = (registry, name, options="{}"))]
 fn select_codec(
     registry: Option<&NativeCodecRegistry>,
     name: &str,
+    options: &str,
 ) -> PyResult<(NativeCodec, String, bool)> {
+    let options: CodecOptions = serde_json::from_str(options)
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
     let codec = self::registry(registry)
-        .get(name)
+        .get_with_options(name, &options)
         .map_err(super::to_python_error)?;
     let builtin = codec.is_builtin();
-    let descriptor = serde_json::to_string(&codec.descriptor())
+    let mut descriptor = serde_json::to_value(codec.descriptor())
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
+    descriptor["encoding"] = serde_json::to_value(codec.encoding())
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
+    let descriptor = serde_json::to_string(&descriptor)
         .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
     Ok((NativeCodec(codec), descriptor, builtin))
 }
@@ -64,6 +72,7 @@ fn register_codec(
         .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
     let codec = PythonCodec {
         descriptor,
+        options: CodecOptions::new(),
         implementation: Arc::new(implementation),
     };
     self::registry(registry)
@@ -94,10 +103,49 @@ fn codec_from_path(registry: Option<&NativeCodecRegistry>, path: &str) -> PyResu
         .map_err(super::to_python_error)
 }
 struct PythonCodec {
+    options: CodecOptions,
     descriptor: CodecDescriptor,
     implementation: Arc<Py<PyAny>>,
 }
 impl Codec for PythonCodec {
+    fn options(&self) -> CodecOptions {
+        self.options.clone()
+    }
+    fn configure(&self, options: &CodecOptions) -> Result<Arc<dyn Codec>> {
+        let configured_options = options.clone();
+        Python::attach(|py| {
+            let options = py.import("json")?.call_method1(
+                "loads",
+                (serde_json::to_string(options)
+                    .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?,),
+            )?;
+            let implementation = self.implementation.bind(py);
+            if !implementation.hasattr("configure")? {
+                return Err(pyo3::exceptions::PyValueError::new_err(
+                    "codec does not support options",
+                ));
+            }
+            let implementation = implementation
+                .call_method1("configure", (options,))?
+                .unbind();
+            Ok(Arc::new(Self {
+                descriptor: self.descriptor.clone(),
+                options: configured_options,
+                implementation: Arc::new(implementation),
+            }) as Arc<dyn Codec>)
+        })
+        .map_err(|err: PyErr| {
+            Python::attach(|py| {
+                if err.is_instance_of::<pyo3::exceptions::PyValueError>(py)
+                    || err.is_instance_of::<pyo3::exceptions::PyTypeError>(py)
+                {
+                    fsspec_rs::FsError::InvalidArgument(err.to_string()).into()
+                } else {
+                    error(err)
+                }
+            })
+        })
+    }
     fn format(&self) -> DataFormat {
         DataFormat::new(&self.descriptor.name)
             .unwrap_or_else(|_| DataFormat::Named(self.descriptor.name.clone()))
@@ -341,8 +389,24 @@ pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<NativeCodec>()?;
     m.add_function(wrap_pyfunction!(select_codec, m)?)?;
     m.add_function(wrap_pyfunction!(self::register_codec, m)?)?;
+    m.add_function(wrap_pyfunction!(register_encoding, m)?)?;
     m.add_function(wrap_pyfunction!(codec_descriptors, m)?)?;
     m.add_function(wrap_pyfunction!(codec_registered, m)?)?;
     m.add_function(wrap_pyfunction!(codec_from_path, m)?)?;
     Ok(())
+}
+
+#[pyfunction]
+fn register_encoding(
+    registry: Option<&NativeCodecRegistry>,
+    name: &str,
+    encoding: &str,
+    suffixes: Vec<String>,
+    replace: bool,
+) -> PyResult<()> {
+    let encoding: Encoding = serde_json::from_str(encoding)
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
+    self::registry(registry)
+        .register_encoding(name, &encoding, suffixes, replace)
+        .map_err(super::to_python_error)
 }

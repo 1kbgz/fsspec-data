@@ -16,6 +16,7 @@ pub unsafe extern "C" fn fixture_register(registry: *const Handle) -> i32 {
         assert!(DEFAULT_SOURCES.protocols().is_empty());
         install_shared_registry(&*registry)?;
         register_codec(FixtureCodec, false)?;
+        register_extensions()?;
         register_source(
             "rust-fixture",
             |_: &str, _: &FsOptions| {
@@ -199,6 +200,120 @@ pub unsafe extern "C" fn fixture_codec_view(
     })();
     match result {
         Ok(n) => n,
+        Err(e) => {
+            eprintln!("{e}");
+            -1
+        }
+    }
+}
+
+struct FixtureConverter;
+impl Converter for FixtureConverter {
+    fn source_type(&self) -> &str {
+        "rust-resource"
+    }
+    fn target_type(&self) -> &str {
+        "text"
+    }
+    fn convert(
+        &self,
+        source: &ConversionEndpoint,
+        target: &ConversionEndpoint,
+        options: &std::collections::HashMap<String, String>,
+    ) -> Result<()> {
+        std::fs::write(
+            &target.url,
+            format!(
+                "{}:{}:{}",
+                source.options["scope"], target.options["scope"], options["mode"]
+            ),
+        )?;
+        Ok(())
+    }
+}
+fn register_extensions() -> Result<()> {
+    DEFAULT_SCHEMA_RESOLVERS.register_format(
+        SchemaFormat::parse("rust-schema")?,
+        Arc::new(|bytes| {
+            Ok(Arc::new(arrow::datatypes::Schema::new(vec![
+                arrow::datatypes::Field::new(
+                    std::str::from_utf8(bytes).unwrap(),
+                    arrow::datatypes::DataType::Int64,
+                    true,
+                ),
+            ])))
+        }),
+        false,
+    )?;
+    DEFAULT_SCHEMA_RESOLVERS.register_provider_shared(
+        "rust-catalog",
+        Arc::new(|reference: &SchemaReference| {
+            assert_eq!(reference.options["scope"], "schema-reader");
+            Ok(SchemaDocument {
+                data: b"native".to_vec(),
+                format: SchemaFormat::parse("rust-schema")?,
+                provenance: SchemaProvenance {
+                    source: reference.url.clone(),
+                    format: "rust-schema".into(),
+                    provider: "rust-catalog".into(),
+                    identifier: Some("123".into()),
+                    version: Some("7".into()),
+                },
+            })
+        }),
+        false,
+    )?;
+    DEFAULT_CONVERTERS.register(FixtureConverter, false)?;
+    Ok(())
+}
+#[no_mangle]
+pub unsafe extern "C" fn fixture_schema(url: *const c_char) -> i64 {
+    let result = DEFAULT_SCHEMA_RESOLVERS.resolve(
+        &SchemaReference::new(CStr::from_ptr(url).to_str().unwrap())
+            .with_option("scope", "schema-reader"),
+    );
+    match result {
+        Ok(schema) => schema.schema.fields().len() as i64,
+        Err(e) => {
+            eprintln!("{e}");
+            -1
+        }
+    }
+}
+#[no_mangle]
+pub unsafe extern "C" fn fixture_convert(source: *const c_char, target: *const c_char) -> i32 {
+    let result = DEFAULT_CONVERTERS.convert(
+        CStr::from_ptr(source).to_str().unwrap(),
+        CStr::from_ptr(target).to_str().unwrap(),
+        &ConversionEndpoint::new("input").with_option("scope", "reader"),
+        &ConversionEndpoint::new("output").with_option("scope", "writer"),
+        &[("mode".into(), "safe".into())].into(),
+    );
+    match result {
+        Ok(()) => 0,
+        Err(e) => {
+            eprintln!("{e}");
+            -1
+        }
+    }
+}
+#[no_mangle]
+pub unsafe extern "C" fn fixture_configured_csv() -> i32 {
+    let result = (|| {
+        let codec = DEFAULT_REGISTRY.get_with_options(
+            "csv",
+            &[("delimiter".into(), serde_json::json!("|"))].into(),
+        )?;
+        assert_eq!(codec.encoding().options["delimiter"], "|");
+        let batch = RecordBatch::try_from_iter([
+            ("a", Arc::new(Int64Array::from(vec![1])) as _),
+            ("b", Arc::new(Int64Array::from(vec![2])) as _),
+        ])?;
+        assert_eq!(codec.encode(batch.schema(), &[batch])?, b"a|b\n1|2\n");
+        Ok::<_, InterchangeError>(())
+    })();
+    match result {
+        Ok(()) => 0,
         Err(e) => {
             eprintln!("{e}");
             -1

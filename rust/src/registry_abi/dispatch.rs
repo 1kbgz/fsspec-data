@@ -18,6 +18,9 @@ use std::{
 
 pub(super) enum Object {
     Registry,
+    SchemaDecoder(SchemaDecoder),
+    SchemaProvider(Arc<dyn SchemaProvider>),
+    Converter(Arc<dyn Converter>),
     Codec(Arc<dyn Codec>),
     CodecWriter(Mutex<Option<Box<dyn CodecWriter>>>),
     Output(Mutex<Box<dyn std::io::Write + Send>>),
@@ -124,10 +127,14 @@ fn run(
     array: Option<FFI_ArrowArray>,
 ) -> Result<Response> {
     match object {
+        Object::SchemaDecoder(_) | Object::SchemaProvider(_) | Object::Converter(_) => {
+            super::extensions::dispatch(object, op, args, child)
+        }
         Object::Codec(_) | Object::CodecWriter(_) | Object::Output(_) => {
             super::codecs::dispatch(object, op, args, child, schema, array)
         }
         Object::Registry => match op {
+            REGISTER_SCHEMA_FORMAT..=CONVERTERS => super::extensions::registry(op, args, child),
             REGISTER_CODEC => {
                 let child = child.ok_or_else(|| invalid("missing codec handle"))?;
                 let codec = super::codecs::ForeignCodec::new(unsafe { child.retain_foreign()? })?;

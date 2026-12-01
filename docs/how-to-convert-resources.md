@@ -69,7 +69,7 @@ Register that object in the package's `pyproject.toml`:
 geotiff-xarray = "my_package.converters:GEOTIFF_TO_XARRAY"
 ```
 
-Installed entry points are discovered on the registry's first lookup. Keep optional heavy
+Installed entry points are discovered on the first lookup without an explicit route. Keep optional heavy
 imports inside the converter handler so loading its descriptor remains inexpensive. Route
 names are case-insensitive. Duplicate source-target routes raise an error instead of selecting
 one by installation order.

@@ -181,8 +181,24 @@ impl<W: DataWriter> EncodedTableFile<W> {
     fn decode(&mut self) -> Result<()> {
         self.spool.rewind()?;
         let schema = self.writer.schema();
-        if self.format == DataFormat::Csv && self.codec.is_builtin() {
-            let mut csv = csv::Reader::from_reader(self.spool.clone());
+        if self.codec.encoding().format == "csv" && self.codec.is_builtin() {
+            let options = self.codec.options();
+            let reader: Box<dyn Read> = if options
+                .get("compression")
+                .and_then(serde_json::Value::as_str)
+                == Some("gzip")
+            {
+                Box::new(flate2::read::MultiGzDecoder::new(self.spool.clone()))
+            } else {
+                Box::new(self.spool.clone())
+            };
+            let delimiter = options
+                .get("delimiter")
+                .and_then(serde_json::Value::as_str)
+                .map_or(b',', |s| s.as_bytes()[0]);
+            let mut csv = csv::ReaderBuilder::new()
+                .delimiter(delimiter)
+                .from_reader(reader);
             let header = csv.headers().map_err(io::Error::other)?;
             if header
                 .iter()
@@ -199,7 +215,7 @@ impl<W: DataWriter> EncodedTableFile<W> {
             batch_size: self.options.batch_size,
             ..Default::default()
         };
-        let stream = if self.format == DataFormat::JsonLines && self.codec.is_builtin() {
+        let stream = if self.codec.encoding().format == "jsonl" && self.codec.is_builtin() {
             strict_json(self.spool.clone(), schema.clone(), options)?
         } else {
             self.codec.decode_reader(
@@ -210,14 +226,22 @@ impl<W: DataWriter> EncodedTableFile<W> {
             )?
         };
         let plan = plan_schema(stream.schema.clone(), schema, SchemaPolicy::Exact)?;
+        let encoding = self.codec.encoding();
+        let configuration =
+            if encoding.options.is_empty() && encoding.format == self.format.as_str() {
+                String::new()
+            } else {
+                format!("\0{}", serde_json::to_string(&encoding)?)
+            };
         let identity = format!(
             "{:x}",
             Sha256::digest(
                 format!(
-                    "{}\0{}\0{}\0{:x}",
+                    "{}\0{}\0{}{}\0{:x}",
                     self.key,
                     self.format.as_str(),
                     self.options.batch_size,
+                    configuration,
                     self.digest.clone().finalize()
                 )
                 .as_bytes()
@@ -236,7 +260,7 @@ impl<W: DataWriter> EncodedTableFile<W> {
                 .checked_add(batch.num_rows() as u64)
                 .ok_or_else(|| invalid("row position overflow"))?;
         }
-        if self.format == DataFormat::Arrow
+        if self.codec.encoding().format == "arrow"
             && self.codec.is_builtin()
             && self.spool.stream_position()? != self.size
         {
