@@ -17,6 +17,12 @@ pub unsafe extern "C" fn fixture_register(registry: *const Handle) -> i32 {
         install_shared_registry(&*registry)?;
         register_codec(FixtureCodec, false)?;
         register_extensions()?;
+        register_view_renderer(
+            "metadata",
+            "rust-text",
+            |value: &serde_json::Value| Ok(format!("size={}", value["size"]).into_bytes()),
+            false,
+        )?;
         register_source(
             "rust-fixture",
             |_: &str, _: &FsOptions| {
@@ -314,6 +320,40 @@ pub unsafe extern "C" fn fixture_configured_csv() -> i32 {
     })();
     match result {
         Ok(()) => 0,
+        Err(e) => {
+            eprintln!("{e}");
+            -1
+        }
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fixture_renderer_view(
+    name: *const c_char,
+    output: *mut u8,
+    capacity: usize,
+) -> i64 {
+    let result = (|| {
+        let name = CStr::from_ptr(name).to_str().unwrap();
+        let fs = Arc::new(MemoryFs::new());
+        fs.pipe_file("notes.txt", b"hello")?;
+        let mut options = ViewOptions::default();
+        options.mapping.insert("metadata".into(), vec![name.into()]);
+        let view = DataViewFileSystem::from_filesystem(fs, "", options)?;
+        assert!(DEFAULT_VIEW_RENDERERS
+            .names()?
+            .contains(&("metadata".into(), name.into())));
+        let bytes = view.cat_file(&format!("notes.txt.metadata.{name}"), None, None)?;
+        if bytes.len() > capacity {
+            return Err(InterchangeError::Io(std::io::Error::other(
+                "output too small",
+            )));
+        }
+        std::ptr::copy_nonoverlapping(bytes.as_ptr(), output, bytes.len());
+        Ok::<_, InterchangeError>(bytes.len() as i64)
+    })();
+    match result {
+        Ok(n) => n,
         Err(e) => {
             eprintln!("{e}");
             -1

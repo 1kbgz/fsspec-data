@@ -95,7 +95,11 @@ enum fsspec_data_operation {
     FSSPEC_DATA_CONVERTERS = 78,
     FSSPEC_DATA_DECODE_SCHEMA = 80,
     FSSPEC_DATA_FETCH_SCHEMA = 81,
-    FSSPEC_DATA_CONVERT = 82
+    FSSPEC_DATA_CONVERT = 82,
+    FSSPEC_DATA_REGISTER_VIEW_RENDERER = 90,
+    FSSPEC_DATA_GET_VIEW_RENDERER = 91,
+    FSSPEC_DATA_VIEW_RENDERERS = 92,
+    FSSPEC_DATA_RENDER_VIEW = 93
 };
 
 /* Only call for an owned response. Moving a field out requires zeroing that field. */

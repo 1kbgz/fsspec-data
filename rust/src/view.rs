@@ -25,6 +25,7 @@ pub type ViewMapping = BTreeMap<String, Vec<String>>;
 #[derive(Clone, Debug)]
 pub struct ViewOptions {
     pub mapping: ViewMapping,
+    pub renderers: Arc<crate::ViewRendererRegistry>,
     pub stream: StreamOptions,
     pub spool_max_size: usize,
     pub provided_schema: Option<SchemaRef>,
@@ -35,6 +36,7 @@ pub struct ViewOptions {
 impl Default for ViewOptions {
     fn default() -> Self {
         Self {
+            renderers: crate::DEFAULT_VIEW_RENDERERS.clone(),
             mapping: [
                 ("table", vec!["raw", "parquet"]),
                 ("raw", vec!["raw"]),
@@ -68,15 +70,19 @@ impl ViewOptions {
         for (facet, forms) in &self.mapping {
             let mut seen = std::collections::BTreeSet::new();
             for form in forms {
-                let tabular = form == "json"
-                    || DEFAULT_REGISTRY
-                        .get(form)
-                        .is_ok_and(|c| c.capabilities().encode);
+                let tabular = || {
+                    form == "json"
+                        || DEFAULT_REGISTRY
+                            .get(form)
+                            .is_ok_and(|c| c.capabilities().encode)
+                };
+                let document = matches!(facet.as_str(), "metadata" | "schema" | "index")
+                    && self.renderers.get(facet, form)?.is_some();
                 let valid = match facet.as_str() {
-                    "table" => form == "raw" || tabular,
+                    "table" => form == "raw" || tabular(),
                     "raw" => form == "raw",
-                    "index" => tabular,
-                    "metadata" | "schema" => form == "json",
+                    "index" => document || tabular(),
+                    "metadata" | "schema" => document,
                     _ => false,
                 };
                 if !valid || !seen.insert(form) {
@@ -212,9 +218,16 @@ impl DataViewFileSystem {
             return Ok(found);
         }
         let mut stems = vec![name];
-        for suffix in [".metadata.json", ".schema.json"] {
-            if let Some(stem) = name.strip_suffix(suffix) {
-                stems.push(stem);
+        for (facet, forms) in &self.options.mapping {
+            for form in forms {
+                let suffix = if facet == "metadata" || facet == "schema" {
+                    format!(".{facet}.{form}")
+                } else {
+                    format!(".{form}")
+                };
+                if let Some(stem) = name.strip_suffix(&suffix) {
+                    stems.push(stem);
+                }
             }
         }
         let resolved = DEFAULT_REGISTRY.split_path(name)?;
@@ -399,10 +412,10 @@ impl DataViewFileSystem {
                 let mut rows = self.rows(&entry.node)?;
                 encode(&entry.form, rows.schema.clone(), &mut rows, &mut output)?;
             }
-            "metadata" => {
-                serde_json::to_writer(&mut output, &self.source.metadata(&entry.node.path)?)
-                    .map_err(io::Error::other)?
-            }
+            "metadata" => output.write_all(&self.document(
+                entry,
+                &Value::Object(self.source.metadata(&entry.node.path)?),
+            )?)?,
             "schema" => {
                 let schema = if self.options.converts() {
                     self.rows(&entry.node)?.schema
@@ -410,8 +423,7 @@ impl DataViewFileSystem {
                     self.source.schema(&entry.node.path)?
                 };
                 let fields: Vec<_> = schema.fields().iter().map(|field| json!({"name": field.name(), "type": field.data_type().to_string(), "nullable": field.is_nullable()})).collect();
-                serde_json::to_writer(&mut output, &json!({"fields": fields}))
-                    .map_err(io::Error::other)?;
+                output.write_all(&self.document(entry, &json!({"fields": fields}))?)?;
             }
             "index" => {
                 let rows = self
@@ -428,8 +440,8 @@ impl DataViewFileSystem {
                         Ok(Value::Object(row))
                     })
                     .collect::<Result<Vec<_>>>()?;
-                if entry.form == "json" {
-                    serde_json::to_writer(&mut output, &rows).map_err(io::Error::other)?;
+                if let Some(renderer) = self.options.renderers.get("index", &entry.form)? {
+                    output.write_all(&renderer.render(&Value::Array(rows))?)?;
                 } else {
                     let data = rows
                         .into_iter()
@@ -460,6 +472,13 @@ impl DataViewFileSystem {
         }
         output.rewind()?;
         Ok(Box::new(output))
+    }
+    fn document(&self, entry: &ViewEntry, value: &Value) -> Result<Vec<u8>> {
+        self.options
+            .renderers
+            .get(&entry.facet, &entry.form)?
+            .ok_or_else(|| invalid("view renderer is not registered"))?
+            .render(value)
     }
     fn raw_target(&self, path: &str, create: bool) -> Result<String> {
         if self.raw_fs.is_none() {

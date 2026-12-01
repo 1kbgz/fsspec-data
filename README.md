@@ -46,3 +46,5 @@ boundaries between schemas, data, and consumers.
 
 - [How to register a codec](docs/how-to-register-codecs.md)
 - [Codec registry reference](docs/codec-registry.md)
+- [How to register view renderers](docs/how-to-register-view-renderers.md)
+- [View renderer reference](docs/view-renderers.md)

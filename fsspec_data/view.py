@@ -13,6 +13,7 @@ from fsspec.implementations.chained import ChainedFileSystem
 
 from .describe import DataSource, Facet, FileDataSource, Node
 from .interchange import DEFAULT_REGISTRY, SchemaPolicy, plan_schema
+from .renderers import DEFAULT_VIEW_RENDERERS, ViewRendererRegistry
 from .schema import SchemaInput, SchemaProvenance, normalize_schema, resolve_schema
 from .sink import DataSink, DataWriter
 from .view_write import EncodedTableFile
@@ -34,7 +35,9 @@ _FORMS = {
 }
 
 
-def _valid_form(facet, form):
+def _valid_form(facet, form, renderers):
+    if facet in {"metadata", "schema", "index"} and renderers.get(facet, form) is not None:
+        return True
     if form in _FORMS[facet]:
         return True
     if facet not in {"table", "index"}:
@@ -86,6 +89,7 @@ class DataViewFileSystem(ChainedFileSystem):
         fs: AbstractFileSystem | None = None,
         source: DataSource | None = None,
         mapping: Mapping[str, Sequence[str]] | None = None,
+        renderers: ViewRendererRegistry | None = None,
         provided_schema: SchemaInput = None,
         requested_schema: SchemaInput = None,
         schema_policy: SchemaPolicy | str = SchemaPolicy.EXACT,
@@ -113,7 +117,8 @@ class DataViewFileSystem(ChainedFileSystem):
         self.fs = fs
         self.source = source
         self.root = fo
-        self.mapping = _validate_mapping(DEFAULT_MAPPING if mapping is None else mapping)
+        self.renderers = DEFAULT_VIEW_RENDERERS if renderers is None else renderers
+        self.mapping = _validate_mapping(DEFAULT_MAPPING if mapping is None else mapping, self.renderers)
         self.provided_schema = normalize_schema(provided_schema)
         self.requested_schema = normalize_schema(requested_schema)
         self.schema_policy = SchemaPolicy(schema_policy)
@@ -325,9 +330,11 @@ class DataViewFileSystem(ChainedFileSystem):
     def _unlisted(self, source_dir: str, name: str) -> ViewEntry | None:
         """Resolves a name no listing returns by describing the node it would come from."""
         stems = [name]
-        for suffix in (".metadata.json", ".schema.json"):
-            if name.endswith(suffix):
-                stems.append(name[: -len(suffix)])
+        for facet, forms in self.mapping.items():
+            for form in forms:
+                suffix = f".{facet}.{form}" if facet in {"metadata", "schema"} else f".{form}"
+                if name.endswith(suffix):
+                    stems.append(name[: -len(suffix)])
         resolved = DEFAULT_REGISTRY.split_path(name)
         if resolved is not None:
             stems.append(resolved[0])
@@ -431,17 +438,24 @@ class DataViewFileSystem(ChainedFileSystem):
             else:
                 DEFAULT_REGISTRY.get(entry.form).encode_batches_to(batches, output, schema=schema)
         elif entry.facet == "metadata":
-            _write_json(self.source.metadata(path), output)
+            self._document(entry, self.source.metadata(path), output)
         elif entry.facet == "schema":
             schema = self._rows(entry.node)[0] if self.converts else self.source.schema(path)
-            _write_json({"fields": [{"name": field.name, "type": str(field.type), "nullable": field.nullable} for field in schema]}, output)
+            self._document(entry, {"fields": [{"name": field.name, "type": str(field.type), "nullable": field.nullable} for field in schema]}, output)
         elif entry.facet == "index":
             rows = [self._index_row(child) for child in self.source.children(path)]
-            if entry.form == "json":
-                _write_json(rows, output)
+            renderer = self.renderers.get("index", entry.form)
+            if renderer is not None:
+                output.write(renderer(rows))
             else:
                 table = pa.Table.from_pylist([{key: _scalar(value) for key, value in row.items()} for row in rows])
                 DEFAULT_REGISTRY.get(entry.form).encode_batches_to(table.to_batches(), output, schema=table.schema)
+
+    def _document(self, entry: ViewEntry, value, output) -> None:
+        renderer = self.renderers.get(entry.facet, entry.form)
+        if renderer is None:
+            raise ValueError(f"no view renderer for {entry.facet}.{entry.form}")
+        output.write(renderer(value))
 
     def _index_row(self, node: Node) -> dict[str, Any]:
         row: dict[str, Any] = {"name": _basename(node.path)}
@@ -480,14 +494,14 @@ class _InvalidatingFile:
         return getattr(self._file, name)
 
 
-def _validate_mapping(mapping: Mapping[str, Sequence[str]]) -> dict[str, list[str]]:
+def _validate_mapping(mapping: Mapping[str, Sequence[str]], renderers=DEFAULT_VIEW_RENDERERS) -> dict[str, list[str]]:
     validated = {}
     for facet, forms in mapping.items():
         if facet not in _FORMS:
             raise ValueError(f"unknown facet in mapping: {facet!r}")
         if isinstance(forms, str):
             raise TypeError(f"forms for {facet!r} must be a list, not a string")
-        unknown = [form for form in forms if not _valid_form(facet, form)]
+        unknown = [form for form in forms if not _valid_form(facet, form, renderers)]
         if unknown:
             raise ValueError(f"unknown forms for {facet!r}: {unknown}")
         validated[facet] = list(forms)

@@ -170,3 +170,22 @@ replacement. Calls can overlap and implementations must be thread safe.
 report their underlying codec here. `CONFIGURE_CODEC` produces an independent
 handle. Old codec providers can omit configuration metadata for unconfigured
 codecs and reject `CONFIGURE_CODEC`.
+
+## View renderer operations
+
+These operations extend version 1 without changing handle or response layouts.
+Hosts built before this extension reject them as unsupported.
+
+| Operation                   | Handle   | Input                                             | Result                                          |
+| --------------------------- | -------- | ------------------------------------------------- | ----------------------------------------------- |
+| 90 `REGISTER_VIEW_RENDERER` | Registry | `facet`, `name`, `replace`; renderer child handle | Null                                            |
+| 91 `GET_VIEW_RENDERER`      | Registry | `facet`, `name`                                   | `true` and retained renderer handle, or `false` |
+| 92 `VIEW_RENDERERS`         | Registry | Empty object                                      | Installed `[facet, name]` pairs                 |
+| 93 `RENDER_VIEW`            | Renderer | JSON facet payload                                | Raw reader handle containing output bytes       |
+
+The facets are `metadata`, `schema`, and `index`. Payloads match the
+[renderer reference](view-renderers.md). A renderer supports concurrent calls;
+returned raw readers serialize reads and seeks. Rendering completes before the
+reader is returned. No filesystem handles, Arrow objects, or arbitrary Python
+objects cross this interface. Handles retain the selected implementation across
+registry replacement. Output and error ownership follow the common rules above.

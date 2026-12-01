@@ -9,6 +9,7 @@ mod adapters;
 mod codecs;
 mod dispatch;
 mod extensions;
+mod renderers;
 #[cfg(test)]
 mod tests;
 
@@ -28,6 +29,10 @@ use std::{
 pub const ABI_VERSION: u32 = 1;
 /// Operation numbers are scoped by handle kind. Unknown operations fail.
 pub mod operation {
+    pub const REGISTER_VIEW_RENDERER: u32 = 90;
+    pub const GET_VIEW_RENDERER: u32 = 91;
+    pub const VIEW_RENDERERS: u32 = 92;
+    pub const RENDER_VIEW: u32 = 93;
     pub const REGISTER_SCHEMA_FORMAT: u32 = 70;
     pub const GET_SCHEMA_FORMAT: u32 = 71;
     pub const SCHEMA_FORMATS: u32 = 72;
@@ -532,6 +537,52 @@ pub(crate) fn shared_converter_routes() -> Option<Result<Vec<(String, String)>>>
     SHARED.get().map(|r| {
         Ok(serde_json::from_value(
             r.json(operation::CONVERTERS, json!({}))?,
+        )?)
+    })
+}
+
+pub(crate) fn shared_register_renderer(
+    facet: &str,
+    name: &str,
+    renderer: Arc<dyn crate::ViewRenderer>,
+    replace: bool,
+) -> Option<Result<()>> {
+    SHARED.get().map(|r| {
+        r.call(
+            operation::REGISTER_VIEW_RENDERER,
+            json!({"facet":facet,"name":name,"replace":replace}),
+            Some(&dispatch::export(dispatch::Object::ViewRenderer(renderer))),
+            None,
+            None,
+        )
+        .map(|_| ())
+    })
+}
+pub(crate) fn shared_renderer(
+    facet: &str,
+    name: &str,
+) -> Option<Result<Option<Arc<dyn crate::ViewRenderer>>>> {
+    SHARED.get().map(|r| {
+        let response = r.call(
+            operation::GET_VIEW_RENDERER,
+            json!({"facet":facet,"name":name}),
+            None,
+            None,
+            None,
+        )?;
+        if response.json()? == json!(false) {
+            return Ok(None);
+        }
+        response.handle.validate()?;
+        Ok(Some(
+            Arc::new(renderers::ForeignRenderer(response.handle)) as Arc<dyn crate::ViewRenderer>
+        ))
+    })
+}
+pub(crate) fn shared_renderer_names() -> Option<Result<Vec<(String, String)>>> {
+    SHARED.get().map(|r| {
+        Ok(serde_json::from_value(
+            r.json(operation::VIEW_RENDERERS, json!({}))?,
         )?)
     })
 }
