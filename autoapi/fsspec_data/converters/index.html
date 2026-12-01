@@ -316,6 +316,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_encodings/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_encodings</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
     </a>
@@ -328,6 +333,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_schema/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_schema</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_schema_registration/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_schema_registration</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -436,6 +446,9 @@
     <a href="#fsspec_data.converters.CONVERTER_ENTRY_POINT_GROUP">CONVERTER_ENTRY_POINT_GROUP</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.converters._rust">_rust</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.converters.ConverterHandler">ConverterHandler</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -466,7 +479,13 @@
     <a href="#fsspec_data.converters.ConverterRegistry.discover_entry_points">ConverterRegistry.discover_entry_points</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
-    <a href="#fsspec_data.converters.ConverterRegistry._converters">ConverterRegistry._converters</a>
+    <a href="#fsspec_data.converters.ConverterRegistry._native">ConverterRegistry._native</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.converters.ConverterRegistry._lock">ConverterRegistry._lock</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.converters.ConverterRegistry._loading">ConverterRegistry._loading</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.converters.ConverterRegistry._entry_points_loaded">ConverterRegistry._entry_points_loaded</a>
@@ -479,6 +498,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.converters.ConverterRegistry.get">ConverterRegistry.get()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.converters.ConverterRegistry.routes">ConverterRegistry.routes()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.converters.ConverterRegistry.convert">ConverterRegistry.convert()</a>
@@ -497,6 +519,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.converters.DEFAULT_CONVERTERS">DEFAULT_CONVERTERS</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.converters.register_converter">register_converter</a>
   </li>
 </ul>
 </div>
@@ -527,16 +552,22 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.converters.CONVERTER_ENTRY_POINT_GROUP" title="fsspec_data.converters.CONVERTER_ENTRY_POINT_GROUP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CONVERTER_ENTRY_POINT_GROUP</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.converters.ConverterHandler" title="fsspec_data.converters.ConverterHandler"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ConverterHandler</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.converters._rust" title="fsspec_data.converters._rust"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_rust</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.converters.XARRAY_TO_ZARR" title="fsspec_data.converters.XARRAY_TO_ZARR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">XARRAY_TO_ZARR</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.converters.ConverterHandler" title="fsspec_data.converters.ConverterHandler"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ConverterHandler</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.converters.ZARR_TO_XARRAY" title="fsspec_data.converters.ZARR_TO_XARRAY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ZARR_TO_XARRAY</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.converters.XARRAY_TO_ZARR" title="fsspec_data.converters.XARRAY_TO_ZARR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">XARRAY_TO_ZARR</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.converters.DEFAULT_CONVERTERS" title="fsspec_data.converters.DEFAULT_CONVERTERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_CONVERTERS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.converters.ZARR_TO_XARRAY" title="fsspec_data.converters.ZARR_TO_XARRAY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ZARR_TO_XARRAY</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.converters.DEFAULT_CONVERTERS" title="fsspec_data.converters.DEFAULT_CONVERTERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_CONVERTERS</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.converters.register_converter" title="fsspec_data.converters.register_converter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_converter</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -573,6 +604,11 @@
 <dl class="py data">
 <dt class="sig sig-object py" id="fsspec_data.converters.CONVERTER_ENTRY_POINT_GROUP">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.converters.</span></span><span class="sig-name descname"><span class="pre">CONVERTER_ENTRY_POINT_GROUP</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'fsspec_data.converters'</span></em><a class="headerlink" href="#fsspec_data.converters.CONVERTER_ENTRY_POINT_GROUP" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.converters._rust">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.converters.</span></span><span class="sig-name descname"><span class="pre">_rust</span></span><a class="headerlink" href="#fsspec_data.converters._rust" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py type">
@@ -612,7 +648,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.converters.ConverterRegistry">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.converters.</span></span><span class="sig-name descname"><span class="pre">ConverterRegistry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">entry_point_group</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">CONVERTER_ENTRY_POINT_GROUP</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">discover_entry_points</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/converters.html#ConverterRegistry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.converters.ConverterRegistry" title="Link to this definition">¶</a></dt>
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.converters.</span></span><span class="sig-name descname"><span class="pre">ConverterRegistry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">entry_point_group</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">CONVERTER_ENTRY_POINT_GROUP</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">discover_entry_points</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_shared</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/converters.html#ConverterRegistry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.converters.ConverterRegistry" title="Link to this definition">¶</a></dt>
 <dd><dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.converters.ConverterRegistry.entry_point_group">
 <span class="sig-name descname"><span class="pre">entry_point_group</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'fsspec_data.converters'</span></em><a class="headerlink" href="#fsspec_data.converters.ConverterRegistry.entry_point_group" title="Link to this definition">¶</a></dt>
@@ -624,8 +660,18 @@
 <dd></dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="fsspec_data.converters.ConverterRegistry._converters">
-<span class="sig-name descname"><span class="pre">_converters</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.converters.Converter" title="fsspec_data.converters.Converter"><span class="pre">Converter</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data.converters.ConverterRegistry._converters" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="fsspec_data.converters.ConverterRegistry._native">
+<span class="sig-name descname"><span class="pre">_native</span></span><a class="headerlink" href="#fsspec_data.converters.ConverterRegistry._native" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.converters.ConverterRegistry._lock">
+<span class="sig-name descname"><span class="pre">_lock</span></span><a class="headerlink" href="#fsspec_data.converters.ConverterRegistry._lock" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.converters.ConverterRegistry._loading">
+<span class="sig-name descname"><span class="pre">_loading</span></span><a class="headerlink" href="#fsspec_data.converters.ConverterRegistry._loading" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -647,6 +693,12 @@
 <dt class="sig sig-object py" id="fsspec_data.converters.ConverterRegistry.get">
 <span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#fsspec_data.converters.Converter" title="fsspec_data.converters.Converter"><span class="pre">Converter</span></a></span></span><a class="reference internal" href="../../../_modules/fsspec_data/converters.html#ConverterRegistry.get"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.converters.ConverterRegistry.get" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.converters.ConverterRegistry.routes">
+<span class="sig-name descname"><span class="pre">routes</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/converters.html#ConverterRegistry.routes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.converters.ConverterRegistry.routes" title="Link to this definition">¶</a></dt>
+<dd><p>Installed routes, without importing entry points.</p>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.converters.ConverterRegistry.convert">
@@ -678,6 +730,11 @@
 <dl class="py data">
 <dt class="sig sig-object py" id="fsspec_data.converters.DEFAULT_CONVERTERS">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.converters.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_CONVERTERS</span></span><a class="headerlink" href="#fsspec_data.converters.DEFAULT_CONVERTERS" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.converters.register_converter">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.converters.</span></span><span class="sig-name descname"><span class="pre">register_converter</span></span><a class="headerlink" href="#fsspec_data.converters.register_converter" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </section>
@@ -732,6 +789,9 @@
     <a href="#fsspec_data.converters.CONVERTER_ENTRY_POINT_GROUP">CONVERTER_ENTRY_POINT_GROUP</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.converters._rust">_rust</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.converters.ConverterHandler">ConverterHandler</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -762,7 +822,13 @@
     <a href="#fsspec_data.converters.ConverterRegistry.discover_entry_points">ConverterRegistry.discover_entry_points</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
-    <a href="#fsspec_data.converters.ConverterRegistry._converters">ConverterRegistry._converters</a>
+    <a href="#fsspec_data.converters.ConverterRegistry._native">ConverterRegistry._native</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.converters.ConverterRegistry._lock">ConverterRegistry._lock</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.converters.ConverterRegistry._loading">ConverterRegistry._loading</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.converters.ConverterRegistry._entry_points_loaded">ConverterRegistry._entry_points_loaded</a>
@@ -775,6 +841,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.converters.ConverterRegistry.get">ConverterRegistry.get()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.converters.ConverterRegistry.routes">ConverterRegistry.routes()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.converters.ConverterRegistry.convert">ConverterRegistry.convert()</a>
@@ -793,6 +862,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.converters.DEFAULT_CONVERTERS">DEFAULT_CONVERTERS</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.converters.register_converter">register_converter</a>
   </li>
 </ul>
 

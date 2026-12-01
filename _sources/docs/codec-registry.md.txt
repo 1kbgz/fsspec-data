@@ -73,6 +73,32 @@ batch callbacks; it cannot interrupt a callback in progress. Encoders and decode
 must validate their own file syntax. Built-in strict table-write checks remain in
 place; custom decoders are followed by exact destination-schema validation.
 
-There is no general codec-options argument in this registration interface.
-Configured codec objects can retain their own options. Shared per-operation
-compression/delimiter options and peer-specific filename parsers are separate APIs.
+## Encoding options
+
+`Encoding(format, options)` identifies a codec and its JSON-serializable options.
+Python copies the options; its `options` property returns a fresh copy.
+`registry.get(Encoding("csv", {"delimiter": "\t"}))` and
+`registry.get("csv", options={"delimiter": "\t"})` select independent configured
+handles. Rust exposes `Encoding`, `CodecOptions`, and `get_with_options`.
+`Codec.encoding` (Rust: `Codec::encoding()`) reports the underlying codec and options.
+
+CSV supports `delimiter` (one ASCII byte excluding quote, newline, carriage return,
+and NUL) and `compression` (`"none"` or `"gzip"`). Unknown options and unsupported
+compression values fail before I/O. Other built-ins reject nonempty options.
+Gzip inference may reject an incomplete compressed sample; an explicit schema or
+larger sample is required in that case. Compression does not impose a bound on
+codec allocations or decompressed input.
+
+The built-in names `tsv`, `csv.gz`, and `tsv.gz` select CSV with corresponding
+options. `register_encoding(name, encoding, suffixes=..., replace=False)` registers
+a configured snapshot under another name. Names and suffixes follow normal codec
+registration rules. Replacing the source codec does not change an existing named
+encoding; replacing that encoding affects new lookups. `split_path(path)` returns
+the filename stem and registered name, removing the entire matched suffix.
+
+A Python implementation can define `configure(options)` returning a new codec
+object with the same callback contract. Rust implements `Codec::configure` and
+reports its configuration through `Codec::options`. Unsupported options must fail;
+configuration must not mutate the registered implementation. Configured handles
+cross the C interface and retain their options. Encoded table retries include
+configuration in their identity; unconfigured encodings preserve existing keys.

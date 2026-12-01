@@ -1,0 +1,31 @@
+fsspec_data.tests.test_encodings
+================================
+
+.. py:module:: fsspec_data.tests.test_encodings
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_encodings.test_named_encodings_read_write_and_views
+   fsspec_data.tests.test_encodings.test_options_are_copied_and_invalid_options_rejected
+   fsspec_data.tests.test_encodings.test_registered_encoding_retains_configuration_after_replacement
+   fsspec_data.tests.test_encodings.test_encoded_uploads_validate_headers_and_publish
+   fsspec_data.tests.test_encodings.test_python_codec_configuration_is_an_independent_handle
+
+
+Module Contents
+---------------
+
+.. py:function:: test_named_encodings_read_write_and_views(name)
+
+.. py:function:: test_options_are_copied_and_invalid_options_rejected()
+
+.. py:function:: test_registered_encoding_retains_configuration_after_replacement()
+
+.. py:function:: test_encoded_uploads_validate_headers_and_publish(view, name)
+
+.. py:function:: test_python_codec_configuration_is_an_independent_handle()
+

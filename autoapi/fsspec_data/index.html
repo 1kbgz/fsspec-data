@@ -316,6 +316,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="tests/test_encodings/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_encodings</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
     </a>
@@ -328,6 +333,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="tests/test_schema/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_schema</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="tests/test_schema_registration/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_schema_registration</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -520,7 +530,13 @@
     <a href="#fsspec_data.ConverterRegistry.discover_entry_points">ConverterRegistry.discover_entry_points</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
-    <a href="#fsspec_data.ConverterRegistry._converters">ConverterRegistry._converters</a>
+    <a href="#fsspec_data.ConverterRegistry._native">ConverterRegistry._native</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ConverterRegistry._lock">ConverterRegistry._lock</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ConverterRegistry._loading">ConverterRegistry._loading</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.ConverterRegistry._entry_points_loaded">ConverterRegistry._entry_points_loaded</a>
@@ -535,7 +551,13 @@
     <a href="#fsspec_data.ConverterRegistry.get">ConverterRegistry.get()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ConverterRegistry.routes">ConverterRegistry.routes()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.ConverterRegistry.convert">ConverterRegistry.convert()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.register_converter">register_converter</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.DataSource">DataSource</a>
@@ -688,6 +710,9 @@
     <a href="#fsspec_data.Codec._codec">Codec._codec</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.Codec.encoding">Codec.encoding</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.Codec.encode_batches">Codec.encode_batches()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -754,10 +779,16 @@
     <a href="#fsspec_data.CodecRegistry._discover">CodecRegistry._discover()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.CodecRegistry.register_encoding">CodecRegistry.register_encoding()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.CodecRegistry.get">CodecRegistry.get()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.CodecRegistry.descriptors">CodecRegistry.descriptors()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.CodecRegistry.split_path">CodecRegistry.split_path()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.CodecRegistry.from_path">CodecRegistry.from_path()</a>
@@ -818,6 +849,18 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.DecodedBatchStream.collect">DecodedBatchStream.collect()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.Encoding">Encoding</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.Encoding.format">Encoding.format</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.Encoding._options_json">Encoding._options_json</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.Encoding.options">Encoding.options</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.FieldAddition">FieldAddition</a>
@@ -1072,6 +1115,12 @@
     <a href="#fsspec_data.DEFAULT_SCHEMA_RESOLVERS">DEFAULT_SCHEMA_RESOLVERS</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SCHEMA_FORMAT_ENTRY_POINT_GROUP">SCHEMA_FORMAT_ENTRY_POINT_GROUP</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SCHEMA_PROVIDER_ENTRY_POINT_GROUP">SCHEMA_PROVIDER_ENTRY_POINT_GROUP</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.ResolvedSchema">ResolvedSchema</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -1092,6 +1141,9 @@
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.SchemaDocument.provenance">SchemaDocument.provenance</a>
   </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaDocument.__post_init__">SchemaDocument.__post_init__()</a>
+  </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.SchemaFormat">SchemaFormat</a>
   </li>
@@ -1106,6 +1158,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.SchemaFormat.AVRO">SchemaFormat.AVRO</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaFormat._missing_">SchemaFormat._missing_()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.SchemaProvenance">SchemaProvenance</a>
@@ -1144,10 +1199,19 @@
     <a href="#fsspec_data.SchemaResolverRegistry">SchemaResolverRegistry</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
-    <a href="#fsspec_data.SchemaResolverRegistry._decoders">SchemaResolverRegistry._decoders</a>
+    <a href="#fsspec_data.SchemaResolverRegistry._native">SchemaResolverRegistry._native</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
-    <a href="#fsspec_data.SchemaResolverRegistry._providers">SchemaResolverRegistry._providers</a>
+    <a href="#fsspec_data.SchemaResolverRegistry._discover_entry_points">SchemaResolverRegistry._discover_entry_points</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry._entries">SchemaResolverRegistry._entries</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry._lock">SchemaResolverRegistry._lock</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry._loading">SchemaResolverRegistry._loading</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.SchemaResolverRegistry.register">SchemaResolverRegistry.register()</a>
@@ -1156,7 +1220,28 @@
     <a href="#fsspec_data.SchemaResolverRegistry.register_provider">SchemaResolverRegistry.register_provider()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry._discover">SchemaResolverRegistry._discover()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry.decoder">SchemaResolverRegistry.decoder()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry.provider">SchemaResolverRegistry.provider()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry.formats">SchemaResolverRegistry.formats()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry.providers">SchemaResolverRegistry.providers()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.SchemaResolverRegistry.resolve">SchemaResolverRegistry.resolve()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.register_schema_format">register_schema_format</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.register_schema_provider">register_schema_provider</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.resolve_schema">resolve_schema()</a>
@@ -1821,43 +1906,58 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_CONVERTERS" title="fsspec_data.DEFAULT_CONVERTERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_CONVERTERS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_REGISTRY" title="fsspec_data.DEFAULT_REGISTRY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_REGISTRY</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.register_converter" title="fsspec_data.register_converter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_converter</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.register_codec" title="fsspec_data.register_codec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_codec</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_REGISTRY" title="fsspec_data.DEFAULT_REGISTRY"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_REGISTRY</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_SINKS" title="fsspec_data.DEFAULT_SINKS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_SINKS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.register_codec" title="fsspec_data.register_codec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_codec</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_SOURCES" title="fsspec_data.DEFAULT_SOURCES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_SOURCES</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_SINKS" title="fsspec_data.DEFAULT_SINKS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_SINKS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SINK_ENTRY_POINT_GROUP" title="fsspec_data.SINK_ENTRY_POINT_GROUP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SINK_ENTRY_POINT_GROUP</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_SOURCES" title="fsspec_data.DEFAULT_SOURCES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_SOURCES</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SOURCE_ENTRY_POINT_GROUP" title="fsspec_data.SOURCE_ENTRY_POINT_GROUP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SOURCE_ENTRY_POINT_GROUP</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SINK_ENTRY_POINT_GROUP" title="fsspec_data.SINK_ENTRY_POINT_GROUP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SINK_ENTRY_POINT_GROUP</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.open_sink" title="fsspec_data.open_sink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_sink</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SOURCE_ENTRY_POINT_GROUP" title="fsspec_data.SOURCE_ENTRY_POINT_GROUP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SOURCE_ENTRY_POINT_GROUP</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.open_source" title="fsspec_data.open_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_source</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.open_sink" title="fsspec_data.open_sink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_sink</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.register_sink" title="fsspec_data.register_sink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_sink</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.open_source" title="fsspec_data.open_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">open_source</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.register_source" title="fsspec_data.register_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_source</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.register_sink" title="fsspec_data.register_sink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_sink</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_SCHEMA_RESOLVERS" title="fsspec_data.DEFAULT_SCHEMA_RESOLVERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_SCHEMA_RESOLVERS</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.register_source" title="fsspec_data.register_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_source</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_MAPPING" title="fsspec_data.DEFAULT_MAPPING"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_MAPPING</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_SCHEMA_RESOLVERS" title="fsspec_data.DEFAULT_SCHEMA_RESOLVERS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_SCHEMA_RESOLVERS</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.__version__" title="fsspec_data.__version__"><code class="xref py py-obj docutils literal notranslate"><span class="pre">__version__</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SCHEMA_FORMAT_ENTRY_POINT_GROUP" title="fsspec_data.SCHEMA_FORMAT_ENTRY_POINT_GROUP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SCHEMA_FORMAT_ENTRY_POINT_GROUP</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SCHEMA_PROVIDER_ENTRY_POINT_GROUP" title="fsspec_data.SCHEMA_PROVIDER_ENTRY_POINT_GROUP"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SCHEMA_PROVIDER_ENTRY_POINT_GROUP</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.register_schema_format" title="fsspec_data.register_schema_format"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_schema_format</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.register_schema_provider" title="fsspec_data.register_schema_provider"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_schema_provider</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DEFAULT_MAPPING" title="fsspec_data.DEFAULT_MAPPING"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_MAPPING</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.__version__" title="fsspec_data.__version__"><code class="xref py py-obj docutils literal notranslate"><span class="pre">__version__</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -1916,115 +2016,118 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DecodedBatchStream" title="fsspec_data.DecodedBatchStream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DecodedBatchStream</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.FieldAddition" title="fsspec_data.FieldAddition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldAddition</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.Encoding" title="fsspec_data.Encoding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Encoding</span></code></a></p></td>
+<td><p>A codec name and a copied, JSON-serializable set of options.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.FieldAddition" title="fsspec_data.FieldAddition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldAddition</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.FieldMapping" title="fsspec_data.FieldMapping"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldMapping</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.FieldMapping" title="fsspec_data.FieldMapping"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldMapping</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.InterchangePlan" title="fsspec_data.InterchangePlan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InterchangePlan</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.InterchangePlan" title="fsspec_data.InterchangePlan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InterchangePlan</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.InterchangeRequest" title="fsspec_data.InterchangeRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InterchangeRequest</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.InterchangeRequest" title="fsspec_data.InterchangeRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InterchangeRequest</span></code></a></p></td>
 <td><p>A conversion request. Either schema may be a PyArrow schema or a schema reference;</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.PlannedBatchStream" title="fsspec_data.PlannedBatchStream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PlannedBatchStream</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.PlannedBatchStream" title="fsspec_data.PlannedBatchStream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PlannedBatchStream</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaPolicy" title="fsspec_data.SchemaPolicy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaPolicy</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaPolicy" title="fsspec_data.SchemaPolicy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaPolicy</span></code></a></p></td>
 <td><p>str(object='') -&gt; str</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataSinkRegistry" title="fsspec_data.DataSinkRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSinkRegistry</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataSinkRegistry" title="fsspec_data.DataSinkRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSinkRegistry</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataSourceRegistry" title="fsspec_data.DataSourceRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSourceRegistry</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataSourceRegistry" title="fsspec_data.DataSourceRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSourceRegistry</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.S3ParquetSource" title="fsspec_data.S3ParquetSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3ParquetSource</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.S3ParquetSource" title="fsspec_data.S3ParquetSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3ParquetSource</span></code></a></p></td>
 <td><p>Async Parquet source retaining one native client and credential-context identity.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ScanIdentity" title="fsspec_data.ScanIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanIdentity</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ScanIdentity" title="fsspec_data.ScanIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanIdentity</span></code></a></p></td>
 <td><p>Compare resolved scan requests without exposing contents in repr.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourceIdentity" title="fsspec_data.SourceIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceIdentity</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourceIdentity" title="fsspec_data.SourceIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceIdentity</span></code></a></p></td>
 <td><p>One source configuration and credential context; retain this token for reuse.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ResolvedSchema" title="fsspec_data.ResolvedSchema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ResolvedSchema</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ResolvedSchema" title="fsspec_data.ResolvedSchema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ResolvedSchema</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaDocument" title="fsspec_data.SchemaDocument"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaDocument</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaDocument" title="fsspec_data.SchemaDocument"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaDocument</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaFormat</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaFormat</span></code></a></p></td>
 <td><p>str(object='') -&gt; str</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaProvenance" title="fsspec_data.SchemaProvenance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaProvenance</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaProvenance" title="fsspec_data.SchemaProvenance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaProvenance</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaRef" title="fsspec_data.SchemaRef"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaRef</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaRef" title="fsspec_data.SchemaRef"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaRef</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaResolverRegistry" title="fsspec_data.SchemaResolverRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaResolverRegistry</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaResolverRegistry" title="fsspec_data.SchemaResolverRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaResolverRegistry</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataSink" title="fsspec_data.DataSink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSink</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataSink" title="fsspec_data.DataSink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSink</span></code></a></p></td>
 <td><p>One configured table destination; existing ManifestTable conforms structurally.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataWriter" title="fsspec_data.DataWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataWriter</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataWriter" title="fsspec_data.DataWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataWriter</span></code></a></p></td>
 <td><p>Positioned Arrow writes; receipts and recovery stay backend-specific.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.AsyncTableWatcher" title="fsspec_data.AsyncTableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AsyncTableWatcher</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.AsyncTableWatcher" title="fsspec_data.AsyncTableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AsyncTableWatcher</span></code></a></p></td>
 <td><p>Async batches with resumable checkpoints. Closing drains in-flight work.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.BatchReceipt" title="fsspec_data.BatchReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BatchReceipt</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.BatchReceipt" title="fsspec_data.BatchReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BatchReceipt</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.CleanupReport" title="fsspec_data.CleanupReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CleanupReport</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.CleanupReport" title="fsspec_data.CleanupReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CleanupReport</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ManifestTable" title="fsspec_data.ManifestTable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ManifestTable</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ManifestTable" title="fsspec_data.ManifestTable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ManifestTable</span></code></a></p></td>
 <td><p>One partition on native local or S3 storage, with retained saved generations.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.OrphanCollector" title="fsspec_data.OrphanCollector"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OrphanCollector</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.OrphanCollector" title="fsspec_data.OrphanCollector"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OrphanCollector</span></code></a></p></td>
 <td><p>Observe abandoned files and remove them after retention in occupied generations.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.PublicationReceipt" title="fsspec_data.PublicationReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublicationReceipt</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.PublicationReceipt" title="fsspec_data.PublicationReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublicationReceipt</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.RecoveryToken" title="fsspec_data.RecoveryToken"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RecoveryToken</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.RecoveryToken" title="fsspec_data.RecoveryToken"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RecoveryToken</span></code></a></p></td>
 <td><p>Persist before publication; restore using the same storage configuration.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SinkOptions" title="fsspec_data.SinkOptions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkOptions</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SinkOptions" title="fsspec_data.SinkOptions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkOptions</span></code></a></p></td>
 <td><p>Part buffering and publication limits; memory_limit is not a process RSS cap.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.TableSnapshot" title="fsspec_data.TableSnapshot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableSnapshot</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.TableSnapshot" title="fsspec_data.TableSnapshot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableSnapshot</span></code></a></p></td>
 <td><p>Frozen published metadata and checksum-verified, demand-driven part reads.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.TableWatcher" title="fsspec_data.TableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWatcher</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.TableWatcher" title="fsspec_data.TableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWatcher</span></code></a></p></td>
 <td><p>Iterator of batches and checkpoints. Inspect end_reason after exhaustion.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.TableWriter" title="fsspec_data.TableWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWriter</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.TableWriter" title="fsspec_data.TableWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWriter</span></code></a></p></td>
 <td><p>Positioned Arrow writes; clean context exit commits, exceptional exit aborts.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchBatch" title="fsspec_data.WatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchBatch</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchBatch" title="fsspec_data.WatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchBatch</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchEnd" title="fsspec_data.WatchEnd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchEnd</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchEnd" title="fsspec_data.WatchEnd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchEnd</span></code></a></p></td>
 <td><p>Enum where members are also (and must be) strings</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchPosition" title="fsspec_data.WatchPosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchPosition</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchPosition" title="fsspec_data.WatchPosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchPosition</span></code></a></p></td>
 <td><p>Serializable checkpoint for the same source location and saved table generation.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataViewFileSystem" title="fsspec_data.DataViewFileSystem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataViewFileSystem</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataViewFileSystem" title="fsspec_data.DataViewFileSystem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataViewFileSystem</span></code></a></p></td>
 <td><p>View of a data source, rendering each node's facets as files.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ViewEntry" title="fsspec_data.ViewEntry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewEntry</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ViewEntry" title="fsspec_data.ViewEntry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewEntry</span></code></a></p></td>
 <td><p>A file or directory of a data view and what it renders. <code class="docutils literal notranslate"><span class="pre">facet</span></code> is <code class="docutils literal notranslate"><span class="pre">children</span></code>,</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SinkBinding" title="fsspec_data.SinkBinding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkBinding</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SinkBinding" title="fsspec_data.SinkBinding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkBinding</span></code></a></p></td>
 <td><p>A configured sink with an explicit subset of its supported write modes.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SinkDataSource" title="fsspec_data.SinkDataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkDataSource</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SinkDataSource" title="fsspec_data.SinkDataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkDataSource</span></code></a></p></td>
 <td><p>Delegate reads to a source and bind selected logical paths to table sinks.</p></td>
 </tr>
 </tbody>
@@ -2180,7 +2283,7 @@ must be asynchronous or operate on a cached cursor without I/O.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.ConverterRegistry">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">ConverterRegistry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">entry_point_group</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">CONVERTER_ENTRY_POINT_GROUP</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">discover_entry_points</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/converters.html#ConverterRegistry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ConverterRegistry" title="Link to this definition">¶</a></dt>
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">ConverterRegistry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">entry_point_group</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">CONVERTER_ENTRY_POINT_GROUP</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">discover_entry_points</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_shared</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/converters.html#ConverterRegistry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ConverterRegistry" title="Link to this definition">¶</a></dt>
 <dd><dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.ConverterRegistry.entry_point_group">
 <span class="sig-name descname"><span class="pre">entry_point_group</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'fsspec_data.converters'</span></em><a class="headerlink" href="#fsspec_data.ConverterRegistry.entry_point_group" title="Link to this definition">¶</a></dt>
@@ -2192,8 +2295,18 @@ must be asynchronous or operate on a cached cursor without I/O.</p>
 <dd></dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="fsspec_data.ConverterRegistry._converters">
-<span class="sig-name descname"><span class="pre">_converters</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.Converter" title="fsspec_data.Converter"><span class="pre">Converter</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data.ConverterRegistry._converters" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="fsspec_data.ConverterRegistry._native">
+<span class="sig-name descname"><span class="pre">_native</span></span><a class="headerlink" href="#fsspec_data.ConverterRegistry._native" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.ConverterRegistry._lock">
+<span class="sig-name descname"><span class="pre">_lock</span></span><a class="headerlink" href="#fsspec_data.ConverterRegistry._lock" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.ConverterRegistry._loading">
+<span class="sig-name descname"><span class="pre">_loading</span></span><a class="headerlink" href="#fsspec_data.ConverterRegistry._loading" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -2217,11 +2330,22 @@ must be asynchronous or operate on a cached cursor without I/O.</p>
 <dd></dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.ConverterRegistry.routes">
+<span class="sig-name descname"><span class="pre">routes</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/fsspec_data/converters.html#ConverterRegistry.routes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ConverterRegistry.routes" title="Link to this definition">¶</a></dt>
+<dd><p>Installed routes, without importing entry points.</p>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.ConverterRegistry.convert">
 <span class="sig-name descname"><span class="pre">convert</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conversion_options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Any</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/converters.html#ConverterRegistry.convert"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ConverterRegistry.convert" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.register_converter">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">register_converter</span></span><a class="headerlink" href="#fsspec_data.register_converter" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.DataSource">
@@ -2507,6 +2631,11 @@ encoding of the raw bytes when they hold the node’s rows, such as a CSV object
 <span class="sig-name descname"><span class="pre">_codec</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Any</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.Codec._codec" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.Codec.encoding">
+<span class="sig-name descname"><span class="pre">encoding</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.Encoding" title="fsspec_data.Encoding"><span class="pre">Encoding</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.Codec.encoding" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.Codec.encode_batches">
 <span class="sig-name descname"><span class="pre">encode_batches</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">batches</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">pyarrow.RecordBatch</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">pyarrow.RecordBatch</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">schema</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pyarrow.Schema</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bytes</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/interchange.html#Codec.encode_batches"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.Codec.encode_batches" title="Link to this definition">¶</a></dt>
@@ -2622,8 +2751,13 @@ inside a record, which is ignored.</p>
 <dd></dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.CodecRegistry.register_encoding">
+<span class="sig-name descname"><span class="pre">register_encoding</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">encoding</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.Encoding" title="fsspec_data.Encoding"><span class="pre">Encoding</span></a></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">suffixes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">replace</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/interchange.html#CodecRegistry.register_encoding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.CodecRegistry.register_encoding" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.CodecRegistry.get">
-<span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.DataFormat" title="fsspec_data.DataFormat"><span class="pre">DataFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#fsspec_data.Codec" title="fsspec_data.Codec"><span class="pre">Codec</span></a></span></span><a class="reference internal" href="../../_modules/fsspec_data/interchange.html#CodecRegistry.get"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.CodecRegistry.get" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.DataFormat" title="fsspec_data.DataFormat"><span class="pre">DataFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.Encoding" title="fsspec_data.Encoding"><span class="pre">Encoding</span></a></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#fsspec_data.Codec" title="fsspec_data.Codec"><span class="pre">Codec</span></a></span></span><a class="reference internal" href="../../_modules/fsspec_data/interchange.html#CodecRegistry.get"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.CodecRegistry.get" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -2631,6 +2765,11 @@ inside a record, which is ignored.</p>
 <span class="sig-name descname"><span class="pre">descriptors</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/fsspec_data/interchange.html#CodecRegistry.descriptors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.CodecRegistry.descriptors" title="Link to this definition">¶</a></dt>
 <dd><p>List installed codecs without importing entry points.</p>
 </dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.CodecRegistry.split_path">
+<span class="sig-name descname"><span class="pre">split_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.DataFormat" title="fsspec_data.DataFormat"><span class="pre">DataFormat</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/interchange.html#CodecRegistry.split_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.CodecRegistry.split_path" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.CodecRegistry.from_path">
@@ -2742,6 +2881,27 @@ errors defaults to ‘strict’.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.DecodedBatchStream.collect">
 <span class="sig-name descname"><span class="pre">collect</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#fsspec_data.DecodedBatches" title="fsspec_data.DecodedBatches"><span class="pre">DecodedBatches</span></a></span></span><a class="reference internal" href="../../_modules/fsspec_data/interchange.html#DecodedBatchStream.collect"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DecodedBatchStream.collect" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.Encoding">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">Encoding</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.DataFormat" title="fsspec_data.DataFormat"><span class="pre">DataFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/interchange.html#Encoding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.Encoding" title="Link to this definition">¶</a></dt>
+<dd><p>A codec name and a copied, JSON-serializable set of options.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.Encoding.format">
+<span class="sig-name descname"><span class="pre">format</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.DataFormat" title="fsspec_data.DataFormat"><span class="pre">DataFormat</span></a></em><a class="headerlink" href="#fsspec_data.Encoding.format" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.Encoding._options_json">
+<span class="sig-name descname"><span class="pre">_options_json</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.Encoding._options_json" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="fsspec_data.Encoding.options">
+<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">options</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data.Encoding.options" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
@@ -3203,6 +3363,16 @@ Tokens are process-local, opaque, and contain no credentials.</p>
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_SCHEMA_RESOLVERS</span></span><a class="headerlink" href="#fsspec_data.DEFAULT_SCHEMA_RESOLVERS" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.SCHEMA_FORMAT_ENTRY_POINT_GROUP">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">SCHEMA_FORMAT_ENTRY_POINT_GROUP</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'fsspec_data.schema_formats'</span></em><a class="headerlink" href="#fsspec_data.SCHEMA_FORMAT_ENTRY_POINT_GROUP" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.SCHEMA_PROVIDER_ENTRY_POINT_GROUP">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">SCHEMA_PROVIDER_ENTRY_POINT_GROUP</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'fsspec_data.schema_providers'</span></em><a class="headerlink" href="#fsspec_data.SCHEMA_PROVIDER_ENTRY_POINT_GROUP" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.ResolvedSchema">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">ResolvedSchema</span></span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#ResolvedSchema"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ResolvedSchema" title="Link to this definition">¶</a></dt>
@@ -3228,12 +3398,17 @@ Tokens are process-local, opaque, and contain no credentials.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.SchemaDocument.format">
-<span class="sig-name descname"><span class="pre">format</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><span class="pre">SchemaFormat</span></a></em><a class="headerlink" href="#fsspec_data.SchemaDocument.format" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">format</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><span class="pre">SchemaFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.SchemaDocument.format" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.SchemaDocument.provenance">
 <span class="sig-name descname"><span class="pre">provenance</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.SchemaProvenance" title="fsspec_data.SchemaProvenance"><span class="pre">SchemaProvenance</span></a></em><a class="headerlink" href="#fsspec_data.SchemaDocument.provenance" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SchemaDocument.__post_init__">
+<span class="sig-name descname"><span class="pre">__post_init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#SchemaDocument.__post_init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SchemaDocument.__post_init__" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
@@ -3270,6 +3445,11 @@ errors defaults to ‘strict’.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.SchemaFormat.AVRO">
 <span class="sig-name descname"><span class="pre">AVRO</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'avro-schema'</span></em><a class="headerlink" href="#fsspec_data.SchemaFormat.AVRO" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SchemaFormat._missing_">
+<em class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">_missing_</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#SchemaFormat._missing_"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SchemaFormat._missing_" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
@@ -3331,26 +3511,68 @@ errors defaults to ‘strict’.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">SchemaResolverRegistry</span></span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#SchemaResolverRegistry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry" title="Link to this definition">¶</a></dt>
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">SchemaResolverRegistry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">discover_entry_points</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_shared</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#SchemaResolverRegistry"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry" title="Link to this definition">¶</a></dt>
 <dd><dl class="py attribute">
-<dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry._decoders">
-<span class="sig-name descname"><span class="pre">_decoders</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><span class="pre">SchemaFormat</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">SchemaDecoder</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry._decoders" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry._native">
+<span class="sig-name descname"><span class="pre">_native</span></span><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry._native" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry._providers">
-<span class="sig-name descname"><span class="pre">_providers</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">SchemaProvider</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry._providers" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry._discover_entry_points">
+<span class="sig-name descname"><span class="pre">_discover_entry_points</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></em><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry._discover_entry_points" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry._entries">
+<span class="sig-name descname"><span class="pre">_entries</span></span><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry._entries" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry._lock">
+<span class="sig-name descname"><span class="pre">_lock</span></span><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry._lock" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry._loading">
+<span class="sig-name descname"><span class="pre">_loading</span></span><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry._loading" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry.register">
-<span class="sig-name descname"><span class="pre">register</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><span class="pre">SchemaFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decoder</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">SchemaDecoder</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#SchemaResolverRegistry.register"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry.register" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">register</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><span class="pre">SchemaFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decoder</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">SchemaDecoder</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">replace</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#SchemaResolverRegistry.register"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry.register" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry.register_provider">
-<span class="sig-name descname"><span class="pre">register_provider</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">provider</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">SchemaProvider</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#SchemaResolverRegistry.register_provider"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry.register_provider" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">register_provider</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">provider</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">SchemaProvider</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">replace</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#SchemaResolverRegistry.register_provider"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry.register_provider" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry._discover">
+<span class="sig-name descname"><span class="pre">_discover</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#SchemaResolverRegistry._discover"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry._discover" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry.decoder">
+<span class="sig-name descname"><span class="pre">decoder</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><span class="pre">SchemaFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">SchemaDecoder</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#SchemaResolverRegistry.decoder"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry.decoder" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry.provider">
+<span class="sig-name descname"><span class="pre">provider</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">SchemaProvider</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#SchemaResolverRegistry.provider"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry.provider" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry.formats">
+<span class="sig-name descname"><span class="pre">formats</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#SchemaResolverRegistry.formats"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry.formats" title="Link to this definition">¶</a></dt>
+<dd><p>Installed formats, without importing entry points.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry.providers">
+<span class="sig-name descname"><span class="pre">providers</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/fsspec_data/schema.html#SchemaResolverRegistry.providers"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SchemaResolverRegistry.providers" title="Link to this definition">¶</a></dt>
+<dd><p>Installed provider protocols, without importing entry points.</p>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.SchemaResolverRegistry.resolve">
@@ -3358,6 +3580,16 @@ errors defaults to ‘strict’.</p>
 <dd></dd></dl>
 
 </dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.register_schema_format">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">register_schema_format</span></span><a class="headerlink" href="#fsspec_data.register_schema_format" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="fsspec_data.register_schema_provider">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">register_schema_provider</span></span><a class="headerlink" href="#fsspec_data.register_schema_provider" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.resolve_schema">
@@ -4743,7 +4975,13 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.ConverterRegistry.discover_entry_points">ConverterRegistry.discover_entry_points</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
-    <a href="#fsspec_data.ConverterRegistry._converters">ConverterRegistry._converters</a>
+    <a href="#fsspec_data.ConverterRegistry._native">ConverterRegistry._native</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ConverterRegistry._lock">ConverterRegistry._lock</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ConverterRegistry._loading">ConverterRegistry._loading</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.ConverterRegistry._entry_points_loaded">ConverterRegistry._entry_points_loaded</a>
@@ -4758,7 +4996,13 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.ConverterRegistry.get">ConverterRegistry.get()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ConverterRegistry.routes">ConverterRegistry.routes()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.ConverterRegistry.convert">ConverterRegistry.convert()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.register_converter">register_converter</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.DataSource">DataSource</a>
@@ -4911,6 +5155,9 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.Codec._codec">Codec._codec</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.Codec.encoding">Codec.encoding</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.Codec.encode_batches">Codec.encode_batches()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -4977,10 +5224,16 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.CodecRegistry._discover">CodecRegistry._discover()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.CodecRegistry.register_encoding">CodecRegistry.register_encoding()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.CodecRegistry.get">CodecRegistry.get()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.CodecRegistry.descriptors">CodecRegistry.descriptors()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.CodecRegistry.split_path">CodecRegistry.split_path()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.CodecRegistry.from_path">CodecRegistry.from_path()</a>
@@ -5041,6 +5294,18 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.DecodedBatchStream.collect">DecodedBatchStream.collect()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.Encoding">Encoding</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.Encoding.format">Encoding.format</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.Encoding._options_json">Encoding._options_json</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.Encoding.options">Encoding.options</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.FieldAddition">FieldAddition</a>
@@ -5295,6 +5560,12 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.DEFAULT_SCHEMA_RESOLVERS">DEFAULT_SCHEMA_RESOLVERS</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SCHEMA_FORMAT_ENTRY_POINT_GROUP">SCHEMA_FORMAT_ENTRY_POINT_GROUP</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SCHEMA_PROVIDER_ENTRY_POINT_GROUP">SCHEMA_PROVIDER_ENTRY_POINT_GROUP</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.ResolvedSchema">ResolvedSchema</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -5315,6 +5586,9 @@ view does not show the same rows twice.</p>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.SchemaDocument.provenance">SchemaDocument.provenance</a>
   </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaDocument.__post_init__">SchemaDocument.__post_init__()</a>
+  </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.SchemaFormat">SchemaFormat</a>
   </li>
@@ -5329,6 +5603,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.SchemaFormat.AVRO">SchemaFormat.AVRO</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaFormat._missing_">SchemaFormat._missing_()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.SchemaProvenance">SchemaProvenance</a>
@@ -5367,10 +5644,19 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.SchemaResolverRegistry">SchemaResolverRegistry</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
-    <a href="#fsspec_data.SchemaResolverRegistry._decoders">SchemaResolverRegistry._decoders</a>
+    <a href="#fsspec_data.SchemaResolverRegistry._native">SchemaResolverRegistry._native</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
-    <a href="#fsspec_data.SchemaResolverRegistry._providers">SchemaResolverRegistry._providers</a>
+    <a href="#fsspec_data.SchemaResolverRegistry._discover_entry_points">SchemaResolverRegistry._discover_entry_points</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry._entries">SchemaResolverRegistry._entries</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry._lock">SchemaResolverRegistry._lock</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry._loading">SchemaResolverRegistry._loading</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.SchemaResolverRegistry.register">SchemaResolverRegistry.register()</a>
@@ -5379,7 +5665,28 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.SchemaResolverRegistry.register_provider">SchemaResolverRegistry.register_provider()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry._discover">SchemaResolverRegistry._discover()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry.decoder">SchemaResolverRegistry.decoder()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry.provider">SchemaResolverRegistry.provider()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry.formats">SchemaResolverRegistry.formats()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SchemaResolverRegistry.providers">SchemaResolverRegistry.providers()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.SchemaResolverRegistry.resolve">SchemaResolverRegistry.resolve()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.register_schema_format">register_schema_format</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.register_schema_provider">register_schema_provider</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.resolve_schema">resolve_schema()</a>

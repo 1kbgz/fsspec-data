@@ -316,6 +316,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_encodings/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_encodings</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
     </a>
@@ -328,6 +333,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_schema/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_schema</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_schema_registration/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_schema_registration</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -460,6 +470,18 @@
     <a href="#fsspec_data.interchange.DataFormat.from_path">DataFormat.from_path()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.interchange.Encoding">Encoding</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.Encoding.format">Encoding.format</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.Encoding._options_json">Encoding._options_json</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.Encoding.options">Encoding.options</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.interchange.SchemaPolicy">SchemaPolicy</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -574,6 +596,9 @@
     <a href="#fsspec_data.interchange.Codec._codec">Codec._codec</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.Codec.encoding">Codec.encoding</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.interchange.Codec.encode_batches">Codec.encode_batches()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -616,10 +641,16 @@
     <a href="#fsspec_data.interchange.CodecRegistry._discover">CodecRegistry._discover()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.CodecRegistry.register_encoding">CodecRegistry.register_encoding()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.interchange.CodecRegistry.get">CodecRegistry.get()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.interchange.CodecRegistry.descriptors">CodecRegistry.descriptors()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.CodecRegistry.split_path">CodecRegistry.split_path()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.interchange.CodecRegistry.from_path">CodecRegistry.from_path()</a>
@@ -795,37 +826,40 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.interchange.DataFormat" title="fsspec_data.interchange.DataFormat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataFormat</span></code></a></p></td>
 <td><p>str(object='') -&gt; str</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.interchange.SchemaPolicy" title="fsspec_data.interchange.SchemaPolicy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaPolicy</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.interchange.Encoding" title="fsspec_data.interchange.Encoding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Encoding</span></code></a></p></td>
+<td><p>A codec name and a copied, JSON-serializable set of options.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.interchange.SchemaPolicy" title="fsspec_data.interchange.SchemaPolicy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaPolicy</span></code></a></p></td>
 <td><p>str(object='') -&gt; str</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.interchange.CodecCapabilities" title="fsspec_data.interchange.CodecCapabilities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CodecCapabilities</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.interchange.CodecCapabilities" title="fsspec_data.interchange.CodecCapabilities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CodecCapabilities</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.interchange.DecodedBatches" title="fsspec_data.interchange.DecodedBatches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DecodedBatches</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.interchange.DecodedBatches" title="fsspec_data.interchange.DecodedBatches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DecodedBatches</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.interchange.DecodedBatchStream" title="fsspec_data.interchange.DecodedBatchStream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DecodedBatchStream</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.interchange.DecodedBatchStream" title="fsspec_data.interchange.DecodedBatchStream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DecodedBatchStream</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.interchange.PlannedBatchStream" title="fsspec_data.interchange.PlannedBatchStream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PlannedBatchStream</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.interchange.PlannedBatchStream" title="fsspec_data.interchange.PlannedBatchStream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PlannedBatchStream</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.interchange.Codec" title="fsspec_data.interchange.Codec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Codec</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.interchange.Codec" title="fsspec_data.interchange.Codec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Codec</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.interchange.CodecRegistry" title="fsspec_data.interchange.CodecRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CodecRegistry</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.interchange.CodecRegistry" title="fsspec_data.interchange.CodecRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CodecRegistry</span></code></a></p></td>
 <td><p>Independent codec registrations; the default registry is shared with Rust.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.interchange.FieldMapping" title="fsspec_data.interchange.FieldMapping"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldMapping</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.interchange.FieldMapping" title="fsspec_data.interchange.FieldMapping"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldMapping</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.interchange.FieldAddition" title="fsspec_data.interchange.FieldAddition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldAddition</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.interchange.FieldAddition" title="fsspec_data.interchange.FieldAddition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldAddition</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.interchange.InterchangeRequest" title="fsspec_data.interchange.InterchangeRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InterchangeRequest</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.interchange.InterchangeRequest" title="fsspec_data.interchange.InterchangeRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InterchangeRequest</span></code></a></p></td>
 <td><p>A conversion request. Either schema may be a PyArrow schema or a schema reference;</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.interchange.InterchangePlan" title="fsspec_data.interchange.InterchangePlan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InterchangePlan</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.interchange.InterchangePlan" title="fsspec_data.interchange.InterchangePlan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InterchangePlan</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -903,6 +937,27 @@ errors defaults to ‘strict’.</p>
 <em class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">from_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#fsspec_data.interchange.DataFormat" title="fsspec_data.interchange.DataFormat"><span class="pre">DataFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/interchange.html#DataFormat.from_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.interchange.DataFormat.from_path" title="Link to this definition">¶</a></dt>
 <dd><p>Resolve registered suffixes, loading codec entry points when necessary.</p>
 </dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.interchange.Encoding">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.interchange.</span></span><span class="sig-name descname"><span class="pre">Encoding</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.interchange.DataFormat" title="fsspec_data.interchange.DataFormat"><span class="pre">DataFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/interchange.html#Encoding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.interchange.Encoding" title="Link to this definition">¶</a></dt>
+<dd><p>A codec name and a copied, JSON-serializable set of options.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.interchange.Encoding.format">
+<span class="sig-name descname"><span class="pre">format</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.interchange.DataFormat" title="fsspec_data.interchange.DataFormat"><span class="pre">DataFormat</span></a></em><a class="headerlink" href="#fsspec_data.interchange.Encoding.format" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.interchange.Encoding._options_json">
+<span class="sig-name descname"><span class="pre">_options_json</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.interchange.Encoding._options_json" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="fsspec_data.interchange.Encoding.options">
+<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">options</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data.interchange.Encoding.options" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
 
 </dd></dl>
 
@@ -1105,6 +1160,11 @@ errors defaults to ‘strict’.</p>
 <span class="sig-name descname"><span class="pre">_codec</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Any</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.interchange.Codec._codec" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.interchange.Codec.encoding">
+<span class="sig-name descname"><span class="pre">encoding</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.interchange.Encoding" title="fsspec_data.interchange.Encoding"><span class="pre">Encoding</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.interchange.Codec.encoding" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.interchange.Codec.encode_batches">
 <span class="sig-name descname"><span class="pre">encode_batches</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">batches</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">pyarrow.RecordBatch</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">pyarrow.RecordBatch</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">schema</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pyarrow.Schema</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bytes</span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/interchange.html#Codec.encode_batches"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.interchange.Codec.encode_batches" title="Link to this definition">¶</a></dt>
@@ -1180,8 +1240,13 @@ inside a record, which is ignored.</p>
 <dd></dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.interchange.CodecRegistry.register_encoding">
+<span class="sig-name descname"><span class="pre">register_encoding</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">encoding</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.interchange.Encoding" title="fsspec_data.interchange.Encoding"><span class="pre">Encoding</span></a></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">suffixes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">replace</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/interchange.html#CodecRegistry.register_encoding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.interchange.CodecRegistry.register_encoding" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.interchange.CodecRegistry.get">
-<span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.interchange.DataFormat" title="fsspec_data.interchange.DataFormat"><span class="pre">DataFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#fsspec_data.interchange.Codec" title="fsspec_data.interchange.Codec"><span class="pre">Codec</span></a></span></span><a class="reference internal" href="../../../_modules/fsspec_data/interchange.html#CodecRegistry.get"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.interchange.CodecRegistry.get" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.interchange.DataFormat" title="fsspec_data.interchange.DataFormat"><span class="pre">DataFormat</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.interchange.Encoding" title="fsspec_data.interchange.Encoding"><span class="pre">Encoding</span></a></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#fsspec_data.interchange.Codec" title="fsspec_data.interchange.Codec"><span class="pre">Codec</span></a></span></span><a class="reference internal" href="../../../_modules/fsspec_data/interchange.html#CodecRegistry.get"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.interchange.CodecRegistry.get" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -1189,6 +1254,11 @@ inside a record, which is ignored.</p>
 <span class="sig-name descname"><span class="pre">descriptors</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/interchange.html#CodecRegistry.descriptors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.interchange.CodecRegistry.descriptors" title="Link to this definition">¶</a></dt>
 <dd><p>List installed codecs without importing entry points.</p>
 </dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.interchange.CodecRegistry.split_path">
+<span class="sig-name descname"><span class="pre">split_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.interchange.DataFormat" title="fsspec_data.interchange.DataFormat"><span class="pre">DataFormat</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/interchange.html#CodecRegistry.split_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.interchange.CodecRegistry.split_path" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.interchange.CodecRegistry.from_path">
@@ -1493,6 +1563,18 @@ provided field must be used or dropped unless <code class="docutils literal notr
     <a href="#fsspec_data.interchange.DataFormat.from_path">DataFormat.from_path()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.interchange.Encoding">Encoding</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.Encoding.format">Encoding.format</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.Encoding._options_json">Encoding._options_json</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.Encoding.options">Encoding.options</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.interchange.SchemaPolicy">SchemaPolicy</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -1607,6 +1689,9 @@ provided field must be used or dropped unless <code class="docutils literal notr
     <a href="#fsspec_data.interchange.Codec._codec">Codec._codec</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.Codec.encoding">Codec.encoding</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.interchange.Codec.encode_batches">Codec.encode_batches()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -1649,10 +1734,16 @@ provided field must be used or dropped unless <code class="docutils literal notr
     <a href="#fsspec_data.interchange.CodecRegistry._discover">CodecRegistry._discover()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.CodecRegistry.register_encoding">CodecRegistry.register_encoding()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.interchange.CodecRegistry.get">CodecRegistry.get()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.interchange.CodecRegistry.descriptors">CodecRegistry.descriptors()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.CodecRegistry.split_path">CodecRegistry.split_path()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.interchange.CodecRegistry.from_path">CodecRegistry.from_path()</a>

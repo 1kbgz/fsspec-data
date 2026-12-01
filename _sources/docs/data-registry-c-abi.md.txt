@@ -114,20 +114,21 @@ These operations extend the version 1 dispatch table without changing handle
 layout. Older registry providers reject the new operation numbers. Codecs require
 a host that supports them.
 
-| Handle       | Operation                 | Arguments and inputs                                                                      | Success output                           |
-| ------------ | ------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Registry     | `REGISTER_CODEC` (7)      | `replace`; borrowed codec child                                                           | Null                                     |
-| Registry     | `GET_CODEC` (8)           | `name`                                                                                    | Owned codec handle                       |
-| Registry     | `CODECS` (9)              | `{}`                                                                                      | Installed descriptors, without discovery |
-| Registry     | `CODEC_FROM_PATH` (11)    | `path`                                                                                    | Format name or null, with discovery      |
-| Codec        | `CODEC_INFO` (60)         | `{}`                                                                                      | Descriptor plus `builtin` flag           |
-| Codec        | `DECODE` (61)             | `batch_size`, `row_limit`, `byte_limit`; borrowed raw reader; optional transferred schema | Arrow stream                             |
-| Codec        | `INFER_SCHEMA` (62)       | `max_records`, `truncated`; borrowed raw sample reader                                    | Arrow schema                             |
-| Codec        | `START_CODEC_WRITER` (63) | Borrowed output child; transferred schema                                                 | Owned codec-writer handle                |
-| Codec writer | `WRITE_BATCH` (41)        | Transferred batch schema and array                                                        | Null                                     |
-| Codec writer | `FINISH` (44)             | `{}`                                                                                      | Null                                     |
-| Output       | `WRITE` (64)              | `bytes`, a JSON byte array of at most 64 KiB                                              | Written byte count                       |
-| Output       | `FLUSH` (42)              | `{}`                                                                                      | Null                                     |
+| Handle       | Operation                 | Arguments and inputs                                                                      | Success output                                       |
+| ------------ | ------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Registry     | `REGISTER_CODEC` (7)      | `replace`; borrowed codec child                                                           | Null                                                 |
+| Registry     | `GET_CODEC` (8)           | `name`                                                                                    | Owned codec handle                                   |
+| Registry     | `CODECS` (9)              | `{}`                                                                                      | Installed descriptors, without discovery             |
+| Registry     | `CODEC_FROM_PATH` (11)    | `path`                                                                                    | Format name or null, with discovery                  |
+| Codec        | `CODEC_INFO` (60)         | `{}`                                                                                      | Descriptor plus `builtin`, `options`, and `encoding` |
+| Codec        | `DECODE` (61)             | `batch_size`, `row_limit`, `byte_limit`; borrowed raw reader; optional transferred schema | Arrow stream                                         |
+| Codec        | `INFER_SCHEMA` (62)       | `max_records`, `truncated`; borrowed raw sample reader                                    | Arrow schema                                         |
+| Codec        | `START_CODEC_WRITER` (63) | Borrowed output child; transferred schema                                                 | Owned codec-writer handle                            |
+| Codec        | `CONFIGURE_CODEC` (65)    | JSON option object                                                                        | Owned configured codec handle                        |
+| Codec writer | `WRITE_BATCH` (41)        | Transferred batch schema and array                                                        | Null                                                 |
+| Codec writer | `FINISH` (44)             | `{}`                                                                                      | Null                                                 |
+| Output       | `WRITE` (64)              | `bytes`, a JSON byte array of at most 64 KiB                                              | Written byte count                                   |
+| Output       | `FLUSH` (42)              | `{}`                                                                                      | Null                                                 |
 
 Descriptors follow the [codec registry reference](codec-registry.md). The
 `builtin` flag preserves built-in table-write validation across the bridge.
@@ -136,3 +137,36 @@ if needed after the call. Codec writers serialize calls and release unfinished
 encoder state on drop without finishing it. Encoded byte transfers are bounded
 per callback; Arrow batches retain their existing ownership rules. Native codec
 objects, streams and writers remain valid when their registration is replaced.
+
+## Schema and converter operations
+
+These operations retain ABI version 1. Older hosts reject unsupported operation
+numbers. Shared registration must be installed before registering providers.
+
+| Handle    | Operation                       | Arguments and child                               | Output                                                   |
+| --------- | ------------------------------- | ------------------------------------------------- | -------------------------------------------------------- |
+| Registry  | `REGISTER_SCHEMA_FORMAT` (70)   | `name`, `replace`; borrowed decoder               | Null                                                     |
+| Registry  | `GET_SCHEMA_FORMAT` (71)        | `name`                                            | Owned decoder                                            |
+| Registry  | `SCHEMA_FORMATS` (72)           | `{}`                                              | Installed names                                          |
+| Registry  | `REGISTER_SCHEMA_PROVIDER` (73) | `name`, `replace`; borrowed provider              | Null                                                     |
+| Registry  | `GET_SCHEMA_PROVIDER` (74)      | `name`                                            | `true` with owned provider, or `false` without a handle  |
+| Registry  | `SCHEMA_PROVIDERS` (75)         | `{}`                                              | Installed protocols                                      |
+| Registry  | `REGISTER_CONVERTER` (76)       | `source`, `target`, `replace`; borrowed converter | Null                                                     |
+| Registry  | `GET_CONVERTER` (77)            | `source`, `target`                                | Owned converter                                          |
+| Registry  | `CONVERTERS` (78)               | `{}`                                              | Arrays of `[source, target]`                             |
+| Decoder   | `DECODE_SCHEMA` (80)            | `{}`; borrowed raw reader                         | Arrow schema                                             |
+| Provider  | `FETCH_SCHEMA` (81)             | `url`, nullable `format`, `options`               | Raw document reader, plus JSON `format` and `provenance` |
+| Converter | `CONVERT` (82)                  | `source`, `target`, `options`                     | Null                                                     |
+
+Converter endpoints are objects with `url` and `options`. Provider and converter
+option maps contain strings. `provenance` contains `source`, `format`, `provider`,
+nullable `identifier`, and nullable `version`. Options are scoped to each endpoint;
+source credentials are not reused for targets. This interface does not transport
+filesystem instances or arbitrary Python objects; adapters reject those inputs.
+Decoder, provider, and converter handles retain the selected implementation across
+replacement. Calls can overlap and implementations must be thread safe.
+
+`CODEC_INFO.encoding` is `{ "format": name, "options": {...} }`; named encodings
+report their underlying codec here. `CONFIGURE_CODEC` produces an independent
+handle. Old codec providers can omit configuration metadata for unconfigured
+codecs and reject `CONFIGURE_CODEC`.

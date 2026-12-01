@@ -9,11 +9,16 @@ Attributes
 
 .. autoapisummary::
 
+   fsspec_data.schema.SCHEMA_FORMAT_ENTRY_POINT_GROUP
+   fsspec_data.schema.SCHEMA_PROVIDER_ENTRY_POINT_GROUP
+   fsspec_data.schema._rust
    fsspec_data.schema.SchemaInput
    fsspec_data.schema.SchemaDecoder
    fsspec_data.schema.SchemaProvider
    fsspec_data.schema._CONFLUENT_FORMATS
    fsspec_data.schema.DEFAULT_SCHEMA_RESOLVERS
+   fsspec_data.schema.register_schema_format
+   fsspec_data.schema.register_schema_provider
 
 
 Classes
@@ -34,21 +39,28 @@ Functions
 
 .. autoapisummary::
 
+   fsspec_data.schema._normalize_name
    fsspec_data.schema.normalize_schema
    fsspec_data.schema.resolve_schema
    fsspec_data.schema.schema_from_options
    fsspec_data.schema._field_from_options
    fsspec_data.schema._format_from_url
-   fsspec_data.schema._decode_arrow_json
-   fsspec_data.schema._decode_arrow_ipc
-   fsspec_data.schema._decode_json_schema
-   fsspec_data.schema._decode_avro_schema
    fsspec_data.schema._resolve_fsspec_document
    fsspec_data.schema._resolve_confluent_document
 
 
 Module Contents
 ---------------
+
+.. py:data:: SCHEMA_FORMAT_ENTRY_POINT_GROUP
+   :value: 'fsspec_data.schema_formats'
+
+
+.. py:data:: SCHEMA_PROVIDER_ENTRY_POINT_GROUP
+   :value: 'fsspec_data.schema_providers'
+
+
+.. py:data:: _rust
 
 .. py:class:: SchemaFormat
 
@@ -86,6 +98,11 @@ Module Contents
 
    .. py:attribute:: AVRO
       :value: 'avro-schema'
+
+
+
+   .. py:method:: _missing_(value)
+      :classmethod:
 
 
 
@@ -151,11 +168,14 @@ Module Contents
 
 
    .. py:attribute:: format
-      :type:  SchemaFormat
+      :type:  SchemaFormat | str
 
 
    .. py:attribute:: provenance
       :type:  SchemaProvenance
+
+
+   .. py:method:: __post_init__() -> None
 
 
 .. py:type:: SchemaInput
@@ -170,20 +190,52 @@ Module Contents
    :canonical: Callable[[SchemaRef], SchemaDocument]
 
 
-.. py:class:: SchemaResolverRegistry
+.. py:function:: _normalize_name(value: str) -> str
 
-   .. py:attribute:: _decoders
-      :type:  dict[SchemaFormat, SchemaDecoder]
+.. py:class:: SchemaResolverRegistry(*, discover_entry_points: bool = True, _shared: bool = False)
 
-
-   .. py:attribute:: _providers
-      :type:  dict[str, SchemaProvider]
+   .. py:attribute:: _native
 
 
-   .. py:method:: register(format: SchemaFormat | str, decoder: SchemaDecoder) -> None
+   .. py:attribute:: _discover_entry_points
+      :value: True
 
 
-   .. py:method:: register_provider(protocol: str, provider: SchemaProvider) -> None
+
+   .. py:attribute:: _entries
+
+
+   .. py:attribute:: _lock
+
+
+   .. py:attribute:: _loading
+
+
+   .. py:method:: register(format: SchemaFormat | str, decoder: SchemaDecoder, *, replace: bool = False) -> None
+
+
+   .. py:method:: register_provider(protocol: str, provider: SchemaProvider, *, replace: bool = False) -> None
+
+
+   .. py:method:: _discover(kind: str, name: str) -> None
+
+
+   .. py:method:: decoder(format: SchemaFormat | str) -> SchemaDecoder
+
+
+   .. py:method:: provider(protocol: str) -> SchemaProvider | None
+
+
+   .. py:method:: formats() -> tuple[str, ...]
+
+      Installed formats, without importing entry points.
+
+
+
+   .. py:method:: providers() -> tuple[str, ...]
+
+      Installed provider protocols, without importing entry points.
+
 
 
    .. py:method:: resolve(reference: SchemaRef) -> ResolvedSchema
@@ -199,14 +251,6 @@ Module Contents
 
 .. py:function:: _format_from_url(url: str) -> SchemaFormat
 
-.. py:function:: _decode_arrow_json(data: bytes) -> pyarrow.Schema
-
-.. py:function:: _decode_arrow_ipc(data: bytes) -> pyarrow.Schema
-
-.. py:function:: _decode_json_schema(data: bytes) -> pyarrow.Schema
-
-.. py:function:: _decode_avro_schema(data: bytes) -> pyarrow.Schema
-
 .. py:function:: _resolve_fsspec_document(reference: SchemaRef) -> SchemaDocument
 
 .. py:data:: _CONFLUENT_FORMATS
@@ -214,4 +258,8 @@ Module Contents
 .. py:function:: _resolve_confluent_document(reference: SchemaRef) -> SchemaDocument
 
 .. py:data:: DEFAULT_SCHEMA_RESOLVERS
+
+.. py:data:: register_schema_format
+
+.. py:data:: register_schema_provider
 

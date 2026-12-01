@@ -316,6 +316,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_encodings/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_encodings</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
     </a>
@@ -328,6 +333,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_schema/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_schema</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_schema_registration/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_schema_registration</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -493,7 +503,7 @@ contains multiple metadata and chunk objects.</p>
 <span class="n">geotiff-xarray</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"my_package.converters:GEOTIFF_TO_XARRAY"</span>
 </pre></div>
 </div>
-<p>Installed entry points are discovered on the registry’s first lookup. Keep optional heavy
+<p>Installed entry points are discovered on the first lookup without an explicit route. Keep optional heavy
 imports inside the converter handler so loading its descriptor remains inexpensive. Route
 names are case-insensitive. Duplicate source-target routes raise an error instead of selecting
 one by installation order.</p>

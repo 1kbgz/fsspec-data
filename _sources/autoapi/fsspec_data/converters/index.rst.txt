@@ -10,10 +10,12 @@ Attributes
 .. autoapisummary::
 
    fsspec_data.converters.CONVERTER_ENTRY_POINT_GROUP
+   fsspec_data.converters._rust
    fsspec_data.converters.ConverterHandler
    fsspec_data.converters.XARRAY_TO_ZARR
    fsspec_data.converters.ZARR_TO_XARRAY
    fsspec_data.converters.DEFAULT_CONVERTERS
+   fsspec_data.converters.register_converter
 
 
 Classes
@@ -41,6 +43,8 @@ Module Contents
    :value: 'fsspec_data.converters'
 
 
+.. py:data:: _rust
+
 .. py:type:: ConverterHandler
    :canonical: Callable[..., Any]
 
@@ -65,7 +69,7 @@ Module Contents
    .. py:method:: convert(source: Any, target: Any | None = None, *, source_options: collections.abc.Mapping[str, Any] | None = None, target_options: collections.abc.Mapping[str, Any] | None = None, conversion_options: collections.abc.Mapping[str, Any] | None = None) -> Any
 
 
-.. py:class:: ConverterRegistry(*, entry_point_group: str = CONVERTER_ENTRY_POINT_GROUP, discover_entry_points: bool = True)
+.. py:class:: ConverterRegistry(*, entry_point_group: str = CONVERTER_ENTRY_POINT_GROUP, discover_entry_points: bool = True, _shared: bool = False)
 
    .. py:attribute:: entry_point_group
       :value: 'fsspec_data.converters'
@@ -77,8 +81,13 @@ Module Contents
 
 
 
-   .. py:attribute:: _converters
-      :type:  dict[tuple[str, str], Converter]
+   .. py:attribute:: _native
+
+
+   .. py:attribute:: _lock
+
+
+   .. py:attribute:: _loading
 
 
    .. py:attribute:: _entry_points_loaded
@@ -95,6 +104,12 @@ Module Contents
    .. py:method:: get(source_type: str, target_type: str) -> Converter
 
 
+   .. py:method:: routes() -> tuple[tuple[str, str], ...]
+
+      Installed routes, without importing entry points.
+
+
+
    .. py:method:: convert(source_type: str, target_type: str, source: Any, target: Any | None = None, *, source_options: collections.abc.Mapping[str, Any] | None = None, target_options: collections.abc.Mapping[str, Any] | None = None, conversion_options: collections.abc.Mapping[str, Any] | None = None) -> Any
 
 
@@ -107,4 +122,6 @@ Module Contents
 .. py:data:: ZARR_TO_XARRAY
 
 .. py:data:: DEFAULT_CONVERTERS
+
+.. py:data:: register_converter
 

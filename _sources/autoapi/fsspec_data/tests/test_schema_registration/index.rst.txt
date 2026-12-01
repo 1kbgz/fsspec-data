@@ -1,0 +1,31 @@
+fsspec_data.tests.test_schema_registration
+==========================================
+
+.. py:module:: fsspec_data.tests.test_schema_registration
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_schema_registration.document
+   fsspec_data.tests.test_schema_registration.test_named_schema_provider_decoder_and_snapshot
+   fsspec_data.tests.test_schema_registration.test_schema_entry_points_are_lazy_and_explicit_wins
+   fsspec_data.tests.test_schema_registration.test_duplicate_schema_entry_points_fail_without_import
+   fsspec_data.tests.test_schema_registration.test_explicit_converter_skips_discovery_and_selected_handler_survives_replacement
+
+
+Module Contents
+---------------
+
+.. py:function:: document(reference)
+
+.. py:function:: test_named_schema_provider_decoder_and_snapshot()
+
+.. py:function:: test_schema_entry_points_are_lazy_and_explicit_wins(monkeypatch)
+
+.. py:function:: test_duplicate_schema_entry_points_fail_without_import(monkeypatch)
+
+.. py:function:: test_explicit_converter_skips_discovery_and_selected_handler_survives_replacement(monkeypatch)
+

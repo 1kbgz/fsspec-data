@@ -38,6 +38,7 @@ Attributes
 
    fsspec_data.CONVERTER_ENTRY_POINT_GROUP
    fsspec_data.DEFAULT_CONVERTERS
+   fsspec_data.register_converter
    fsspec_data.DEFAULT_REGISTRY
    fsspec_data.register_codec
    fsspec_data.DEFAULT_SINKS
@@ -49,6 +50,10 @@ Attributes
    fsspec_data.register_sink
    fsspec_data.register_source
    fsspec_data.DEFAULT_SCHEMA_RESOLVERS
+   fsspec_data.SCHEMA_FORMAT_ENTRY_POINT_GROUP
+   fsspec_data.SCHEMA_PROVIDER_ENTRY_POINT_GROUP
+   fsspec_data.register_schema_format
+   fsspec_data.register_schema_provider
    fsspec_data.DEFAULT_MAPPING
    fsspec_data.__version__
 
@@ -79,6 +84,7 @@ Classes
    fsspec_data.DataFormat
    fsspec_data.DecodedBatches
    fsspec_data.DecodedBatchStream
+   fsspec_data.Encoding
    fsspec_data.FieldAddition
    fsspec_data.FieldMapping
    fsspec_data.InterchangePlan
@@ -243,7 +249,7 @@ Package Contents
    .. py:method:: convert(source: Any, target: Any | None = None, *, source_options: collections.abc.Mapping[str, Any] | None = None, target_options: collections.abc.Mapping[str, Any] | None = None, conversion_options: collections.abc.Mapping[str, Any] | None = None) -> Any
 
 
-.. py:class:: ConverterRegistry(*, entry_point_group: str = CONVERTER_ENTRY_POINT_GROUP, discover_entry_points: bool = True)
+.. py:class:: ConverterRegistry(*, entry_point_group: str = CONVERTER_ENTRY_POINT_GROUP, discover_entry_points: bool = True, _shared: bool = False)
 
    .. py:attribute:: entry_point_group
       :value: 'fsspec_data.converters'
@@ -255,8 +261,13 @@ Package Contents
 
 
 
-   .. py:attribute:: _converters
-      :type:  dict[tuple[str, str], Converter]
+   .. py:attribute:: _native
+
+
+   .. py:attribute:: _lock
+
+
+   .. py:attribute:: _loading
 
 
    .. py:attribute:: _entry_points_loaded
@@ -273,8 +284,16 @@ Package Contents
    .. py:method:: get(source_type: str, target_type: str) -> Converter
 
 
+   .. py:method:: routes() -> tuple[tuple[str, str], ...]
+
+      Installed routes, without importing entry points.
+
+
+
    .. py:method:: convert(source_type: str, target_type: str, source: Any, target: Any | None = None, *, source_options: collections.abc.Mapping[str, Any] | None = None, target_options: collections.abc.Mapping[str, Any] | None = None, conversion_options: collections.abc.Mapping[str, Any] | None = None) -> Any
 
+
+.. py:data:: register_converter
 
 .. py:class:: DataSource
 
@@ -537,6 +556,12 @@ Package Contents
 
 
 
+   .. py:attribute:: encoding
+      :type:  Encoding | None
+      :value: None
+
+
+
    .. py:method:: encode_batches(batches: list[pyarrow.RecordBatch] | tuple[pyarrow.RecordBatch, ...], *, schema: pyarrow.Schema | None = None) -> bytes
 
 
@@ -630,13 +655,19 @@ Package Contents
    .. py:method:: _discover(name: str) -> None
 
 
-   .. py:method:: get(format: DataFormat | str) -> Codec
+   .. py:method:: register_encoding(name: str, encoding: Encoding, *, suffixes: collections.abc.Sequence[str], replace: bool = False) -> None
+
+
+   .. py:method:: get(format: DataFormat | str | Encoding, *, options: collections.abc.Mapping[str, Any] | None = None) -> Codec
 
 
    .. py:method:: descriptors() -> list[dict[str, Any]]
 
       List installed codecs without importing entry points.
 
+
+
+   .. py:method:: split_path(path: str) -> tuple[str, DataFormat] | None
 
 
    .. py:method:: from_path(path: str) -> DataFormat | None
@@ -732,6 +763,24 @@ Package Contents
 
 
    .. py:method:: collect() -> DecodedBatches
+
+
+.. py:class:: Encoding(format: DataFormat | str, options: collections.abc.Mapping[str, Any] | None = None)
+
+   A codec name and a copied, JSON-serializable set of options.
+
+
+   .. py:attribute:: format
+      :type:  DataFormat
+
+
+   .. py:attribute:: _options_json
+      :type:  str
+
+
+   .. py:property:: options
+      :type: dict[str, Any]
+
 
 
 .. py:class:: FieldAddition
@@ -1111,6 +1160,14 @@ Package Contents
 
 .. py:data:: DEFAULT_SCHEMA_RESOLVERS
 
+.. py:data:: SCHEMA_FORMAT_ENTRY_POINT_GROUP
+   :value: 'fsspec_data.schema_formats'
+
+
+.. py:data:: SCHEMA_PROVIDER_ENTRY_POINT_GROUP
+   :value: 'fsspec_data.schema_providers'
+
+
 .. py:class:: ResolvedSchema
 
    .. py:attribute:: schema
@@ -1128,11 +1185,14 @@ Package Contents
 
 
    .. py:attribute:: format
-      :type:  SchemaFormat
+      :type:  SchemaFormat | str
 
 
    .. py:attribute:: provenance
       :type:  SchemaProvenance
+
+
+   .. py:method:: __post_init__() -> None
 
 
 .. py:class:: SchemaFormat
@@ -1171,6 +1231,11 @@ Package Contents
 
    .. py:attribute:: AVRO
       :value: 'avro-schema'
+
+
+
+   .. py:method:: _missing_(value)
+      :classmethod:
 
 
 
@@ -1219,24 +1284,58 @@ Package Contents
    .. py:method:: __post_init__() -> None
 
 
-.. py:class:: SchemaResolverRegistry
+.. py:class:: SchemaResolverRegistry(*, discover_entry_points: bool = True, _shared: bool = False)
 
-   .. py:attribute:: _decoders
-      :type:  dict[SchemaFormat, SchemaDecoder]
-
-
-   .. py:attribute:: _providers
-      :type:  dict[str, SchemaProvider]
+   .. py:attribute:: _native
 
 
-   .. py:method:: register(format: SchemaFormat | str, decoder: SchemaDecoder) -> None
+   .. py:attribute:: _discover_entry_points
+      :value: True
 
 
-   .. py:method:: register_provider(protocol: str, provider: SchemaProvider) -> None
+
+   .. py:attribute:: _entries
+
+
+   .. py:attribute:: _lock
+
+
+   .. py:attribute:: _loading
+
+
+   .. py:method:: register(format: SchemaFormat | str, decoder: SchemaDecoder, *, replace: bool = False) -> None
+
+
+   .. py:method:: register_provider(protocol: str, provider: SchemaProvider, *, replace: bool = False) -> None
+
+
+   .. py:method:: _discover(kind: str, name: str) -> None
+
+
+   .. py:method:: decoder(format: SchemaFormat | str) -> SchemaDecoder
+
+
+   .. py:method:: provider(protocol: str) -> SchemaProvider | None
+
+
+   .. py:method:: formats() -> tuple[str, ...]
+
+      Installed formats, without importing entry points.
+
+
+
+   .. py:method:: providers() -> tuple[str, ...]
+
+      Installed provider protocols, without importing entry points.
+
 
 
    .. py:method:: resolve(reference: SchemaRef) -> ResolvedSchema
 
+
+.. py:data:: register_schema_format
+
+.. py:data:: register_schema_provider
 
 .. py:function:: resolve_schema(value: pyarrow.Schema | SchemaRef | None, registry: SchemaResolverRegistry | None = None) -> ResolvedSchema | None
 

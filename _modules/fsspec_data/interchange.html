@@ -720,6 +720,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_encodings/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_encodings</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
     </a>
@@ -732,6 +737,11 @@ window.runMermaid = runMermaid;</script>
   <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_schema/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_schema</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_schema_registration/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_schema_registration</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -890,6 +900,27 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<div class="viewcode-block" id="Encoding">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/interchange/index.html#fsspec_data.Encoding">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Encoding</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A codec name and a copied, JSON-serializable set of options."""</span>
+
+    <span class="nb">format</span><span class="p">:</span> <span class="n">DataFormat</span>
+    <span class="n">_options_json</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">format</span><span class="p">:</span> <span class="n">DataFormat</span> <span class="o">|</span> <span class="nb">str</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">options</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">options</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"codec options must be a mapping"</span><span class="p">)</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"format"</span><span class="p">,</span> <span class="n">DataFormat</span><span class="p">(</span><span class="nb">format</span><span class="p">))</span>
+        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_options_json"</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">options</span> <span class="ow">or</span> <span class="p">{}),</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">allow_nan</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">options</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_options_json</span><span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="SchemaPolicy">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/interchange/index.html#fsspec_data.SchemaPolicy">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">SchemaPolicy</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">Enum</span><span class="p">):</span>
@@ -997,6 +1028,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">media_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"application/octet-stream"</span>
     <span class="n">builtin</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">_codec</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">compare</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">encoding</span><span class="p">:</span> <span class="n">Encoding</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 
 <div class="viewcode-block" id="Codec.encode_batches">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/interchange/index.html#fsspec_data.Codec.encode_batches">[docs]</a>
@@ -1209,14 +1241,37 @@ window.runMermaid = runMermaid;</script>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_loaded</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="CodecRegistry.register_encoding">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/interchange/index.html#fsspec_data.CodecRegistry.register_encoding">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">register_encoding</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">encoding</span><span class="p">:</span> <span class="n">Encoding</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">suffixes</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span> <span class="n">replace</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_discover</span><span class="p">(</span><span class="n">encoding</span><span class="o">.</span><span class="n">format</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+        <span class="n">_rust</span><span class="o">.</span><span class="n">register_encoding</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="p">,</span> <span class="n">DataFormat</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">"format"</span><span class="p">:</span> <span class="n">encoding</span><span class="o">.</span><span class="n">format</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="s2">"options"</span><span class="p">:</span> <span class="n">encoding</span><span class="o">.</span><span class="n">options</span><span class="p">}),</span> <span class="nb">list</span><span class="p">(</span><span class="n">suffixes</span><span class="p">),</span> <span class="n">replace</span>
+        <span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="CodecRegistry.get">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/interchange/index.html#fsspec_data.CodecRegistry.get">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">format</span><span class="p">:</span> <span class="n">DataFormat</span> <span class="o">|</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Codec</span><span class="p">:</span>
-        <span class="nb">format</span> <span class="o">=</span> <span class="n">DataFormat</span><span class="p">(</span><span class="nb">format</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="nb">format</span><span class="p">:</span> <span class="n">DataFormat</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Encoding</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Codec</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="nb">format</span><span class="p">,</span> <span class="n">Encoding</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">options</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"supply options in Encoding or in get(), not both"</span><span class="p">)</span>
+            <span class="n">options</span> <span class="o">=</span> <span class="nb">format</span><span class="o">.</span><span class="n">options</span>
+            <span class="nb">format</span> <span class="o">=</span> <span class="nb">format</span><span class="o">.</span><span class="n">format</span>
+        <span class="n">encoding</span> <span class="o">=</span> <span class="n">Encoding</span><span class="p">(</span><span class="nb">format</span><span class="p">,</span> <span class="n">options</span><span class="p">)</span>
+        <span class="nb">format</span> <span class="o">=</span> <span class="n">encoding</span><span class="o">.</span><span class="n">format</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_discover</span><span class="p">(</span><span class="nb">format</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
-        <span class="n">codec</span><span class="p">,</span> <span class="n">descriptor</span><span class="p">,</span> <span class="n">builtin</span> <span class="o">=</span> <span class="n">_rust</span><span class="o">.</span><span class="n">select_codec</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="p">,</span> <span class="nb">format</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+        <span class="n">codec</span><span class="p">,</span> <span class="n">descriptor</span><span class="p">,</span> <span class="n">builtin</span> <span class="o">=</span> <span class="n">_rust</span><span class="o">.</span><span class="n">select_codec</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="p">,</span> <span class="nb">format</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">encoding</span><span class="o">.</span><span class="n">_options_json</span><span class="p">)</span>
         <span class="n">descriptor</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">descriptor</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">Codec</span><span class="p">(</span><span class="nb">format</span><span class="p">,</span> <span class="n">CodecCapabilities</span><span class="p">(</span><span class="o">**</span><span class="n">descriptor</span><span class="p">[</span><span class="s2">"capabilities"</span><span class="p">]),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">descriptor</span><span class="p">[</span><span class="s2">"suffixes"</span><span class="p">]),</span> <span class="n">descriptor</span><span class="p">[</span><span class="s2">"media_type"</span><span class="p">],</span> <span class="n">builtin</span><span class="p">,</span> <span class="n">codec</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">Codec</span><span class="p">(</span>
+            <span class="nb">format</span><span class="p">,</span>
+            <span class="n">CodecCapabilities</span><span class="p">(</span><span class="o">**</span><span class="n">descriptor</span><span class="p">[</span><span class="s2">"capabilities"</span><span class="p">]),</span>
+            <span class="nb">tuple</span><span class="p">(</span><span class="n">descriptor</span><span class="p">[</span><span class="s2">"suffixes"</span><span class="p">]),</span>
+            <span class="n">descriptor</span><span class="p">[</span><span class="s2">"media_type"</span><span class="p">],</span>
+            <span class="n">builtin</span><span class="p">,</span>
+            <span class="n">codec</span><span class="p">,</span>
+            <span class="n">Encoding</span><span class="p">(</span><span class="o">**</span><span class="n">descriptor</span><span class="p">[</span><span class="s2">"encoding"</span><span class="p">]),</span>
+        <span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="CodecRegistry.descriptors">
@@ -1224,6 +1279,16 @@ window.runMermaid = runMermaid;</script>
     <span class="k">def</span><span class="w"> </span><span class="nf">descriptors</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
 <span class="w">        </span><span class="sd">"""List installed codecs without importing entry points."""</span>
         <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">_rust</span><span class="o">.</span><span class="n">codec_descriptors</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="CodecRegistry.split_path">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/interchange/index.html#fsspec_data.CodecRegistry.split_path">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">split_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">DataFormat</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">format</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">from_path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">format</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">suffix</span> <span class="o">=</span> <span class="nb">max</span><span class="p">((</span><span class="n">suffix</span> <span class="k">for</span> <span class="n">suffix</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">format</span><span class="p">)</span><span class="o">.</span><span class="n">suffixes</span> <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">suffix</span><span class="si">}</span><span class="s2">"</span><span class="p">)),</span> <span class="n">key</span><span class="o">=</span><span class="nb">len</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">path</span><span class="p">[:</span> <span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">suffix</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">],</span> <span class="nb">format</span></div>
 
 
 <div class="viewcode-block" id="CodecRegistry.from_path">

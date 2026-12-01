@@ -20,6 +20,7 @@ Classes
 .. autoapisummary::
 
    fsspec_data.interchange.DataFormat
+   fsspec_data.interchange.Encoding
    fsspec_data.interchange.SchemaPolicy
    fsspec_data.interchange.CodecCapabilities
    fsspec_data.interchange.DecodedBatches
@@ -102,6 +103,24 @@ Module Contents
 
 
       Resolve registered suffixes, loading codec entry points when necessary.
+
+
+
+.. py:class:: Encoding(format: DataFormat | str, options: collections.abc.Mapping[str, Any] | None = None)
+
+   A codec name and a copied, JSON-serializable set of options.
+
+
+   .. py:attribute:: format
+      :type:  DataFormat
+
+
+   .. py:attribute:: _options_json
+      :type:  str
+
+
+   .. py:property:: options
+      :type: dict[str, Any]
 
 
 
@@ -271,6 +290,12 @@ Module Contents
 
 
 
+   .. py:attribute:: encoding
+      :type:  Encoding | None
+      :value: None
+
+
+
    .. py:method:: encode_batches(batches: list[pyarrow.RecordBatch] | tuple[pyarrow.RecordBatch, ...], *, schema: pyarrow.Schema | None = None) -> bytes
 
 
@@ -326,13 +351,19 @@ Module Contents
    .. py:method:: _discover(name: str) -> None
 
 
-   .. py:method:: get(format: DataFormat | str) -> Codec
+   .. py:method:: register_encoding(name: str, encoding: Encoding, *, suffixes: collections.abc.Sequence[str], replace: bool = False) -> None
+
+
+   .. py:method:: get(format: DataFormat | str | Encoding, *, options: collections.abc.Mapping[str, Any] | None = None) -> Codec
 
 
    .. py:method:: descriptors() -> list[dict[str, Any]]
 
       List installed codecs without importing entry points.
 
+
+
+   .. py:method:: split_path(path: str) -> tuple[str, DataFormat] | None
 
 
    .. py:method:: from_path(path: str) -> DataFormat | None

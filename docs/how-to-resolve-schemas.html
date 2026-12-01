@@ -316,6 +316,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_encodings/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_encodings</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
     </a>
@@ -328,6 +333,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_schema/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_schema</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_schema_registration/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_schema_registration</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -429,6 +439,9 @@
   <li class="fd-toc-item" data-depth="1">
     <a href="#read-confluent-json-schema">Read Confluent JSON Schema</a>
   </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#register-a-schema-format-and-provider">Register a schema format and provider</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -510,6 +523,45 @@ suffix selects <code class="docutils literal notranslate"><span class="pre">arro
 Consult <a class="reference internal" href="resources.html"><span class="std std-doc">Schema reference</span></a> for supported versions, formats,
 JSON Schema limits, and provenance fields.</p>
 </section>
+<section id="register-a-schema-format-and-provider">
+<h2>Register a schema format and provider<a class="headerlink" href="#register-a-schema-format-and-provider" title="Link to this heading">¶</a></h2>
+<p>Register a decoder for a custom schema document and a provider for its URL protocol:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">SchemaDocument</span><span class="p">,</span> <span class="n">SchemaProvenance</span><span class="p">,</span> <span class="n">SchemaRef</span><span class="p">,</span>
+    <span class="n">register_schema_format</span><span class="p">,</span> <span class="n">register_schema_provider</span><span class="p">,</span> <span class="n">resolve_schema</span><span class="p">,</span>
+<span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">decode_fields</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">pa</span><span class="o">.</span><span class="n">schema</span><span class="p">([(</span><span class="n">name</span><span class="p">,</span> <span class="n">pa</span><span class="o">.</span><span class="n">string</span><span class="p">())</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()])</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">fetch_catalog</span><span class="p">(</span><span class="n">reference</span><span class="p">):</span>
+    <span class="c1"># Fetch the document using reference.storage_options in a real provider.</span>
+    <span class="k">return</span> <span class="n">SchemaDocument</span><span class="p">(</span>
+        <span class="sa">b</span><span class="s2">"id</span><span class="se">\n</span><span class="s2">name"</span><span class="p">,</span> <span class="s2">"field-list"</span><span class="p">,</span>
+        <span class="n">SchemaProvenance</span><span class="p">(</span><span class="n">reference</span><span class="o">.</span><span class="n">url</span><span class="p">,</span> <span class="s2">"field-list"</span><span class="p">,</span> <span class="s2">"catalog"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"1"</span><span class="p">),</span>
+    <span class="p">)</span>
+
+
+<span class="n">register_schema_format</span><span class="p">(</span><span class="s2">"field-list"</span><span class="p">,</span> <span class="n">decode_fields</span><span class="p">)</span>
+<span class="n">register_schema_provider</span><span class="p">(</span><span class="s2">"catalog"</span><span class="p">,</span> <span class="n">fetch_catalog</span><span class="p">)</span>
+<span class="n">resolved</span> <span class="o">=</span> <span class="n">resolve_schema</span><span class="p">(</span><span class="n">SchemaRef</span><span class="p">(</span><span class="s2">"catalog://orders"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"field-list"</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>To distribute these registrations, export the functions and declare entry points:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[project.entry-points.</span><span class="s2">"fsspec_data.schema_formats"</span><span class="k">]</span>
+<span class="n">field-list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"my_package.schemas:decode_fields"</span>
+
+<span class="k">[project.entry-points.</span><span class="s2">"fsspec_data.schema_providers"</span><span class="k">]</span>
+<span class="n">catalog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"my_package.schemas:fetch_catalog"</span>
+</pre></div>
+</div>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">replace=True</span></code> when replacing an explicit registration. Use
+<code class="docutils literal notranslate"><span class="pre">SchemaResolverRegistry(discover_entry_points=False)</span></code> to keep registrations local
+and disable discovery. See the <a class="reference internal" href="resources.html"><span class="std std-doc">schema reference</span></a> for bridge limits.</p>
+</section>
 </section>
 
 
@@ -553,6 +605,9 @@ JSON Schema limits, and provenance fields.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#read-confluent-json-schema">Read Confluent JSON Schema</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#register-a-schema-format-and-provider">Register a schema format and provider</a>
   </li>
 </ul>
 

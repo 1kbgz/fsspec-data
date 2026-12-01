@@ -720,6 +720,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="autoapi/fsspec_data/tests/test_encodings/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_encodings</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="autoapi/fsspec_data/tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
     </a>
@@ -732,6 +737,11 @@ window.runMermaid = runMermaid;</script>
   <li class="fd-tree-item">
     <a class="fd-link" href="autoapi/fsspec_data/tests/test_schema/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_schema</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="autoapi/fsspec_data/tests/test_schema_registration/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_schema_registration</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -982,7 +992,11 @@ window.runMermaid = runMermaid;</script>
       <ul>
         <li><a href="autoapi/fsspec_data/converters/index.html#fsspec_data.converters.Converter.__post_init__">(fsspec_data.converters.Converter method)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaDocument.__post_init__">(fsspec_data.schema.SchemaDocument method)</a>
+</li>
         <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaRef.__post_init__">(fsspec_data.schema.SchemaRef method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaDocument.__post_init__">(fsspec_data.SchemaDocument method)</a>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaRef.__post_init__">(fsspec_data.SchemaRef method)</a>
 </li>
@@ -1079,36 +1093,16 @@ window.runMermaid = runMermaid;</script>
       </ul></li>
       <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema._CONFLUENT_FORMATS">_CONFLUENT_FORMATS (in module fsspec_data.schema)</a>
 </li>
-      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.ConverterRegistry._converters">_converters (fsspec_data.ConverterRegistry attribute)</a>
-
-      <ul>
-        <li><a href="autoapi/fsspec_data/converters/index.html#fsspec_data.converters.ConverterRegistry._converters">(fsspec_data.converters.ConverterRegistry attribute)</a>
-</li>
-      </ul></li>
       <li><a href="autoapi/fsspec_data/converters/index.html#fsspec_data.converters._copy_options">_copy_options() (in module fsspec_data.converters)</a>
 </li>
       <li><a href="autoapi/fsspec_data/json_schema/index.html#fsspec_data.json_schema._data_type">_data_type() (in module fsspec_data.json_schema)</a>
 </li>
       <li><a href="autoapi/fsspec_data/view_write/index.html#fsspec_data.view_write.EncodedTableFile._decode">_decode() (fsspec_data.view_write.EncodedTableFile method)</a>
 </li>
-      <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema._decode_arrow_ipc">_decode_arrow_ipc() (in module fsspec_data.schema)</a>
-</li>
-      <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema._decode_arrow_json">_decode_arrow_json() (in module fsspec_data.schema)</a>
-</li>
-      <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema._decode_avro_schema">_decode_avro_schema() (in module fsspec_data.schema)</a>
-</li>
-      <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema._decode_json_schema">_decode_json_schema() (in module fsspec_data.schema)</a>
-</li>
       <li><a href="autoapi/fsspec_data/describe/index.html#fsspec_data.describe.FileDataSource._decode_schema">_decode_schema() (fsspec_data.describe.FileDataSource method)</a>
 
       <ul>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.FileDataSource._decode_schema">(fsspec_data.FileDataSource method)</a>
-</li>
-      </ul></li>
-      <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaResolverRegistry._decoders">_decoders (fsspec_data.schema.SchemaResolverRegistry attribute)</a>
-
-      <ul>
-        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaResolverRegistry._decoders">(fsspec_data.SchemaResolverRegistry attribute)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange._default_array">_default_array() (in module fsspec_data.interchange)</a>
@@ -1120,6 +1114,10 @@ window.runMermaid = runMermaid;</script>
       <ul>
         <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.CodecRegistry._discover">(fsspec_data.interchange.CodecRegistry method)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaResolverRegistry._discover">(fsspec_data.schema.SchemaResolverRegistry method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaResolverRegistry._discover">(fsspec_data.SchemaResolverRegistry method)</a>
+</li>
         <li><a href="autoapi/fsspec_data/registration/index.html#fsspec_data.registration._discover">(in module fsspec_data.registration)</a>
 </li>
       </ul></li>
@@ -1127,6 +1125,10 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.CodecRegistry._discover_entry_points">(fsspec_data.interchange.CodecRegistry attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaResolverRegistry._discover_entry_points">(fsspec_data.schema.SchemaResolverRegistry attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaResolverRegistry._discover_entry_points">(fsspec_data.SchemaResolverRegistry attribute)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/confluent/index.html#fsspec_data.confluent._document">_document() (in module fsspec_data.confluent)</a>
@@ -1147,6 +1149,10 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.CodecRegistry._entries">(fsspec_data.interchange.CodecRegistry attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaResolverRegistry._entries">(fsspec_data.schema.SchemaResolverRegistry attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaResolverRegistry._entries">(fsspec_data.SchemaResolverRegistry attribute)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataViewFileSystem._entries">_entries() (fsspec_data.DataViewFileSystem method)</a>
@@ -1215,8 +1221,6 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.AsyncDecodedBatchStream._identity">(fsspec_data.AsyncDecodedBatchStream attribute)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/xarray_zarr/index.html#fsspec_data.xarray_zarr._import_xarray">_import_xarray() (in module fsspec_data.xarray_zarr)</a>
 </li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataViewFileSystem._index_row">_index_row() (fsspec_data.DataViewFileSystem method)</a>
@@ -1235,6 +1239,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/view_write/index.html#fsspec_data.view_write.EncodedTableFile._invalidate">_invalidate (fsspec_data.view_write.EncodedTableFile attribute)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view._InvalidatingFile">_InvalidatingFile (class in fsspec_data.view)</a>
 </li>
       <li><a href="autoapi/fsspec_data/scan_identity/index.html#fsspec_data.scan_identity._json">_json() (in module fsspec_data.scan_identity)</a>
@@ -1268,15 +1274,31 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.CodecRegistry._loading">_loading (fsspec_data.CodecRegistry attribute)</a>
 
       <ul>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.ConverterRegistry._loading">(fsspec_data.ConverterRegistry attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/converters/index.html#fsspec_data.converters.ConverterRegistry._loading">(fsspec_data.converters.ConverterRegistry attribute)</a>
+</li>
         <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.CodecRegistry._loading">(fsspec_data.interchange.CodecRegistry attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaResolverRegistry._loading">(fsspec_data.schema.SchemaResolverRegistry attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaResolverRegistry._loading">(fsspec_data.SchemaResolverRegistry attribute)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.CodecRegistry._lock">_lock (fsspec_data.CodecRegistry attribute)</a>
 
       <ul>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.ConverterRegistry._lock">(fsspec_data.ConverterRegistry attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/converters/index.html#fsspec_data.converters.ConverterRegistry._lock">(fsspec_data.converters.ConverterRegistry attribute)</a>
+</li>
         <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.CodecRegistry._lock">(fsspec_data.interchange.CodecRegistry attribute)</a>
 </li>
         <li><a href="autoapi/fsspec_data/registration/index.html#fsspec_data.registration._FactoryRegistry._lock">(fsspec_data.registration._FactoryRegistry attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaResolverRegistry._lock">(fsspec_data.schema.SchemaResolverRegistry attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaResolverRegistry._lock">(fsspec_data.SchemaResolverRegistry attribute)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/view_write/index.html#fsspec_data.view_write.EncodedTableFile._max_batch_bytes">_max_batch_bytes (fsspec_data.view_write.EncodedTableFile attribute)</a>
@@ -1288,6 +1310,10 @@ window.runMermaid = runMermaid;</script>
       <ul>
         <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.DataFormat._missing_">(fsspec_data.interchange.DataFormat class method)</a>
 </li>
+        <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaFormat._missing_">(fsspec_data.schema.SchemaFormat class method)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaFormat._missing_">(fsspec_data.SchemaFormat class method)</a>
+</li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/async_scan/index.html#fsspec_data.async_scan.AsyncDecodedBatchStream._native">_native (fsspec_data.async_scan.AsyncDecodedBatchStream attribute)</a>
 
@@ -1297,6 +1323,10 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.AsyncTableWatcher._native">(fsspec_data.AsyncTableWatcher attribute)</a>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.CodecRegistry._native">(fsspec_data.CodecRegistry attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.ConverterRegistry._native">(fsspec_data.ConverterRegistry attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/converters/index.html#fsspec_data.converters.ConverterRegistry._native">(fsspec_data.converters.ConverterRegistry attribute)</a>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DecodedBatchStream._native">(fsspec_data.DecodedBatchStream attribute)</a>
 </li>
@@ -1317,6 +1347,10 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/scan_identity/index.html#fsspec_data.scan_identity.SourceIdentity._native">(fsspec_data.scan_identity.SourceIdentity attribute)</a>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.ScanIdentity._native">(fsspec_data.ScanIdentity attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaResolverRegistry._native">(fsspec_data.schema.SchemaResolverRegistry attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaResolverRegistry._native">(fsspec_data.SchemaResolverRegistry attribute)</a>
 </li>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SourceIdentity._native">(fsspec_data.SourceIdentity attribute)</a>
 </li>
@@ -1357,6 +1391,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource._node">(fsspec_data.writable.SinkDataSource method)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema._normalize_name">_normalize_name() (in module fsspec_data.schema)</a>
+</li>
       <li><a href="autoapi/fsspec_data/converters/index.html#fsspec_data.converters._normalize_type">_normalize_type() (in module fsspec_data.converters)</a>
 </li>
       <li><a href="autoapi/fsspec_data/json_schema/index.html#fsspec_data.json_schema._object_fields">_object_fields() (in module fsspec_data.json_schema)</a>
@@ -1385,6 +1421,12 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/sink/index.html#fsspec_data.sink._Options_contra">_Options_contra (in module fsspec_data.sink)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.Encoding._options_json">_options_json (fsspec_data.Encoding attribute)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.Encoding._options_json">(fsspec_data.interchange.Encoding attribute)</a>
+</li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/async_scan/index.html#fsspec_data.async_scan.AsyncDecodedBatchStream._owner">_owner (fsspec_data.async_scan.AsyncDecodedBatchStream attribute)</a>
 
       <ul>
@@ -1421,12 +1463,6 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/registration/index.html#fsspec_data.registration._protocol">_protocol() (in module fsspec_data.registration)</a>
 </li>
-      <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaResolverRegistry._providers">_providers (fsspec_data.schema.SchemaResolverRegistry attribute)</a>
-
-      <ul>
-        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaResolverRegistry._providers">(fsspec_data.SchemaResolverRegistry attribute)</a>
-</li>
-      </ul></li>
       <li><a href="autoapi/fsspec_data/sink/index.html#fsspec_data.sink._PublicationReceipt_co">_PublicationReceipt_co (in module fsspec_data.sink)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tables/index.html#fsspec_data.tables.TableWriter._publish">_publish() (fsspec_data.tables.TableWriter method)</a>
@@ -1470,9 +1506,13 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/async_scan/index.html#fsspec_data.async_scan._rust">_rust (in module fsspec_data.async_scan)</a>
 
       <ul>
+        <li><a href="autoapi/fsspec_data/converters/index.html#fsspec_data.converters._rust">(in module fsspec_data.converters)</a>
+</li>
         <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange._rust">(in module fsspec_data.interchange)</a>
 </li>
         <li><a href="autoapi/fsspec_data/scan_identity/index.html#fsspec_data.scan_identity._rust">(in module fsspec_data.scan_identity)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema._rust">(in module fsspec_data.schema)</a>
 </li>
         <li><a href="autoapi/fsspec_data/tables/index.html#fsspec_data.tables._rust">(in module fsspec_data.tables)</a>
 </li>
@@ -2107,6 +2147,12 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.DecodedBatchStream">(class in fsspec_data.interchange)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaResolverRegistry.decoder">decoder() (fsspec_data.schema.SchemaResolverRegistry method)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaResolverRegistry.decoder">(fsspec_data.SchemaResolverRegistry method)</a>
+</li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DEFAULT_CONVERTERS">DEFAULT_CONVERTERS (in module fsspec_data)</a>
 
       <ul>
@@ -2207,6 +2253,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/registration/index.html#fsspec_data.registration._FactoryRegistry.discover_entry_points">(fsspec_data.registration._FactoryRegistry attribute)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/fsspec_data/tests/test_schema_registration/index.html#fsspec_data.tests.test_schema_registration.document">document() (in module fsspec_data.tests.test_schema_registration)</a>
+</li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataViewFileSystem.drop">drop (fsspec_data.DataViewFileSystem attribute)</a>
 
       <ul>
@@ -2253,12 +2301,26 @@ window.runMermaid = runMermaid;</script>
       </ul></li>
       <li><a href="autoapi/fsspec_data/view_write/index.html#fsspec_data.view_write.EncodedTableFile">EncodedTableFile (class in fsspec_data.view_write)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.Encoding">Encoding (class in fsspec_data)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.Encoding">(class in fsspec_data.interchange)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.Codec.encoding">encoding (fsspec_data.Codec attribute)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.Codec.encoding">(fsspec_data.interchange.Codec attribute)</a>
+</li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.BatchReceipt.end">end (fsspec_data.BatchReceipt attribute)</a>
 
       <ul>
         <li><a href="autoapi/fsspec_data/tables/index.html#fsspec_data.tables.BatchReceipt.end">(fsspec_data.tables.BatchReceipt attribute)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.AsyncTableWatcher.end_reason">end_reason (fsspec_data.AsyncTableWatcher property)</a>
 
       <ul>
@@ -2269,8 +2331,6 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.TableWatcher.end_reason">(fsspec_data.TableWatcher property)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/tests/test_registration/index.html#fsspec_data.tests.test_registration.entry">entry() (in module fsspec_data.tests.test_registration)</a>
 </li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.ConverterRegistry.entry_point_group">entry_point_group (fsspec_data.ConverterRegistry attribute)</a>
@@ -2404,7 +2464,11 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.Codec.format">format (fsspec_data.Codec attribute)</a>
 
       <ul>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.Encoding.format">(fsspec_data.Encoding attribute)</a>
+</li>
         <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.Codec.format">(fsspec_data.interchange.Codec attribute)</a>
+</li>
+        <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.Encoding.format">(fsspec_data.interchange.Encoding attribute)</a>
 </li>
         <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaDocument.format">(fsspec_data.schema.SchemaDocument attribute)</a>
 </li>
@@ -2423,6 +2487,12 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="autoapi/test_kafka_view_writes/index.html#test_kafka_view_writes.FORMATS">(in module test_kafka_view_writes)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaResolverRegistry.formats">formats() (fsspec_data.schema.SchemaResolverRegistry method)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaResolverRegistry.formats">(fsspec_data.SchemaResolverRegistry method)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.RecoveryToken.from_json">from_json() (fsspec_data.RecoveryToken class method)</a>
@@ -2661,6 +2731,13 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li>
+    fsspec_data.tests.test_encodings
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/tests/test_encodings/index.html#module-fsspec_data.tests.test_encodings">module</a>
+</li>
+      </ul></li>
+      <li>
     fsspec_data.tests.test_registration
 
       <ul>
@@ -2679,6 +2756,13 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="autoapi/fsspec_data/tests/test_schema/index.html#module-fsspec_data.tests.test_schema">module</a>
+</li>
+      </ul></li>
+      <li>
+    fsspec_data.tests.test_schema_registration
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/tests/test_schema_registration/index.html#module-fsspec_data.tests.test_schema_registration">module</a>
 </li>
       </ul></li>
       <li>
@@ -3154,11 +3238,15 @@ window.runMermaid = runMermaid;</script>
 </li>
         <li><a href="autoapi/fsspec_data/tests/test_describe/index.html#module-fsspec_data.tests.test_describe">fsspec_data.tests.test_describe</a>
 </li>
+        <li><a href="autoapi/fsspec_data/tests/test_encodings/index.html#module-fsspec_data.tests.test_encodings">fsspec_data.tests.test_encodings</a>
+</li>
         <li><a href="autoapi/fsspec_data/tests/test_registration/index.html#module-fsspec_data.tests.test_registration">fsspec_data.tests.test_registration</a>
 </li>
         <li><a href="autoapi/fsspec_data/tests/test_scan_identity/index.html#module-fsspec_data.tests.test_scan_identity">fsspec_data.tests.test_scan_identity</a>
 </li>
         <li><a href="autoapi/fsspec_data/tests/test_schema/index.html#module-fsspec_data.tests.test_schema">fsspec_data.tests.test_schema</a>
+</li>
+        <li><a href="autoapi/fsspec_data/tests/test_schema_registration/index.html#module-fsspec_data.tests.test_schema_registration">fsspec_data.tests.test_schema_registration</a>
 </li>
         <li><a href="autoapi/fsspec_data/tests/test_sink_contract/index.html#module-fsspec_data.tests.test_sink_contract">fsspec_data.tests.test_sink_contract</a>
 </li>
@@ -3293,14 +3381,14 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.open_raw">(fsspec_data.writable.SinkDataSource method)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.open_sink">open_sink (in module fsspec_data)</a>
 
       <ul>
         <li><a href="autoapi/fsspec_data/registration/index.html#fsspec_data.registration.open_sink">(in module fsspec_data.registration)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.open_source">open_source (in module fsspec_data)</a>
 
       <ul>
@@ -3325,6 +3413,12 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/tests/test_registration/index.html#fsspec_data.tests.test_registration.Sink.open_writer">(fsspec_data.tests.test_registration.Sink method)</a>
 </li>
         <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkBinding.open_writer">(fsspec_data.writable.SinkBinding method)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.Encoding.options">options (fsspec_data.Encoding property)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.Encoding.options">(fsspec_data.interchange.Encoding property)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/tests/test_codec_registry/index.html#fsspec_data.tests.test_codec_registry.OrcCodec">OrcCodec (class in fsspec_data.tests.test_codec_registry)</a>
@@ -3451,8 +3545,6 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.WatchPosition.progress">(fsspec_data.WatchPosition attribute)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataWriter.progress_unit">progress_unit (fsspec_data.DataWriter property)</a>
 
       <ul>
@@ -3471,6 +3563,8 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.WatchPosition.progress_unit">(fsspec_data.WatchPosition attribute)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.SchemaPolicy.PROJECTION">PROJECTION (fsspec_data.interchange.SchemaPolicy attribute)</a>
 
       <ul>
@@ -3533,6 +3627,18 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaProvenance.provider">(fsspec_data.SchemaProvenance attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaResolverRegistry.provider">provider() (fsspec_data.schema.SchemaResolverRegistry method)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaResolverRegistry.provider">(fsspec_data.SchemaResolverRegistry method)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaResolverRegistry.providers">providers() (fsspec_data.schema.SchemaResolverRegistry method)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaResolverRegistry.providers">(fsspec_data.SchemaResolverRegistry method)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.RecoveryToken.publication_id">publication_id (fsspec_data.RecoveryToken attribute)</a>
@@ -3643,10 +3749,34 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.register_codec">(in module fsspec_data.interchange)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.register_converter">register_converter (in module fsspec_data)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/converters/index.html#fsspec_data.converters.register_converter">(in module fsspec_data.converters)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.CodecRegistry.register_encoding">register_encoding() (fsspec_data.CodecRegistry method)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.CodecRegistry.register_encoding">(fsspec_data.interchange.CodecRegistry method)</a>
+</li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SchemaResolverRegistry.register_provider">register_provider() (fsspec_data.schema.SchemaResolverRegistry method)</a>
 
       <ul>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SchemaResolverRegistry.register_provider">(fsspec_data.SchemaResolverRegistry method)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.register_schema_format">register_schema_format (in module fsspec_data)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.register_schema_format">(in module fsspec_data.schema)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.register_schema_provider">register_schema_provider (in module fsspec_data)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.register_schema_provider">(in module fsspec_data.schema)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.register_sink">register_sink (in module fsspec_data)</a>
@@ -3671,14 +3801,14 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view.DataViewFileSystem.renames">(fsspec_data.view.DataViewFileSystem attribute)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/tables/index.html#fsspec_data.tables.WatchEnd.REPLACED">REPLACED (fsspec_data.tables.WatchEnd attribute)</a>
 
       <ul>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.WatchEnd.REPLACED">(fsspec_data.WatchEnd attribute)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/tests/test_scan_identity/index.html#fsspec_data.tests.test_scan_identity.request">request() (in module fsspec_data.tests.test_scan_identity)</a>
 </li>
       <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.InterchangePlan.requested_format">requested_format (fsspec_data.interchange.InterchangePlan attribute)</a>
@@ -3767,6 +3897,12 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/tables/index.html#fsspec_data.tables.RecoveryToken.root">(fsspec_data.tables.RecoveryToken attribute)</a>
 </li>
         <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view.DataViewFileSystem.root">(fsspec_data.view.DataViewFileSystem attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.ConverterRegistry.routes">routes() (fsspec_data.ConverterRegistry method)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/converters/index.html#fsspec_data.converters.ConverterRegistry.routes">(fsspec_data.converters.ConverterRegistry method)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataViewFileSystem.row_limit">row_limit (fsspec_data.DataViewFileSystem attribute)</a>
@@ -3985,6 +4121,12 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.SinkDataSource.schema">(fsspec_data.writable.SinkDataSource method)</a>
 </li>
       </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SCHEMA_FORMAT_ENTRY_POINT_GROUP">SCHEMA_FORMAT_ENTRY_POINT_GROUP (in module fsspec_data)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SCHEMA_FORMAT_ENTRY_POINT_GROUP">(in module fsspec_data.schema)</a>
+</li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.schema_from_options">schema_from_options() (in module fsspec_data.schema)</a>
 </li>
       <li><a href="autoapi/fsspec_data/confluent/index.html#fsspec_data.confluent.ConfluentSchemaDocument.schema_id">schema_id (fsspec_data.confluent.ConfluentSchemaDocument attribute)</a>
@@ -3995,6 +4137,12 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view.DataViewFileSystem.schema_policy">(fsspec_data.view.DataViewFileSystem attribute)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.SCHEMA_PROVIDER_ENTRY_POINT_GROUP">SCHEMA_PROVIDER_ENTRY_POINT_GROUP (in module fsspec_data)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema.SCHEMA_PROVIDER_ENTRY_POINT_GROUP">(in module fsspec_data.schema)</a>
 </li>
       </ul></li>
   </ul></td>
@@ -4183,6 +4331,12 @@ window.runMermaid = runMermaid;</script>
 
       <ul>
         <li><a href="autoapi/fsspec_data/scan_identity/index.html#fsspec_data.scan_identity.SourceIdentity">(class in fsspec_data.scan_identity)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.CodecRegistry.split_path">split_path() (fsspec_data.CodecRegistry method)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.CodecRegistry.split_path">(fsspec_data.interchange.CodecRegistry method)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataViewFileSystem.spool_max_size">spool_max_size (fsspec_data.DataViewFileSystem attribute)</a>
@@ -4503,6 +4657,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_registration/index.html#fsspec_data.tests.test_registration.test_duplicate_entry_points_and_provider_failures_do_not_fall_back">test_duplicate_entry_points_and_provider_failures_do_not_fall_back() (in module fsspec_data.tests.test_registration)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/tests/test_schema_registration/index.html#fsspec_data.tests.test_schema_registration.test_duplicate_schema_entry_points_fail_without_import">test_duplicate_schema_entry_points_fail_without_import() (in module fsspec_data.tests.test_schema_registration)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_all/index.html#fsspec_data.tests.test_all.test_embedded_schema_codecs_do_not_infer">test_embedded_schema_codecs_do_not_infer() (in module fsspec_data.tests.test_all)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_embedded_write_schema_rejects_unexpected_fields">test_embedded_write_schema_rejects_unexpected_fields() (in module fsspec_data.tests.test_view_write)</a>
@@ -4515,6 +4671,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_codec_registry/index.html#fsspec_data.tests.test_codec_registry.test_encode_only_codec_does_not_advertise_file_table">test_encode_only_codec_does_not_advertise_file_table() (in module fsspec_data.tests.test_codec_registry)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/tests/test_encodings/index.html#fsspec_data.tests.test_encodings.test_encoded_uploads_validate_headers_and_publish">test_encoded_uploads_validate_headers_and_publish() (in module fsspec_data.tests.test_encodings)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_codec_registry/index.html#fsspec_data.tests.test_codec_registry.test_entry_point_is_lazy_and_explicit_registration_wins">test_entry_point_is_lazy_and_explicit_registration_wins() (in module fsspec_data.tests.test_codec_registry)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_codec_registry/index.html#fsspec_data.tests.test_codec_registry.test_entry_point_publication_race_uses_explicit_registration">test_entry_point_publication_race_uses_explicit_registration() (in module fsspec_data.tests.test_codec_registry)</a>
@@ -4522,6 +4680,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/tests/test_all/index.html#fsspec_data.tests.test_all.test_exact_rejects_nullability_widening">test_exact_rejects_nullability_widening() (in module fsspec_data.tests.test_all)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_all/index.html#fsspec_data.tests.test_all.test_exact_schema_plan">test_exact_schema_plan() (in module fsspec_data.tests.test_all)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_schema_registration/index.html#fsspec_data.tests.test_schema_registration.test_explicit_converter_skips_discovery_and_selected_handler_survives_replacement">test_explicit_converter_skips_discovery_and_selected_handler_survives_replacement() (in module fsspec_data.tests.test_schema_registration)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_registration/index.html#fsspec_data.tests.test_registration.test_explicit_registration_wins_during_entry_point_publication">test_explicit_registration_wins_during_entry_point_publication() (in module fsspec_data.tests.test_registration)</a>
 </li>
@@ -4563,12 +4723,12 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_all/index.html#fsspec_data.tests.test_all.test_interchange_plan_converts_parquet_to_arrow_with_compatible_cast">test_interchange_plan_converts_parquet_to_arrow_with_compatible_cast() (in module fsspec_data.tests.test_all)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/tests/test_all/index.html#fsspec_data.tests.test_all.test_interchange_request_plans_arrow_to_arrow">test_interchange_request_plans_arrow_to_arrow() (in module fsspec_data.tests.test_all)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_all/index.html#fsspec_data.tests.test_all.test_interchange_request_plans_registered_format_path">test_interchange_request_plans_registered_format_path() (in module fsspec_data.tests.test_all)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/tests/test_schema/index.html#fsspec_data.tests.test_schema.test_interchange_requests_resolve_references_for_direct_reads">test_interchange_requests_resolve_references_for_direct_reads() (in module fsspec_data.tests.test_schema)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_schema/index.html#fsspec_data.tests.test_schema.test_interchange_requests_use_their_schema_resolvers">test_interchange_requests_use_their_schema_resolvers() (in module fsspec_data.tests.test_schema)</a>
@@ -4644,6 +4804,10 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_scan_identity/index.html#fsspec_data.tests.test_scan_identity.test_mutating_inputs_does_not_change_stored_identity">test_mutating_inputs_does_not_change_stored_identity() (in module fsspec_data.tests.test_scan_identity)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/tests/test_encodings/index.html#fsspec_data.tests.test_encodings.test_named_encodings_read_write_and_views">test_named_encodings_read_write_and_views() (in module fsspec_data.tests.test_encodings)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_schema_registration/index.html#fsspec_data.tests.test_schema_registration.test_named_schema_provider_decoder_and_snapshot">test_named_schema_provider_decoder_and_snapshot() (in module fsspec_data.tests.test_schema_registration)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_registration/index.html#fsspec_data.tests.test_registration.test_native_first_lookup_discovers_python_entry_point">test_native_first_lookup_discovers_python_entry_point() (in module fsspec_data.tests.test_registration)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_codec_registry/index.html#fsspec_data.tests.test_codec_registry.test_native_lookup_loads_python_codec_entry_point">test_native_lookup_loads_python_codec_entry_point() (in module fsspec_data.tests.test_codec_registry)</a>
@@ -4665,6 +4829,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/tests/test_async_scan/index.html#fsspec_data.tests.test_async_scan.test_object_key_and_size_are_part_of_resolved_identity">test_object_key_and_size_are_part_of_resolved_identity() (in module fsspec_data.tests.test_async_scan)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_async_scan/index.html#fsspec_data.tests.test_async_scan.test_open_failure_does_not_close_configured_source">test_open_failure_does_not_close_configured_source() (in module fsspec_data.tests.test_async_scan)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_encodings/index.html#fsspec_data.tests.test_encodings.test_options_are_copied_and_invalid_options_rejected">test_options_are_copied_and_invalid_options_rejected() (in module fsspec_data.tests.test_encodings)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_describe/index.html#fsspec_data.tests.test_describe.test_parquet_range_scan_cancel_stops_data_fetches">test_parquet_range_scan_cancel_stops_data_fetches() (in module fsspec_data.tests.test_describe)</a>
 </li>
@@ -4718,6 +4884,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_view_write/index.html#fsspec_data.tests.test_view_write.test_pyarrow_writer_uses_binary_file_interface">test_pyarrow_writer_uses_binary_file_interface() (in module fsspec_data.tests.test_view_write)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/tests/test_encodings/index.html#fsspec_data.tests.test_encodings.test_python_codec_configuration_is_an_independent_handle">test_python_codec_configuration_is_an_independent_handle() (in module fsspec_data.tests.test_encodings)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_async_sources/index.html#fsspec_data.tests.test_async_sources.test_python_provider_error_identity_and_attributes_are_preserved">test_python_provider_error_identity_and_attributes_are_preserved() (in module fsspec_data.tests.test_async_sources)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_registration/index.html#fsspec_data.tests.test_registration.test_python_registration_is_visible_to_native_lookup">test_python_registration_is_visible_to_native_lookup() (in module fsspec_data.tests.test_registration)</a>
@@ -4737,6 +4905,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/tests/test_tables/index.html#fsspec_data.tests.test_tables.test_recovery_and_empty_table">test_recovery_and_empty_table() (in module fsspec_data.tests.test_tables)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_codec_registry/index.html#fsspec_data.tests.test_codec_registry.test_recursive_discovery_reports_error">test_recursive_discovery_reports_error() (in module fsspec_data.tests.test_codec_registry)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_encodings/index.html#fsspec_data.tests.test_encodings.test_registered_encoding_retains_configuration_after_replacement">test_registered_encoding_retains_configuration_after_replacement() (in module fsspec_data.tests.test_encodings)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_all/index.html#fsspec_data.tests.test_all.test_registry_contains_all_formats">test_registry_contains_all_formats() (in module fsspec_data.tests.test_all)</a>
 </li>
@@ -4771,6 +4941,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/tests/test_async_scan/index.html#fsspec_data.tests.test_async_scan.test_same_identity_keeps_consumer_deadlines_and_close_independent">test_same_identity_keeps_consumer_deadlines_and_close_independent() (in module fsspec_data.tests.test_async_scan)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_tables/index.html#fsspec_data.tests.test_tables.test_scan_rejects_unsupported_encoding_options">test_scan_rejects_unsupported_encoding_options() (in module fsspec_data.tests.test_tables)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_schema_registration/index.html#fsspec_data.tests.test_schema_registration.test_schema_entry_points_are_lazy_and_explicit_wins">test_schema_entry_points_are_lazy_and_explicit_wins() (in module fsspec_data.tests.test_schema_registration)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_tables/index.html#fsspec_data.tests.test_tables.test_schema_metadata_round_trip">test_schema_metadata_round_trip() (in module fsspec_data.tests.test_tables)</a>
 </li>

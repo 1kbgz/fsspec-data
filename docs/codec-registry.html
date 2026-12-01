@@ -314,6 +314,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_encodings/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_encodings</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
     </a>
@@ -326,6 +331,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_schema/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_schema</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_schema_registration/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_schema_registration</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -427,6 +437,9 @@
   <li class="fd-toc-item" data-depth="1">
     <a href="#python-callback-contract">Python callback contract</a>
   </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#encoding-options">Encoding options</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -503,9 +516,33 @@ through Arrow C data/stream interfaces. Cancellation is checked between synchron
 batch callbacks; it cannot interrupt a callback in progress. Encoders and decoders
 must validate their own file syntax. Built-in strict table-write checks remain in
 place; custom decoders are followed by exact destination-schema validation.</p>
-<p>There is no general codec-options argument in this registration interface.
-Configured codec objects can retain their own options. Shared per-operation
-compression/delimiter options and peer-specific filename parsers are separate APIs.</p>
+</section>
+<section id="encoding-options">
+<h2>Encoding options<a class="headerlink" href="#encoding-options" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">Encoding(format,</span> <span class="pre">options)</span></code> identifies a codec and its JSON-serializable options.
+Python copies the options; its <code class="docutils literal notranslate"><span class="pre">options</span></code> property returns a fresh copy.
+<code class="docutils literal notranslate"><span class="pre">registry.get(Encoding(&quot;csv&quot;,</span> <span class="pre">{&quot;delimiter&quot;:</span> <span class="pre">&quot;\t&quot;}))</span></code> and
+<code class="docutils literal notranslate"><span class="pre">registry.get(&quot;csv&quot;,</span> <span class="pre">options={&quot;delimiter&quot;:</span> <span class="pre">&quot;\t&quot;})</span></code> select independent configured
+handles. Rust exposes <code class="docutils literal notranslate"><span class="pre">Encoding</span></code>, <code class="docutils literal notranslate"><span class="pre">CodecOptions</span></code>, and <code class="docutils literal notranslate"><span class="pre">get_with_options</span></code>.
+<code class="docutils literal notranslate"><span class="pre">Codec.encoding</span></code> (Rust: <code class="docutils literal notranslate"><span class="pre">Codec::encoding()</span></code>) reports the underlying codec and options.</p>
+<p>CSV supports <code class="docutils literal notranslate"><span class="pre">delimiter</span></code> (one ASCII byte excluding quote, newline, carriage return,
+and NUL) and <code class="docutils literal notranslate"><span class="pre">compression</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;gzip&quot;</span></code>). Unknown options and unsupported
+compression values fail before I/O. Other built-ins reject nonempty options.
+Gzip inference may reject an incomplete compressed sample; an explicit schema or
+larger sample is required in that case. Compression does not impose a bound on
+codec allocations or decompressed input.</p>
+<p>The built-in names <code class="docutils literal notranslate"><span class="pre">tsv</span></code>, <code class="docutils literal notranslate"><span class="pre">csv.gz</span></code>, and <code class="docutils literal notranslate"><span class="pre">tsv.gz</span></code> select CSV with corresponding
+options. <code class="docutils literal notranslate"><span class="pre">register_encoding(name,</span> <span class="pre">encoding,</span> <span class="pre">suffixes=...,</span> <span class="pre">replace=False)</span></code> registers
+a configured snapshot under another name. Names and suffixes follow normal codec
+registration rules. Replacing the source codec does not change an existing named
+encoding; replacing that encoding affects new lookups. <code class="docutils literal notranslate"><span class="pre">split_path(path)</span></code> returns
+the filename stem and registered name, removing the entire matched suffix.</p>
+<p>A Python implementation can define <code class="docutils literal notranslate"><span class="pre">configure(options)</span></code> returning a new codec
+object with the same callback contract. Rust implements <code class="docutils literal notranslate"><span class="pre">Codec::configure</span></code> and
+reports its configuration through <code class="docutils literal notranslate"><span class="pre">Codec::options</span></code>. Unsupported options must fail;
+configuration must not mutate the registered implementation. Configured handles
+cross the C interface and retain their options. Encoded table retries include
+configuration in their identity; unconfigured encodings preserve existing keys.</p>
 </section>
 </section>
 
@@ -534,6 +571,9 @@ compression/delimiter options and peer-specific filename parsers are separate AP
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#python-callback-contract">Python callback contract</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#encoding-options">Encoding options</a>
   </li>
 </ul>
 

@@ -314,6 +314,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_encodings/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_encodings</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
     </a>
@@ -326,6 +331,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_schema/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_schema</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_schema_registration/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_schema_registration</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -419,7 +429,7 @@
     </button>
     <div id="fd-toc-mobile" hidden><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
-    <a href="#">How to register a codec</a>
+    <a href="#configure-csv-encodings">Configure CSV encodings</a>
   </li>
 </ul>
 </div>
@@ -487,6 +497,26 @@ shared registry before registering the codec, as described in
 <a class="reference internal" href="how-to-register-data-backends.html"><span class="std std-doc">How to register data backends</span></a>.</p>
 <p>See the <a class="reference internal" href="codec-registry.html"><span class="std std-doc">codec registry reference</span></a> for callback contracts,
 replacement behavior and memory limits.</p>
+<section id="configure-csv-encodings">
+<h2>Configure CSV encodings<a class="headerlink" href="#configure-csv-encodings" title="Link to this heading">¶</a></h2>
+<p>Select options directly for an operation:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_REGISTRY</span><span class="p">,</span> <span class="n">Encoding</span>
+
+<span class="n">codec</span> <span class="o">=</span> <span class="n">DEFAULT_REGISTRY</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">Encoding</span><span class="p">(</span><span class="s2">"csv"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"delimiter"</span><span class="p">:</span> <span class="s2">"|"</span><span class="p">,</span> <span class="s2">"compression"</span><span class="p">:</span> <span class="s2">"gzip"</span><span class="p">}))</span>
+<span class="n">payload</span> <span class="o">=</span> <span class="n">codec</span><span class="o">.</span><span class="n">encode_batches</span><span class="p">(</span><span class="n">batches</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>For file discovery and view mappings, register the configuration under a name:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">DEFAULT_REGISTRY</span><span class="o">.</span><span class="n">register_encoding</span><span class="p">(</span>
+    <span class="s2">"pipe-gzip"</span><span class="p">,</span>
+    <span class="n">Encoding</span><span class="p">(</span><span class="s2">"csv"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"delimiter"</span><span class="p">:</span> <span class="s2">"|"</span><span class="p">,</span> <span class="s2">"compression"</span><span class="p">:</span> <span class="s2">"gzip"</span><span class="p">}),</span>
+    <span class="n">suffixes</span><span class="o">=</span><span class="p">[</span><span class="s2">"pipe.gz"</span><span class="p">],</span>
+<span class="p">)</span>
+<span class="n">view</span> <span class="o">=</span> <span class="n">DataViewFileSystem</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">fo</span><span class="o">=</span><span class="s2">"/data"</span><span class="p">,</span> <span class="n">mapping</span><span class="o">=</span><span class="p">{</span><span class="s2">"table"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"pipe-gzip"</span><span class="p">]})</span>
+</pre></div>
+</div>
+<p>Use built-in <code class="docutils literal notranslate"><span class="pre">tsv</span></code>, <code class="docutils literal notranslate"><span class="pre">csv.gz</span></code>, or <code class="docutils literal notranslate"><span class="pre">tsv.gz</span></code> names when those configurations suffice.</p>
+</section>
 </section>
 
 
@@ -507,7 +537,7 @@ replacement behavior and memory limits.</p>
       <path class="fd-toc-thumb" fill="none" />
     </svg><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
-    <a href="#">How to register a codec</a>
+    <a href="#configure-csv-encodings">Configure CSV encodings</a>
   </li>
 </ul>
 

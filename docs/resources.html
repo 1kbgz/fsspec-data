@@ -316,6 +316,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_encodings/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_encodings</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
     </a>
@@ -328,6 +333,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_schema/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_schema</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_schema_registration/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_schema_registration</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -481,9 +491,10 @@
 </tbody>
 </table>
 <p><code class="docutils literal notranslate"><span class="pre">SchemaRef</span></code> copies storage options and omits them from its representation.
-<code class="docutils literal notranslate"><span class="pre">SchemaFormat</span></code> values are <code class="docutils literal notranslate"><span class="pre">arrow-json</span></code>, <code class="docutils literal notranslate"><span class="pre">arrow-ipc-schema</span></code>, <code class="docutils literal notranslate"><span class="pre">json-schema</span></code>, and
+Built-in <code class="docutils literal notranslate"><span class="pre">SchemaFormat</span></code> values are <code class="docutils literal notranslate"><span class="pre">arrow-json</span></code>, <code class="docutils literal notranslate"><span class="pre">arrow-ipc-schema</span></code>, <code class="docutils literal notranslate"><span class="pre">json-schema</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">avro-schema</span></code>. <code class="docutils literal notranslate"><span class="pre">.arrow</span></code>, <code class="docutils literal notranslate"><span class="pre">.ipc</span></code>, and <code class="docutils literal notranslate"><span class="pre">.arrowschema</span></code> infer <code class="docutils literal notranslate"><span class="pre">arrow-ipc-schema</span></code>, and <code class="docutils literal notranslate"><span class="pre">.avsc</span></code>
-infers <code class="docutils literal notranslate"><span class="pre">avro-schema</span></code>; other suffixes require an explicit format.</p>
+infers <code class="docutils literal notranslate"><span class="pre">avro-schema</span></code>; other suffixes require an explicit format. Additional names
+are accepted and normalized to lowercase; decoding requires a registered decoder.</p>
 <p><code class="docutils literal notranslate"><span class="pre">arrow-json</span></code> is an object with a <code class="docutils literal notranslate"><span class="pre">fields</span></code> list. Each field has <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code>, and
 optional <code class="docutils literal notranslate"><span class="pre">nullable</span></code> (default true). Types accept PyArrow aliases.
 <code class="docutils literal notranslate"><span class="pre">arrow-ipc-schema</span></code> accepts a serialized Arrow schema or Arrow IPC stream.
@@ -499,11 +510,23 @@ also accepts URL strings and reference mappings and normalizes them first.</p>
 </section>
 <section id="schemaresolverregistry">
 <h3><code class="docutils literal notranslate"><span class="pre">SchemaResolverRegistry</span></code><a class="headerlink" href="#schemaresolverregistry" title="Link to this heading">¶</a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">register(format,</span> <span class="pre">decoder)</span></code> installs a <code class="docutils literal notranslate"><span class="pre">bytes</span> <span class="pre">-&gt;</span> <span class="pre">pyarrow.Schema</span></code> decoder.
-<code class="docutils literal notranslate"><span class="pre">register_provider(protocol,</span> <span class="pre">provider)</span></code> installs a <code class="docutils literal notranslate"><span class="pre">SchemaRef</span> <span class="pre">-&gt;</span> <span class="pre">SchemaDocument</span></code>
+<p><code class="docutils literal notranslate"><span class="pre">register(format,</span> <span class="pre">decoder,</span> <span class="pre">replace=False)</span></code> installs a <code class="docutils literal notranslate"><span class="pre">bytes</span> <span class="pre">-&gt;</span> <span class="pre">pyarrow.Schema</span></code> decoder.
+<code class="docutils literal notranslate"><span class="pre">register_provider(protocol,</span> <span class="pre">provider,</span> <span class="pre">replace=False)</span></code> installs a <code class="docutils literal notranslate"><span class="pre">SchemaRef</span> <span class="pre">-&gt;</span> <span class="pre">SchemaDocument</span></code>
 provider. <code class="docutils literal notranslate"><span class="pre">resolve(reference)</span></code> invokes the provider and decoder and returns
 <code class="docutils literal notranslate"><span class="pre">ResolvedSchema</span></code>. Unregistered protocols use fsspec document loading. A reference
-format that disagrees with the provider’s document format raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
+format that disagrees with the provider’s document format raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.
+Duplicate explicit names require <code class="docutils literal notranslate"><span class="pre">replace=True</span></code>. <code class="docutils literal notranslate"><span class="pre">decoder(format)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">provider(protocol)</span></code> return selected callables that survive replacement.
+<code class="docutils literal notranslate"><span class="pre">formats()</span></code> and <code class="docutils literal notranslate"><span class="pre">providers()</span></code> list installed names without importing entry points.
+A new <code class="docutils literal notranslate"><span class="pre">SchemaResolverRegistry()</span></code> starts empty; <code class="docutils literal notranslate"><span class="pre">discover_entry_points=False</span></code>
+disables package discovery.</p>
+<p><code class="docutils literal notranslate"><span class="pre">register_schema_format</span></code>, <code class="docutils literal notranslate"><span class="pre">register_schema_provider</span></code>, and <code class="docutils literal notranslate"><span class="pre">register_converter</span></code>
+register on the process defaults. The default registries share native registrations
+through the data registry C interface. Explicit registrations precede lazy entry
+points, which precede built-ins. Entry-point groups are <code class="docutils literal notranslate"><span class="pre">fsspec_data.schema_formats</span></code>
+and <code class="docutils literal notranslate"><span class="pre">fsspec_data.schema_providers</span></code>; names are the format or protocol, respectively.
+Entries load a decoder or provider callable. Only the requested name is imported;
+duplicate names and recursive lookup fail explicitly.</p>
 </section>
 <section id="json-schema-to-arrow-document">
 <h3><code class="docutils literal notranslate"><span class="pre">json_schema_to_arrow(document)</span></code><a class="headerlink" href="#json-schema-to-arrow-document" title="Link to this heading">¶</a></h3>
@@ -554,13 +577,17 @@ mappings. Invalid option mappings raise <code class="docutils literal notranslat
 <td><p>Discovers descriptors once, unless discovery is disabled. Non-converter descriptors raise <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>; duplicate routes raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get(source_type,</span> <span class="pre">target_type)</span></code></p></td>
-<td><p>Loads entry points and returns a route; missing routes raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></td>
+<td><p>Checks explicit registrations, then loads entry points and returns a route; missing routes raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">convert(source_type,</span> <span class="pre">target_type,</span> <span class="pre">source,</span> <span class="pre">target=None,</span> <span class="pre">**options)</span></code></p></td>
 <td><p>Invokes the selected converter with the three option mappings.</p></td>
 </tr>
 </tbody>
 </table>
+<p><code class="docutils literal notranslate"><span class="pre">routes()</span></code> lists installed routes without importing entry points. Selected converters
+retain their implementation after replacement. Explicit routes take precedence over
+entry-point routes and built-ins. Converter entry-point names remain arbitrary;
+discovery imports their descriptors to learn routes when no explicit route matches.</p>
 <p><code class="docutils literal notranslate"><span class="pre">CONVERTER_ENTRY_POINT_GROUP</span></code> is <code class="docutils literal notranslate"><span class="pre">fsspec_data.converters</span></code>.
 <code class="docutils literal notranslate"><span class="pre">DEFAULT_CONVERTERS</span></code> includes <code class="docutils literal notranslate"><span class="pre">zarr</span> <span class="pre">-&gt;</span> <span class="pre">xarray</span></code> and <code class="docutils literal notranslate"><span class="pre">xarray</span> <span class="pre">-&gt;</span> <span class="pre">zarr</span></code>; dependencies
 are installed with the <code class="docutils literal notranslate"><span class="pre">xarray</span></code> extra.</p>
@@ -585,7 +612,7 @@ through their dedicated mapping and <code class="docutils literal notranslate"><
 <td><p><code class="docutils literal notranslate"><span class="pre">url</span></code>, optional <code class="docutils literal notranslate"><span class="pre">format</span></code>, optional <code class="docutils literal notranslate"><span class="pre">filesystem</span></code>, and provider <code class="docutils literal notranslate"><span class="pre">options</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SchemaFormat</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">ArrowIpc</span></code>, <code class="docutils literal notranslate"><span class="pre">ArrowJson</span></code>, <code class="docutils literal notranslate"><span class="pre">JsonSchema</span></code>, and <code class="docutils literal notranslate"><span class="pre">Avro</span></code>, with the Python names.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ArrowIpc</span></code>, <code class="docutils literal notranslate"><span class="pre">ArrowJson</span></code>, <code class="docutils literal notranslate"><span class="pre">JsonSchema</span></code>, <code class="docutils literal notranslate"><span class="pre">Avro</span></code>, and <code class="docutils literal notranslate"><span class="pre">Named(String)</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SchemaResolverRegistry</span></code></p></td>
 <td><p>Decoders by format, providers by protocol, and filesystems by protocol.</p></td>
@@ -604,7 +631,7 @@ through their dedicated mapping and <code class="docutils literal notranslate"><
 </tr>
 </tbody>
 </table>
-<p><code class="docutils literal notranslate"><span class="pre">SchemaResolverRegistry::default()</span></code> and <code class="docutils literal notranslate"><span class="pre">DEFAULT_SCHEMA_RESOLVERS</span></code> decode every schema format,
+<p><code class="docutils literal notranslate"><span class="pre">SchemaResolverRegistry::default()</span></code> and <code class="docutils literal notranslate"><span class="pre">DEFAULT_SCHEMA_RESOLVERS</span></code> decode built-in schema formats,
 read <code class="docutils literal notranslate"><span class="pre">file://</span></code> and bare paths with <code class="docutils literal notranslate"><span class="pre">fsspec_rs::LocalFs</span></code>, and, with the <code class="docutils literal notranslate"><span class="pre">confluent</span></code> feature,
 resolve <code class="docutils literal notranslate"><span class="pre">confluent://</span></code> references. <code class="docutils literal notranslate"><span class="pre">SchemaResolverRegistry::empty()</span></code> has none of these.
 <code class="docutils literal notranslate"><span class="pre">resolve</span></code> uses the provider for the reference’s protocol if there is one; otherwise it reads
@@ -614,6 +641,19 @@ the URL through the reference’s filesystem or the registered one. <code class=
 Schema document as text so fields keep the order of <code class="docutils literal notranslate"><span class="pre">properties</span></code>. Both follow the
 <code class="docutils literal notranslate"><span class="pre">arrow-json</span></code> and JSON Schema rules above. Confluent options are <code class="docutils literal notranslate"><span class="pre">registry_url</span></code>, <code class="docutils literal notranslate"><span class="pre">username</span></code>
 and <code class="docutils literal notranslate"><span class="pre">password</span></code> together, and <code class="docutils literal notranslate"><span class="pre">timeout</span></code> in seconds; custom headers are Python-only.</p>
+<p>Rust default registrations use <code class="docutils literal notranslate"><span class="pre">register_schema_format</span></code>, <code class="docutils literal notranslate"><span class="pre">register_schema_provider</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">register_converter</span></code>. Schema registries expose <code class="docutils literal notranslate"><span class="pre">register_format</span></code> and
+<code class="docutils literal notranslate"><span class="pre">register_provider_shared</span></code> with explicit replacement flags; legacy mutable
+<code class="docutils literal notranslate"><span class="pre">register_decoder</span></code> and <code class="docutils literal notranslate"><span class="pre">register_provider</span></code> retain their replacement behavior.
+<code class="docutils literal notranslate"><span class="pre">ConverterRegistry::try_routes()</span></code> queries a shared registry; <code class="docutils literal notranslate"><span class="pre">routes()</span></code> lists local
+entries. Callbacks and entry-point imports run outside Rust registry locks.</p>
+<p>Native converters consume <code class="docutils literal notranslate"><span class="pre">ConversionEndpoint</span></code> URLs and string-valued option maps
+and return <code class="docutils literal notranslate"><span class="pre">()</span></code>. Python converters invoked in Python retain arbitrary object inputs
+and return values. Native calls to Python converters pass URL strings and discard
+the Python return value. Schema providers and converters crossing the C interface
+accept URLs and string-valued storage options; explicit Rust filesystem instances
+are rejected with <code class="docutils literal notranslate"><span class="pre">NotSupported</span></code>, never silently discarded. Direct Rust calls keep
+support for explicit filesystem instances.</p>
 </section>
 </section>
 
