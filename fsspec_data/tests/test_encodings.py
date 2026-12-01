@@ -98,3 +98,12 @@ def test_python_codec_configuration_is_an_independent_handle():
     assert configured.encoding.options == {"delimiter": "|"}
     with pytest.raises(ValueError, match="unknown CSV option"):
         registry.get("configurable", options={"unsupported": True})
+
+
+@pytest.mark.parametrize("timezone", ["UTC", "America/New_York"])
+@pytest.mark.parametrize("encoding", ["csv", "tsv", "csv.gz"])
+def test_named_timezones_roundtrip(timezone, encoding):
+    batch = pa.record_batch({"timestamp": pa.array([0, 1710054000000, None], type=pa.timestamp("ms", timezone))})
+    codec = DEFAULT_REGISTRY.get(encoding)
+    encoded = codec.encode_batches([batch])
+    assert codec.decode_batches(encoded, schema=batch.schema).batches[0] == batch
