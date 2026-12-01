@@ -229,6 +229,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/renderers/index.html">
+      <span class="fd-link-text">fsspec_data.renderers</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/s3/index.html">
       <span class="fd-link-text">fsspec_data.s3</span>
     </a>
@@ -321,6 +326,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_renderers/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_renderers</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -451,6 +461,9 @@
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#schema-and-converter-operations">Schema and converter operations</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#view-renderer-operations">View renderer operations</a>
   </li>
 </ul>
 </div>
@@ -824,6 +837,48 @@ report their underlying codec here. <code class="docutils literal notranslate"><
 handle. Old codec providers can omit configuration metadata for unconfigured
 codecs and reject <code class="docutils literal notranslate"><span class="pre">CONFIGURE_CODEC</span></code>.</p>
 </section>
+<section id="view-renderer-operations">
+<h2>View renderer operations<a class="headerlink" href="#view-renderer-operations" title="Link to this heading">¶</a></h2>
+<p>These operations extend version 1 without changing handle or response layouts.
+Hosts built before this extension reject them as unsupported.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Operation</p></th>
+<th class="head"><p>Handle</p></th>
+<th class="head"><p>Input</p></th>
+<th class="head"><p>Result</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>90 <code class="docutils literal notranslate"><span class="pre">REGISTER_VIEW_RENDERER</span></code></p></td>
+<td><p>Registry</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">facet</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">replace</span></code>; renderer child handle</p></td>
+<td><p>Null</p></td>
+</tr>
+<tr class="row-odd"><td><p>91 <code class="docutils literal notranslate"><span class="pre">GET_VIEW_RENDERER</span></code></p></td>
+<td><p>Registry</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">facet</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code> and retained renderer handle, or <code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>92 <code class="docutils literal notranslate"><span class="pre">VIEW_RENDERERS</span></code></p></td>
+<td><p>Registry</p></td>
+<td><p>Empty object</p></td>
+<td><p>Installed <code class="docutils literal notranslate"><span class="pre">[facet,</span> <span class="pre">name]</span></code> pairs</p></td>
+</tr>
+<tr class="row-odd"><td><p>93 <code class="docutils literal notranslate"><span class="pre">RENDER_VIEW</span></code></p></td>
+<td><p>Renderer</p></td>
+<td><p>JSON facet payload</p></td>
+<td><p>Raw reader handle containing output bytes</p></td>
+</tr>
+</tbody>
+</table>
+<p>The facets are <code class="docutils literal notranslate"><span class="pre">metadata</span></code>, <code class="docutils literal notranslate"><span class="pre">schema</span></code>, and <code class="docutils literal notranslate"><span class="pre">index</span></code>. Payloads match the
+<a class="reference internal" href="view-renderers.html"><span class="std std-doc">renderer reference</span></a>. A renderer supports concurrent calls;
+returned raw readers serialize reads and seeks. Rendering completes before the
+reader is returned. No filesystem handles, Arrow objects, or arbitrary Python
+objects cross this interface. Handles retain the selected implementation across
+registry replacement. Output and error ownership follow the common rules above.</p>
+</section>
 </section>
 
 
@@ -866,6 +921,9 @@ codecs and reject <code class="docutils literal notranslate"><span class="pre">C
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#schema-and-converter-operations">Schema and converter operations</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#view-renderer-operations">View renderer operations</a>
   </li>
 </ul>
 

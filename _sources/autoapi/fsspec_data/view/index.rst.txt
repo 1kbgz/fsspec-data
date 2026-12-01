@@ -43,7 +43,7 @@ Module Contents
 
 .. py:data:: _FORMS
 
-.. py:function:: _valid_form(facet, form)
+.. py:function:: _valid_form(facet, form, renderers)
 
 .. py:class:: ViewEntry
 
@@ -74,7 +74,7 @@ Module Contents
 
 
 
-.. py:class:: DataViewFileSystem(fo: str = '', target_protocol: str | None = None, target_options: dict[str, Any] | None = None, fs: fsspec.AbstractFileSystem | None = None, source: fsspec_data.describe.DataSource | None = None, mapping: collections.abc.Mapping[str, collections.abc.Sequence[str]] | None = None, provided_schema: fsspec_data.schema.SchemaInput = None, requested_schema: fsspec_data.schema.SchemaInput = None, schema_policy: fsspec_data.interchange.SchemaPolicy | str = SchemaPolicy.EXACT, renames: collections.abc.Mapping[str, str] | None = None, defaults: collections.abc.Mapping[str, Any] | None = None, drop: collections.abc.Sequence[str] | None = None, casts: collections.abc.Mapping[str, str] | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, spool_max_size: int = 8 * 1024 * 1024, **kwargs: Any)
+.. py:class:: DataViewFileSystem(fo: str = '', target_protocol: str | None = None, target_options: dict[str, Any] | None = None, fs: fsspec.AbstractFileSystem | None = None, source: fsspec_data.describe.DataSource | None = None, mapping: collections.abc.Mapping[str, collections.abc.Sequence[str]] | None = None, renderers: fsspec_data.renderers.ViewRendererRegistry | None = None, provided_schema: fsspec_data.schema.SchemaInput = None, requested_schema: fsspec_data.schema.SchemaInput = None, schema_policy: fsspec_data.interchange.SchemaPolicy | str = SchemaPolicy.EXACT, renames: collections.abc.Mapping[str, str] | None = None, defaults: collections.abc.Mapping[str, Any] | None = None, drop: collections.abc.Sequence[str] | None = None, casts: collections.abc.Mapping[str, str] | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, spool_max_size: int = 8 * 1024 * 1024, **kwargs: Any)
 
    Bases: :py:obj:`fsspec.implementations.chained.ChainedFileSystem`
 
@@ -144,6 +144,9 @@ Module Contents
    .. py:attribute:: root
       :value: ''
 
+
+
+   .. py:attribute:: renderers
 
 
    .. py:attribute:: mapping
@@ -403,6 +406,9 @@ Module Contents
    .. py:method:: _render(entry: ViewEntry, output) -> None
 
 
+   .. py:method:: _document(entry: ViewEntry, value, output) -> None
+
+
    .. py:method:: _index_row(node: fsspec_data.describe.Node) -> dict[str, Any]
 
 
@@ -430,7 +436,7 @@ Module Contents
    .. py:method:: __getattr__(name: str) -> Any
 
 
-.. py:function:: _validate_mapping(mapping: collections.abc.Mapping[str, collections.abc.Sequence[str]]) -> dict[str, list[str]]
+.. py:function:: _validate_mapping(mapping: collections.abc.Mapping[str, collections.abc.Sequence[str]], renderers=DEFAULT_VIEW_RENDERERS) -> dict[str, list[str]]
 
 .. py:function:: _basename(path: str) -> str
 

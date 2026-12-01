@@ -17,6 +17,8 @@ Constructor parameters:
   the view uses its `describe`; otherwise it wraps it in `FileDataSource`.
 - `source: DataSource | None`: a data source to view directly instead of a filesystem.
 - `mapping`: the forms to show for each facet. Defaults to `DEFAULT_MAPPING`.
+- `renderers: ViewRendererRegistry | None`: registry for metadata, schema, and index
+  forms. Defaults to `DEFAULT_VIEW_RENDERERS`; see [view renderers](view-renderers.md).
 - `provided_schema`: the schema to decode CSV and JSONL sources with instead of inferring
   one, and to check self-describing sources against: a `pyarrow.Schema`, nested schema
   options, or a schema reference.
@@ -1246,3 +1248,10 @@ Cancellation, deadlines and execution buffer limits remain per consumer. Equal l
 identities do not authorize sharing cancellation state, bypassing a consumer's limits,
 or skipping authorization and version checks. These execution rules must be enforced
 separately by any future read-sharing implementation.
+
+## Document renderers
+
+`DataViewFileSystem(renderers=registry)` uses a local `ViewRendererRegistry` for
+metadata, schema, and index forms. Omit `renderers` to use `DEFAULT_VIEW_RENDERERS`.
+Registered forms extend the default forms above; table forms use `CodecRegistry`.
+See the [renderer reference](view-renderers.md) for callbacks and entry points.

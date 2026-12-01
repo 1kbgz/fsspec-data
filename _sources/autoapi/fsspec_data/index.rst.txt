@@ -19,6 +19,7 @@ Submodules
    /autoapi/fsspec_data/interchange/index
    /autoapi/fsspec_data/json_schema/index
    /autoapi/fsspec_data/registration/index
+   /autoapi/fsspec_data/renderers/index
    /autoapi/fsspec_data/s3/index
    /autoapi/fsspec_data/scan_identity/index
    /autoapi/fsspec_data/schema/index
@@ -49,6 +50,7 @@ Attributes
    fsspec_data.open_source
    fsspec_data.register_sink
    fsspec_data.register_source
+   fsspec_data.DEFAULT_VIEW_RENDERERS
    fsspec_data.DEFAULT_SCHEMA_RESOLVERS
    fsspec_data.SCHEMA_FORMAT_ENTRY_POINT_GROUP
    fsspec_data.SCHEMA_PROVIDER_ENTRY_POINT_GROUP
@@ -93,6 +95,7 @@ Classes
    fsspec_data.SchemaPolicy
    fsspec_data.DataSinkRegistry
    fsspec_data.DataSourceRegistry
+   fsspec_data.ViewRendererRegistry
    fsspec_data.S3ParquetSource
    fsspec_data.ScanIdentity
    fsspec_data.SourceIdentity
@@ -132,6 +135,7 @@ Functions
    fsspec_data.scan_parquet_async
    fsspec_data.plan_schema
    fsspec_data.json_schema_to_arrow
+   fsspec_data.register_view_renderer
    fsspec_data.resolve_schema
 
 
@@ -1072,6 +1076,55 @@ Package Contents
 
 .. py:data:: register_source
 
+.. py:data:: DEFAULT_VIEW_RENDERERS
+
+.. py:class:: ViewRendererRegistry(*, discover_entry_points: bool = True, _shared: bool = False)
+
+   Named document renderers. Callbacks receive JSON-compatible data and return bytes.
+
+
+   .. py:attribute:: _native
+
+
+   .. py:attribute:: _discover_entry_points
+      :value: True
+
+
+
+   .. py:attribute:: _entries
+      :value: None
+
+
+
+   .. py:attribute:: _lock
+
+
+   .. py:attribute:: _loading
+
+
+   .. py:method:: register(facet: str, name: str, renderer: ViewRenderer, *, replace: bool = False) -> None
+
+
+   .. py:method:: _discover(facet: str, name: str) -> None
+
+
+   .. py:method:: get(facet: str, name: str) -> ViewRenderer | None
+
+      Return a retained renderer, or None if no renderer matches.
+
+
+
+   .. py:method:: names() -> tuple[tuple[str, str], ...]
+
+      Installed (facet, format) pairs, without importing entry points.
+
+
+
+.. py:function:: register_view_renderer(facet: str, name: str, renderer: ViewRenderer, *, replace: bool = False) -> None
+
+   Register a renderer in the process-wide Rust/Python registry.
+
+
 .. py:class:: S3ParquetSource(bucket: str, *, storage_options: collections.abc.Mapping[str, str | bool | int | float] | None = None, cache_bytes: int = 64 * 1024 * 1024)
 
    Bases: :py:obj:`fsspec_data.describe.DataSource`
@@ -2011,7 +2064,7 @@ Package Contents
 .. py:data:: DEFAULT_MAPPING
    :type:  dict[str, list[str]]
 
-.. py:class:: DataViewFileSystem(fo: str = '', target_protocol: str | None = None, target_options: dict[str, Any] | None = None, fs: fsspec.AbstractFileSystem | None = None, source: fsspec_data.describe.DataSource | None = None, mapping: collections.abc.Mapping[str, collections.abc.Sequence[str]] | None = None, provided_schema: fsspec_data.schema.SchemaInput = None, requested_schema: fsspec_data.schema.SchemaInput = None, schema_policy: fsspec_data.interchange.SchemaPolicy | str = SchemaPolicy.EXACT, renames: collections.abc.Mapping[str, str] | None = None, defaults: collections.abc.Mapping[str, Any] | None = None, drop: collections.abc.Sequence[str] | None = None, casts: collections.abc.Mapping[str, str] | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, spool_max_size: int = 8 * 1024 * 1024, **kwargs: Any)
+.. py:class:: DataViewFileSystem(fo: str = '', target_protocol: str | None = None, target_options: dict[str, Any] | None = None, fs: fsspec.AbstractFileSystem | None = None, source: fsspec_data.describe.DataSource | None = None, mapping: collections.abc.Mapping[str, collections.abc.Sequence[str]] | None = None, renderers: fsspec_data.renderers.ViewRendererRegistry | None = None, provided_schema: fsspec_data.schema.SchemaInput = None, requested_schema: fsspec_data.schema.SchemaInput = None, schema_policy: fsspec_data.interchange.SchemaPolicy | str = SchemaPolicy.EXACT, renames: collections.abc.Mapping[str, str] | None = None, defaults: collections.abc.Mapping[str, Any] | None = None, drop: collections.abc.Sequence[str] | None = None, casts: collections.abc.Mapping[str, str] | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, spool_max_size: int = 8 * 1024 * 1024, **kwargs: Any)
 
    Bases: :py:obj:`fsspec.implementations.chained.ChainedFileSystem`
 
@@ -2081,6 +2134,9 @@ Package Contents
    .. py:attribute:: root
       :value: ''
 
+
+
+   .. py:attribute:: renderers
 
 
    .. py:attribute:: mapping
@@ -2338,6 +2394,9 @@ Package Contents
 
 
    .. py:method:: _render(entry: ViewEntry, output) -> None
+
+
+   .. py:method:: _document(entry: ViewEntry, value, output) -> None
 
 
    .. py:method:: _index_row(node: fsspec_data.describe.Node) -> dict[str, Any]

@@ -14,6 +14,7 @@ Functions
    fsspec_data.tests.test_encodings.test_registered_encoding_retains_configuration_after_replacement
    fsspec_data.tests.test_encodings.test_encoded_uploads_validate_headers_and_publish
    fsspec_data.tests.test_encodings.test_python_codec_configuration_is_an_independent_handle
+   fsspec_data.tests.test_encodings.test_named_timezones_roundtrip
 
 
 Module Contents
@@ -28,4 +29,6 @@ Module Contents
 .. py:function:: test_encoded_uploads_validate_headers_and_publish(view, name)
 
 .. py:function:: test_python_codec_configuration_is_an_independent_handle()
+
+.. py:function:: test_named_timezones_roundtrip(timezone, encoding)
 

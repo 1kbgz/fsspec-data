@@ -231,6 +231,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/renderers/index.html">
+      <span class="fd-link-text">fsspec_data.renderers</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/s3/index.html">
       <span class="fd-link-text">fsspec_data.s3</span>
     </a>
@@ -323,6 +328,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_renderers/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_renderers</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -607,6 +617,9 @@
   <li class="fd-toc-item" data-depth="1">
     <a href="#scan-identity">Scan identity</a>
   </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#document-renderers">Document renderers</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -632,6 +645,8 @@ filesystem.</p></li>
 the view uses its <code class="docutils literal notranslate"><span class="pre">describe</span></code>; otherwise it wraps it in <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">source:</span> <span class="pre">DataSource</span> <span class="pre">|</span> <span class="pre">None</span></code>: a data source to view directly instead of a filesystem.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">mapping</span></code>: the forms to show for each facet. Defaults to <code class="docutils literal notranslate"><span class="pre">DEFAULT_MAPPING</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">renderers:</span> <span class="pre">ViewRendererRegistry</span> <span class="pre">|</span> <span class="pre">None</span></code>: registry for metadata, schema, and index
+forms. Defaults to <code class="docutils literal notranslate"><span class="pre">DEFAULT_VIEW_RENDERERS</span></code>; see <a class="reference internal" href="view-renderers.html"><span class="std std-doc">view renderers</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">provided_schema</span></code>: the schema to decode CSV and JSONL sources with instead of inferring
 one, and to check self-describing sources against: a <code class="docutils literal notranslate"><span class="pre">pyarrow.Schema</span></code>, nested schema
 options, or a schema reference.</p></li>
@@ -1975,6 +1990,13 @@ identities do not authorize sharing cancellation state, bypassing a consumer’s
 or skipping authorization and version checks. These execution rules must be enforced
 separately by any future read-sharing implementation.</p>
 </section>
+<section id="document-renderers">
+<h2>Document renderers<a class="headerlink" href="#document-renderers" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">DataViewFileSystem(renderers=registry)</span></code> uses a local <code class="docutils literal notranslate"><span class="pre">ViewRendererRegistry</span></code> for
+metadata, schema, and index forms. Omit <code class="docutils literal notranslate"><span class="pre">renderers</span></code> to use <code class="docutils literal notranslate"><span class="pre">DEFAULT_VIEW_RENDERERS</span></code>.
+Registered forms extend the default forms above; table forms use <code class="docutils literal notranslate"><span class="pre">CodecRegistry</span></code>.
+See the <a class="reference internal" href="view-renderers.html"><span class="std std-doc">renderer reference</span></a> for callbacks and entry points.</p>
+</section>
 </section>
 
 
@@ -2186,6 +2208,9 @@ separately by any future read-sharing implementation.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#scan-identity">Scan identity</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#document-renderers">Document renderers</a>
   </li>
 </ul>
 

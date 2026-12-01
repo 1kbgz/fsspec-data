@@ -1,0 +1,98 @@
+fsspec_data.renderers
+=====================
+
+.. py:module:: fsspec_data.renderers
+
+.. autoapi-nested-parse::
+
+   Registration for metadata, schema, and index file renderers.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   fsspec_data.renderers.VIEW_RENDERER_ENTRY_POINT_GROUP
+   fsspec_data.renderers.ViewRenderer
+   fsspec_data.renderers.DEFAULT_VIEW_RENDERERS
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.renderers.ViewRendererRegistry
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.renderers._key
+   fsspec_data.renderers.register_view_renderer
+
+
+Module Contents
+---------------
+
+.. py:data:: VIEW_RENDERER_ENTRY_POINT_GROUP
+   :value: 'fsspec_data.view_renderers'
+
+
+.. py:data:: ViewRenderer
+
+.. py:function:: _key(facet: str, name: str) -> tuple[str, str]
+
+.. py:class:: ViewRendererRegistry(*, discover_entry_points: bool = True, _shared: bool = False)
+
+   Named document renderers. Callbacks receive JSON-compatible data and return bytes.
+
+
+   .. py:attribute:: _native
+
+
+   .. py:attribute:: _discover_entry_points
+      :value: True
+
+
+
+   .. py:attribute:: _entries
+      :value: None
+
+
+
+   .. py:attribute:: _lock
+
+
+   .. py:attribute:: _loading
+
+
+   .. py:method:: register(facet: str, name: str, renderer: ViewRenderer, *, replace: bool = False) -> None
+
+
+   .. py:method:: _discover(facet: str, name: str) -> None
+
+
+   .. py:method:: get(facet: str, name: str) -> ViewRenderer | None
+
+      Return a retained renderer, or None if no renderer matches.
+
+
+
+   .. py:method:: names() -> tuple[tuple[str, str], ...]
+
+      Installed (facet, format) pairs, without importing entry points.
+
+
+
+.. py:data:: DEFAULT_VIEW_RENDERERS
+
+.. py:function:: register_view_renderer(facet: str, name: str, renderer: ViewRenderer, *, replace: bool = False) -> None
+
+   Register a renderer in the process-wide Rust/Python registry.
+
+
