@@ -139,8 +139,6 @@ Module Contents
 
 
    .. py:attribute:: source
-      :value: None
-
 
 
    .. py:attribute:: root
