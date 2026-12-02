@@ -78,6 +78,25 @@ Override `scan_request` only when the backend can preserve the complete request'
 semantics. Apply residual predicates before any offset or limit; skipping impossible
 Parquet row groups alone does not satisfy the filter.
 
+## Split backend and local filtering
+
+Use `FilterPlan` when implementing a source that can execute only part of a filter:
+
+```python
+from fsspec_data import FilterPlan
+
+plan = FilterPlan(request.filter, backend.accepts_exact_filter)
+backend_filter = plan.accepted
+local_filter = plan.residual
+```
+
+Validate the original request against the source schema first. Send `backend_filter`
+to the backend and retain columns needed by `local_filter` in its output. Apply the
+local filter before the request's row offset, final projection and output limits.
+Return `False` from `accepts_exact_filter` for an expression that can only narrow a read,
+such as a Parquet statistics check. See the
+[planning contract](api.md#filter-acceptance-and-residuals) for conjunction and disjunction rules.
+
 ## Produce encoded output
 
 Call `convert` when the consumer requires one encoded byte buffer:

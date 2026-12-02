@@ -242,3 +242,362 @@ fn native_file_sources_filter_parquet_and_other_codecs() {
         );
     }
 }
+
+fn filtered(batch: RecordBatch, expression: serde_json::Value) -> crate::Result<Vec<RecordBatch>> {
+    let stream = crate::DecodedStream::new(
+        batch.schema(),
+        Box::new(vec![Ok(batch)].into_iter()),
+        StreamOptions::default(),
+        CancellationToken::new(),
+    )?;
+    let request: ScanRequest = serde_json::from_value(json!({"filter":expression}))?;
+    request
+        .apply(stream, StreamOptions::default(), CancellationToken::new())?
+        .collect_batches()
+}
+
+#[test]
+fn scalar_filters_preserve_null_and_float_semantics() {
+    use arrow::array::{ArrayRef, BooleanArray, Float64Array, UInt64Array};
+    let cases: Vec<(ArrayRef, serde_json::Value, Vec<usize>)> = vec![
+        (
+            Arc::new(BooleanArray::from(vec![Some(false), Some(true), None])),
+            json!(true),
+            vec![1, 1, 1, 2, 0, 1],
+        ),
+        (
+            Arc::new(UInt64Array::from(vec![Some(0), Some(u64::MAX), None])),
+            json!(u64::MAX),
+            vec![1, 1, 1, 2, 0, 1],
+        ),
+        (
+            Arc::new(StringArray::from(vec![Some("a"), Some("z"), None])),
+            json!("z"),
+            vec![1, 1, 1, 2, 0, 1],
+        ),
+        (
+            Arc::new(Float64Array::from(vec![
+                Some(-0.0),
+                Some(0.0),
+                Some(f64::NAN),
+                Some(1.0),
+                None,
+            ])),
+            json!(0),
+            vec![2, 2, 0, 2, 1, 3],
+        ),
+    ];
+    for (array, value, counts) in cases {
+        let batch = RecordBatch::try_from_iter(vec![("x", array)]).unwrap();
+        for (op, count) in ["eq", "ne", "lt", "le", "gt", "ge"].into_iter().zip(counts) {
+            let result = filtered(
+                batch.clone(),
+                json!({"op":"compare", "column":"x", "comparison":op, "value":value}),
+            )
+            .unwrap();
+            assert_eq!(
+                result.iter().map(|b| b.num_rows()).sum::<usize>(),
+                count,
+                "{op} {value}"
+            );
+        }
+    }
+}
+
+#[test]
+fn junction_membership_and_null_filters() {
+    let (_, batch) = data(true);
+    for (expression, count) in [
+        (json!({"op":"is_null","column":"n"}), 2),
+        (json!({"op":"is_not_null","column":"n"}), 7),
+        (json!({"op":"in","column":"n","values":[1,20]}), 2),
+        (json!({"op":"in","column":"n","values":[]}), 0),
+        (json!({"op":"and","filters":[]}), 9),
+        (json!({"op":"or","filters":[]}), 0),
+        (
+            json!({"op":"or","filters":[{"op":"is_null","column":"n"},{"op":"in","column":"n","values":[1]}]}),
+            3,
+        ),
+        (
+            json!({"op":"and","filters":[{"op":"is_not_null","column":"n"},{"op":"in","column":"n","values":[1]}]}),
+            1,
+        ),
+    ] {
+        let batches = filtered(batch.clone(), expression).unwrap();
+        assert_eq!(batches.iter().map(|b| b.num_rows()).sum::<usize>(), count);
+    }
+}
+
+#[test]
+fn scalar_validation_rejects_coercion_overflow_and_unsupported_types() {
+    use arrow::datatypes::{DataType, Field, Schema};
+    for (dtype, value) in [
+        (DataType::Boolean, json!(1)),
+        (DataType::Int64, json!(true)),
+        (DataType::UInt64, json!(-1)),
+        (DataType::Float64, json!(9_007_199_254_740_993u64)),
+        (DataType::Float64, json!("1")),
+        (DataType::Utf8, json!(1)),
+        (DataType::Date32, json!(1)),
+        (DataType::Int8, json!(128)),
+        (DataType::UInt8, json!(256)),
+    ] {
+        let schema = Schema::new(vec![Field::new("x", dtype, true)]);
+        let request: ScanRequest = serde_json::from_value(
+            json!({"filter":{"op":"compare","column":"x","comparison":"eq","value":value}}),
+        )
+        .unwrap();
+        assert!(request.validate(&schema).is_err(), "{schema:?} {value}");
+    }
+    let ambiguous = Schema::new(vec![
+        Field::new("x", DataType::Int64, true),
+        Field::new("x", DataType::Int64, true),
+    ]);
+    let request = ScanRequest {
+        columns: Some(vec!["x".into()]),
+        ..Default::default()
+    };
+    assert!(matches!(
+        request.validate(&ambiguous),
+        Err(crate::InterchangeError::AmbiguousField(_))
+    ));
+}
+
+#[test]
+fn partition_only_splits_conjunctions() {
+    use crate::FilterExpr;
+    let accepted: FilterExpr =
+        serde_json::from_value(json!({"op":"is_null","column":"n"})).unwrap();
+    let residual: FilterExpr =
+        serde_json::from_value(json!({"op":"in","column":"n","values":[1]})).unwrap();
+    let or = FilterExpr::Or {
+        filters: vec![accepted.clone(), residual.clone()],
+    };
+    let expression = FilterExpr::And {
+        filters: vec![
+            accepted.clone(),
+            FilterExpr::And {
+                filters: vec![residual.clone(), or.clone()],
+            },
+        ],
+    };
+    let plan = expression.partition(&|f| matches!(f, FilterExpr::IsNull { .. }));
+    assert_eq!(plan.accepted, Some(accepted));
+    assert_eq!(
+        plan.residual,
+        Some(FilterExpr::And {
+            filters: vec![residual, or.clone()]
+        })
+    );
+    assert_eq!(or.partition(&|_| false).residual, Some(or));
+    assert_eq!(expression.partition(&|_| true).accepted, Some(expression));
+    let empty = FilterExpr::And { filters: vec![] };
+    assert_eq!(empty.partition(&|_| false).residual, Some(empty));
+}
+
+#[test]
+fn partitioned_execution_matches_complete_filter() {
+    use crate::FilterExpr;
+    let (_, batch) = data(true);
+    let expression: FilterExpr = serde_json::from_value(json!({"op":"and","filters":[
+        {"op":"compare","column":"n","comparison":"ge","value":10},
+        {"op":"or","filters":[{"op":"in","column":"n","values":[10,21]},{"op":"is_null","column":"n"}]}
+    ]})).unwrap();
+    let plan = expression.partition(&|f| matches!(f, FilterExpr::Compare { .. }));
+    let expected = filtered(batch.clone(), serde_json::to_value(expression).unwrap()).unwrap();
+    let accepted = filtered(batch, serde_json::to_value(plan.accepted.unwrap()).unwrap()).unwrap();
+    let actual = filtered(
+        accepted[0].clone(),
+        serde_json::to_value(plan.residual.unwrap()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn typed_statistics_pruning_agrees_with_row_filtering() {
+    use arrow::array::{ArrayRef, BooleanArray, Float64Array, Int32Array, UInt32Array};
+    let arrays: Vec<(ArrayRef, serde_json::Value)> = vec![
+        (
+            Arc::new(BooleanArray::from(vec![
+                None,
+                None,
+                Some(false),
+                Some(false),
+                Some(true),
+                Some(true),
+            ])),
+            json!(true),
+        ),
+        (
+            Arc::new(Int32Array::from(vec![
+                None,
+                None,
+                Some(1),
+                Some(2),
+                Some(10),
+                Some(11),
+            ])),
+            json!(10),
+        ),
+        (
+            Arc::new(StringArray::from(vec![
+                None,
+                None,
+                Some("a"),
+                Some("b"),
+                Some("y"),
+                Some("z"),
+            ])),
+            json!("y"),
+        ),
+        (
+            Arc::new(UInt32Array::from(vec![
+                None,
+                None,
+                Some(0),
+                Some(1),
+                Some(u32::MAX),
+                Some(u32::MAX),
+            ])),
+            json!(u32::MAX),
+        ),
+        (
+            Arc::new(Float64Array::from(vec![
+                None,
+                None,
+                Some(-0.0),
+                Some(0.0),
+                Some(f64::NAN),
+                Some(1.0),
+            ])),
+            json!(0),
+        ),
+    ];
+    for (array, value) in arrays {
+        let batch = RecordBatch::try_from_iter(vec![("x", array)]).unwrap();
+        let mut bytes = Vec::new();
+        let properties = WriterProperties::builder()
+            .set_max_row_group_row_count(Some(2))
+            .build();
+        let mut writer =
+            ArrowWriter::try_new(&mut bytes, batch.schema(), Some(properties)).unwrap();
+        writer.write(&batch).unwrap();
+        writer.close().unwrap();
+        let expressions = [
+            json!({"op":"is_null","column":"x"}),
+            json!({"op":"is_not_null","column":"x"}),
+            json!({"op":"in","column":"x","values":[value]}),
+            json!({"op":"and","filters":[{"op":"is_not_null","column":"x"},{"op":"compare","column":"x","comparison":"eq","value":value}]}),
+            json!({"op":"or","filters":[{"op":"is_null","column":"x"},{"op":"compare","column":"x","comparison":"ne","value":value}]}),
+        ];
+        for expression in expressions {
+            let expected = filtered(batch.clone(), expression.clone())
+                .unwrap()
+                .iter()
+                .map(|b| b.num_rows())
+                .sum::<usize>();
+            let request: ScanRequest =
+                serde_json::from_value(json!({"filter":expression})).unwrap();
+            let result = ParquetCodec
+                .decode_reader_request(
+                    Box::new(Cursor::new(bytes.clone())),
+                    None,
+                    &request,
+                    StreamOptions::default(),
+                    CancellationToken::new(),
+                )
+                .unwrap()
+                .collect_batches()
+                .unwrap();
+            assert_eq!(result.iter().map(|b| b.num_rows()).sum::<usize>(), expected);
+        }
+    }
+}
+
+#[test]
+fn scan_rejects_schema_changes_and_preserves_source_errors() {
+    let (_, batch) = data(true);
+    let other = RecordBatch::try_from_iter(vec![(
+        "other",
+        Arc::new(Int64Array::from(vec![1])) as arrow::array::ArrayRef,
+    )])
+    .unwrap();
+    for item in [
+        Ok(other),
+        Err(crate::InterchangeError::InvalidFilter(
+            "source failed".into(),
+        )),
+    ] {
+        let stream = crate::DecodedStream::new(
+            batch.schema(),
+            Box::new(vec![item].into_iter()),
+            StreamOptions::default(),
+            CancellationToken::new(),
+        )
+        .unwrap();
+        assert!(ScanRequest::default()
+            .apply(stream, StreamOptions::default(), CancellationToken::new())
+            .unwrap()
+            .collect_batches()
+            .is_err());
+    }
+}
+
+#[test]
+fn generic_and_sink_bound_sources_filter_before_limits() {
+    use crate::{DataSource, DecodedStream, Facet, Node, Result, SinkDataSource};
+    struct Records(RecordBatch);
+    impl DataSource for Records {
+        fn describe(&self, path: &str) -> Result<Node> {
+            Ok(Node::new(path, [Facet::Table]))
+        }
+        fn schema(&self, _: &str) -> Result<arrow::datatypes::SchemaRef> {
+            Ok(self.0.schema())
+        }
+        fn scan(
+            &self,
+            _: &str,
+            options: StreamOptions,
+            cancellation: CancellationToken,
+        ) -> Result<DecodedStream> {
+            assert_eq!(options.row_limit, None);
+            assert_eq!(options.byte_limit, None);
+            DecodedStream::new(
+                self.0.schema(),
+                Box::new(vec![Ok(self.0.clone())].into_iter()),
+                options,
+                cancellation,
+            )
+        }
+    }
+    let source = SinkDataSource::<crate::sink::ManifestTableSink>::new(
+        Arc::new(Records(data(true).1)),
+        Default::default(),
+    );
+    let request = request(json!({"op":"compare","column":"n","comparison":"ge","value":10}));
+    let batches = source
+        .scan_request(
+            "rows",
+            &request,
+            StreamOptions {
+                row_limit: Some(1),
+                ..Default::default()
+            },
+            CancellationToken::new(),
+        )
+        .unwrap()
+        .collect_batches()
+        .unwrap();
+    assert_eq!(batches[0].num_rows(), 1);
+    assert_eq!(batches[0].num_columns(), 2);
+    assert_eq!(
+        batches[0]
+            .column(0)
+            .as_any()
+            .downcast_ref::<StringArray>()
+            .unwrap()
+            .value(0),
+        "e"
+    );
+}
