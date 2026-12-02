@@ -12,7 +12,7 @@ use fsspec_data::sink::{
     WriteMode,
 };
 use fsspec_data::watch::{ManifestWatcher, WatchOptions, WatchPosition};
-use fsspec_data::{CancellationToken, ScanSelection, StreamOptions};
+use fsspec_data::{CancellationToken, StreamOptions};
 use fsspec_rs::{ErrorKind, FilesystemRegistry, FsOptions, OperationError, SharedFileSystem};
 use pyo3::prelude::*;
 use serde_json::json;
@@ -420,6 +420,34 @@ pub(super) struct NativeTableSnapshot {
 #[pymethods]
 impl NativeTableSnapshot {
     #[getter]
+    fn independent_source(&self) -> bool {
+        self.resources.is_some()
+    }
+
+    fn scan_identity(
+        &self,
+        source: &super::scan_identity::PythonSourceIdentity,
+        request: &str,
+        batch_size: usize,
+        row_limit: Option<usize>,
+        byte_limit: Option<usize>,
+    ) -> PyResult<super::scan_identity::PythonScanIdentity> {
+        let request = super::filters::scan_request(Some(request), None, 0)?;
+        self.snapshot
+            .scan_identity(
+                source.0.clone(),
+                &request,
+                StreamOptions {
+                    batch_size,
+                    row_limit,
+                    byte_limit,
+                },
+            )
+            .map(super::scan_identity::PythonScanIdentity)
+            .map_err(to_python_error)
+    }
+
+    #[getter]
     fn schema(&self) -> PyArrowType<Schema> {
         PyArrowType(self.snapshot.manifest().schema.clone())
     }
@@ -444,14 +472,12 @@ impl NativeTableSnapshot {
         max_batch_bytes: usize,
         read_chunk_size: usize,
         timeout: Option<f64>,
+        request: Option<&str>,
     ) -> PyResult<Bound<'py, PyAny>> {
         super::async_tables::scan_with_resources(
             py,
             self.snapshot.clone(),
-            ScanSelection {
-                columns,
-                row_offset,
-            },
+            super::filters::scan_request(request, columns, row_offset)?,
             StreamOptions {
                 batch_size,
                 row_limit,
@@ -471,14 +497,12 @@ impl NativeTableSnapshot {
         row_limit: Option<usize>,
         byte_limit: Option<usize>,
         row_offset: usize,
+        request: Option<&str>,
     ) -> PyResult<(PyArrowType<Schema>, Py<NativeBatchStream>)> {
         let stream = self
             .snapshot
-            .scan(
-                ScanSelection {
-                    columns,
-                    row_offset,
-                },
+            .scan_request(
+                super::filters::scan_request(request, columns, row_offset)?,
                 StreamOptions {
                     batch_size,
                     row_limit,

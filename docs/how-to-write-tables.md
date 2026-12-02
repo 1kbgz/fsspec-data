@@ -233,6 +233,27 @@ async with await snapshot.scan_async(batch_size=1024, deadline=deadline) as batc
 Use `generation=` on `snapshot_async` to pin an older publication. For S3, pass
 `s3://bucket/prefix` and `storage_options=` to `ManifestTable`.
 
+To filter a saved version before applying a limit, pass a structured request:
+
+```python
+from fsspec_data import ScanRequest
+
+request = ScanRequest(
+    columns=["value"],
+    row_offset=5,
+    filter={"op": "compare", "column": "value", "comparison": "gt", "value": 10},
+)
+async with await snapshot.scan_async(request=request, row_limit=100) as batches:
+    async for batch in batches:
+        print(batch.to_pydict())
+```
+
+The offset and limit count matching rows across parts. Use the same request with
+`snapshot.scan(request=request)` for synchronous reads. Keep the snapshot when comparing `stream.identity` between scans. Local snapshots on one
+`ManifestTable` also compare consistently across sync and async scans. Each async S3
+snapshot has a separate client and source identity.
+Part checksums are verified even when a filter excludes all rows in a fetched part.
+
 To consume later publications, use `watch_async`. Save a position after processing
 its batch, and supply it as `start=` when resuming:
 

@@ -728,3 +728,80 @@ def test_invalid_cache_budget_is_rejected_before_io(store, cache_bytes):
     with pytest.raises((OverflowError, TypeError, ValueError)):
         S3ParquetSource("test", storage_options=store.options, cache_bytes=cache_bytes)
     assert not store.requests
+
+
+def test_structured_filters_prune_ranges_and_keep_shared_outputs_independent(store):
+    from fsspec_data import ScanRequest
+
+    async def read(source, value):
+        request = ScanRequest(columns=["b"], filter={"op": "compare", "column": "a", "comparison": "ge", "value": value})
+        async with await source.scan_async("rows.parquet", request=request, batch_size=2) as scan:
+            return scan.identity, pa.Table.from_batches([batch async for batch in scan]).column("b").to_pylist()
+
+    async def run():
+        async with S3ParquetSource("test", storage_options=store.options) as source:
+            first, values = await read(source, 4)
+            assert values == list(range(24, 32))
+            before = len(store.requests)
+            second, values = await read(source, 8)
+            assert values == list(range(28, 32))
+            assert second != first
+            assert [method for method, _, _ in store.requests[before:]] == ["HEAD"]
+            again, _ = await read(source, 8)
+            assert again == second
+            async with await source.scan_async(
+                "rows.parquet",
+                request=ScanRequest(
+                    columns=["b", "b"],
+                    row_offset=1,
+                    filter={
+                        "op": "compare",
+                        "column": "a",
+                        "comparison": "ge",
+                        "value": 8,
+                    },
+                ),
+                row_limit=2,
+            ) as scan:
+                result = pa.Table.from_batches([batch async for batch in scan])
+                assert result.column(0).to_pylist() == [29, 30]
+                assert result.column(1).equals(result.column(0))
+        metadata = pq.read_metadata(pa.BufferReader(store.data))
+        for index in range(3):
+            chunk = metadata.row_group(0).column(index)
+            start = chunk.dictionary_page_offset or chunk.data_page_offset
+            end = start + chunk.total_compressed_size
+            for method, bounds, _ in store.requests:
+                if method == "GET":
+                    a, b = map(int, bounds.removeprefix("bytes=").split("-"))
+                    assert not (a < end and b >= start)
+
+    asyncio.run(run())
+
+
+def test_filtered_async_scan_limits_and_invalid_schema(store):
+    from fsspec_data import ScanRequest
+
+    async def run():
+        request = ScanRequest(filter={"op": "compare", "column": "a", "comparison": "gt", "value": 100})
+        async with await scan_parquet_async("s3://test/rows.parquet", storage_options=store.options, request=request, byte_limit=0) as scan:
+            assert [batch async for batch in scan] == []
+        for limit in ("byte_limit", "max_batch_bytes"):
+            async with await scan_parquet_async(
+                "s3://test/rows.parquet",
+                storage_options=store.options,
+                request=ScanRequest(filter={"op": "is_not_null", "column": "a"}),
+                byte_limit=1 if limit == "byte_limit" else None,
+                max_batch_bytes=1 if limit == "max_batch_bytes" else 64 * 1024 * 1024,
+            ) as scan:
+                with pytest.raises(ValueError, match="byte"):
+                    await anext(scan)
+        with pytest.raises(ValueError):
+            await scan_parquet_async(
+                "s3://test/rows.parquet",
+                storage_options=store.options,
+                request=ScanRequest(filter={"op": "is_null", "column": "absent"}),
+                row_limit=0,
+            )
+
+    asyncio.run(run())

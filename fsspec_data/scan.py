@@ -87,3 +87,13 @@ class FilterPlan:
     @property
     def residual(self) -> dict[str, Any] | None:
         return json.loads(self._json)["residual"]
+
+
+def _request_json(request: ScanRequest | None, columns: Sequence[str] | None, row_offset: int) -> str | None:
+    if request is None:
+        return None
+    if not isinstance(request, ScanRequest):
+        raise TypeError("request must be a ScanRequest")
+    if columns is not None or row_offset != 0:
+        raise ValueError("request cannot be combined with columns or row_offset")
+    return request._json

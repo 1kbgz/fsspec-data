@@ -391,7 +391,7 @@ fn compare(
 }
 
 impl PreparedFilter {
-    fn evaluate(&self, batch: &RecordBatch) -> Result<BooleanArray> {
+    pub(crate) fn evaluate(&self, batch: &RecordBatch) -> Result<BooleanArray> {
         Ok(match self {
             Self::Compare {
                 index,

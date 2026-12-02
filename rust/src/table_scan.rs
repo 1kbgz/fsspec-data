@@ -1,6 +1,8 @@
 //! Checksum-verified Parquet scans of immutable table snapshots.
 use crate::manifest::Snapshot;
-use crate::{CancellationToken, DecodedStream, InterchangeError, ScanSelection, StreamOptions};
+use crate::{
+    CancellationToken, DecodedStream, InterchangeError, ScanRequest, ScanSelection, StreamOptions,
+};
 use arrow::array::RecordBatch;
 use arrow::datatypes::Schema;
 use bytes::Bytes;
@@ -18,6 +20,37 @@ fn corrupt(error: impl std::fmt::Display) -> InterchangeError {
 }
 
 impl Snapshot {
+    /// Filter verified parts before applying a matching-row offset and global limits.
+    /// Full part checksums are verified before any rows from that part are returned.
+    pub fn scan_request(
+        self: &Arc<Self>,
+        request: ScanRequest,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> crate::Result<DecodedStream> {
+        request.validate(&self.manifest().schema)?;
+        if request.filter.is_none() {
+            return self.scan(
+                ScanSelection {
+                    columns: request.columns,
+                    row_offset: request.row_offset,
+                },
+                options,
+                cancellation,
+            );
+        }
+        let input = self.scan(
+            request.read_selection(),
+            StreamOptions {
+                row_limit: None,
+                byte_limit: None,
+                ..options
+            },
+            cancellation.clone(),
+        )?;
+        request.apply(input, options, cancellation)
+    }
+
     /// Read listed parts on demand. Entire encoded parts are verified before decoding.
     /// Parts wholly before the row offset are skipped without fetching them.
     pub fn scan(

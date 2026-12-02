@@ -15,6 +15,7 @@ from typing import Any, Self
 import pyarrow as pa
 from fsspec import AbstractFileSystem
 
+from .scan import ScanRequest, _request_json
 from .scan_identity import ScanIdentity
 
 _rust = import_module(".fsspec_data", __package__)
@@ -34,7 +35,7 @@ class AsyncDecodedBatchStream:
 
     @property
     def identity(self) -> ScanIdentity | None:
-        """Resolved native S3 request identity; None for providers without identity support."""
+        """Resolved source/snapshot request identity; None when the provider has no identity support."""
         return self._identity
 
     def __aiter__(self) -> AsyncDecodedBatchStream:
@@ -131,6 +132,7 @@ async def scan_parquet_async(
     storage_options: Mapping[str, str | bool | int | float] | None = None,
     columns: Sequence[str] | None = None,
     row_offset: int = 0,
+    request: ScanRequest | None = None,
     batch_size: int = 1024,
     row_limit: int | None = None,
     byte_limit: int | None = None,
@@ -145,6 +147,7 @@ async def scan_parquet_async(
     by the scan; its reads and close must be awaitable, its size known, and seeks
     must be asynchronous or operate on a cached cursor without I/O.
     """
+    request_json = _request_json(request, columns, row_offset)
     if deadline is not None and not math.isfinite(deadline):
         raise ValueError("deadline must be finite")
     loop = asyncio.get_running_loop()
@@ -172,7 +175,7 @@ async def scan_parquet_async(
             if size < 0:
                 raise ValueError("async file size must be nonnegative")
             timeout = None if deadline is None else max(0.0, deadline - loop.time())
-            native = _rust.async_parquet_file(provider, size, *arguments, timeout)
+            native = _rust.async_parquet_file(provider, size, *arguments, timeout, request_json)
         except BaseException:
             with suppress(Exception, asyncio.CancelledError):
                 await asyncio.shield(provider._close())
@@ -186,7 +189,7 @@ async def scan_parquet_async(
             raise ValueError("S3 URL must include a bucket and object key")
         options = _s3_options(storage_options)
         timeout = None if deadline is None else max(0.0, deadline - loop.time())
-        native = _rust.async_parquet_scan(bucket, f"s3://{bucket}/{key}", options, *arguments, timeout)
+        native = _rust.async_parquet_scan(bucket, f"s3://{bucket}/{key}", options, *arguments, timeout, request_json)
     return await _open_scan(native)
 
 

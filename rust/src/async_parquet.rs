@@ -20,7 +20,8 @@ use parquet::errors::ParquetError;
 use parquet::file::metadata::{ParquetMetaData, ParquetMetaDataReader};
 
 use crate::{
-    CancellationToken, InterchangeError, ParquetCodec, Result, ScanSelection, StreamOptions,
+    CancellationToken, InterchangeError, ParquetCodec, Result, ScanRequest, ScanSelection,
+    StreamOptions,
 };
 
 /// Buffer limits apply per scan, independently of the file's shared I/O budget.
@@ -270,6 +271,28 @@ impl ParquetCodec {
         options: AsyncScanOptions,
         cancellation: CancellationToken,
     ) -> Result<AsyncDecodedStream> {
+        self.decode_async_request(
+            file,
+            ScanRequest {
+                columns: selection.columns,
+                row_offset: selection.row_offset,
+                filter: None,
+            },
+            options,
+            cancellation,
+        )
+        .await
+    }
+
+    /// Filter before matching-row offset, projection and output limits. Uses the
+    /// same handle ownership, cancellation and buffer limits as `decode_async`.
+    pub async fn decode_async_request<F: AsyncFsFile + 'static>(
+        &self,
+        file: F,
+        request: ScanRequest,
+        options: AsyncScanOptions,
+        cancellation: CancellationToken,
+    ) -> Result<AsyncDecodedStream> {
         let (requests, mut request_rx) = mpsc::unbounded();
         let (batches, batch_rx) = mpsc::unbounded();
         let (ready, initialized) = oneshot::channel();
@@ -320,14 +343,44 @@ impl ParquetCodec {
                             .await?
                             .map_err(crate::parquet_ranges::interchange_error)?;
                         let metadata = builder.schema().metadata().clone();
-                        let builder =
-                            crate::codec::select_parquet(builder, &selection, options.stream)?;
+                        let filtered = request.filter.is_some();
+                        if filtered {
+                            request.validate(builder.schema())?;
+                        }
+                        let selection = if filtered {
+                            request.read_selection()
+                        } else {
+                            ScanSelection {
+                                columns: request.columns.clone(),
+                                row_offset: request.row_offset,
+                            }
+                        };
+                        let input_options = if filtered {
+                            StreamOptions {
+                                row_limit: None,
+                                byte_limit: None,
+                                ..options.stream
+                            }
+                        } else {
+                            options.stream
+                        };
+                        let builder = crate::codec::select_parquet_filtered(
+                            builder,
+                            &selection,
+                            input_options,
+                            request.filter.as_ref(),
+                        )?;
                         let mut reader = builder
                             .build()
                             .map_err(crate::parquet_ranges::interchange_error)?;
                         let schema =
                             Arc::new(reader.schema().as_ref().clone().with_metadata(metadata));
-                        let indices = selection
+                        let filter = request
+                            .filter
+                            .as_ref()
+                            .map(|f| f.prepare(&schema))
+                            .transpose()?;
+                        let indices = request
                             .columns
                             .as_ref()
                             .map(|columns| {
@@ -345,13 +398,42 @@ impl ParquetCodec {
                             return Ok(());
                         }
                         let mut emitted_bytes = 0usize;
+                        let mut offset = if filtered { request.row_offset } else { 0 };
+                        let mut remaining = options.stream.row_limit;
                         while control.wait(request_rx.next()).await?.is_some() {
-                            let Some(batch) = control.wait(reader.next()).await? else {
+                            if remaining == Some(0) {
+                                break;
+                            }
+                            let batch = loop {
+                                let Some(batch) = control.wait(reader.next()).await? else {
+                                    break None;
+                                };
+                                let mut batch = batch
+                                    .map_err(crate::parquet_ranges::interchange_error)?
+                                    .with_schema(schema.clone())?;
+                                if let Some(filter) = &filter {
+                                    batch = arrow::compute::filter_record_batch(
+                                        &batch,
+                                        &filter.evaluate(&batch)?,
+                                    )?;
+                                }
+                                control.check()?;
+                                let skipped = offset.min(batch.num_rows());
+                                offset -= skipped;
+                                let count = remaining
+                                    .unwrap_or(usize::MAX)
+                                    .min(batch.num_rows() - skipped);
+                                if count == 0 {
+                                    continue;
+                                }
+                                break Some(batch.slice(skipped, count));
+                            };
+                            let Some(mut batch) = batch else {
                                 break;
                             };
-                            let mut batch = batch
-                                .map_err(crate::parquet_ranges::interchange_error)?
-                                .with_schema(schema.clone())?;
+                            if let Some(remaining) = &mut remaining {
+                                *remaining -= batch.num_rows();
+                            }
                             if let Some(indices) = &indices {
                                 batch = batch.project(indices)?;
                             }

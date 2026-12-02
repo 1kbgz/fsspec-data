@@ -6,7 +6,7 @@ use arrow::array::RecordBatch;
 use arrow::pyarrow::PyArrowType;
 use fsspec_data::{
     AsyncDecodedStream, AsyncScanOptions, CancellationToken, InterchangeError, ParquetCodec,
-    ScanIdentity, ScanSelection, SourceIdentity, StreamOptions,
+    ScanIdentity, ScanRequest, SourceIdentity, StreamOptions,
 };
 use fsspec_rs::async_files::{AsyncContext, AsyncFile, AsyncFilesystem, Limits};
 use fsspec_rs::async_io::{Operation, Value};
@@ -111,7 +111,7 @@ struct Session {
     source: Source,
     state: Mutex<State>,
     cancellation: CancellationToken,
-    selection: ScanSelection,
+    request: ScanRequest,
     options: AsyncScanOptions,
 }
 
@@ -137,9 +137,9 @@ impl Session {
 
     async fn decode(&self, file: impl AsyncFsFile + 'static) -> PyResult<AsyncDecodedStream> {
         ParquetCodec
-            .decode_async(
+            .decode_async_request(
                 file,
-                self.selection.clone(),
+                self.request.clone(),
                 self.options,
                 self.cancellation.clone(),
             )
@@ -226,14 +226,12 @@ impl NativeAsyncParquetScan {
                     let Value::Info(info) = session.operation(&mut state, operation).await? else {
                         unreachable!()
                     };
-                    let identity = ScanIdentity::new(
+                    let identity = ScanIdentity::for_request(
                         source.identity.clone(),
                         info.name.clone(),
                         serde_json::json!({"etag": info.extra["etag"], "size": info.size}),
-                        session.selection.clone(),
+                        &session.request,
                         session.options.stream,
-                        serde_json::Value::Null,
-                        serde_json::Value::Null,
                         serde_json::json!({"codec": "parquet"}),
                     )
                     .map_err(scan_error)?;
@@ -281,7 +279,7 @@ impl NativeAsyncParquetScan {
 }
 
 #[pyfunction]
-#[pyo3(signature = (bucket, path, storage_options, columns, row_offset, batch_size, row_limit, byte_limit, max_range_bytes, max_batch_bytes, read_chunk_size, timeout))]
+#[pyo3(signature = (bucket, path, storage_options, columns, row_offset, batch_size, row_limit, byte_limit, max_range_bytes, max_batch_bytes, read_chunk_size, timeout, request=None))]
 #[allow(clippy::too_many_arguments)]
 fn async_parquet_scan(
     bucket: &str,
@@ -296,7 +294,9 @@ fn async_parquet_scan(
     max_batch_bytes: usize,
     read_chunk_size: usize,
     timeout: Option<f64>,
+    request: Option<&str>,
 ) -> PyResult<NativeAsyncParquetScan> {
+    let request = super::filters::scan_request(request, columns, row_offset)?;
     let options = scan_options(
         batch_size,
         row_limit,
@@ -313,8 +313,7 @@ fn async_parquet_scan(
             path,
             owned: true,
         },
-        columns,
-        row_offset,
+        request,
         options,
     ))
 }
@@ -333,7 +332,7 @@ impl NativeS3ParquetSource {
         })
     }
 
-    #[pyo3(signature = (path, columns, row_offset, batch_size, row_limit, byte_limit, max_range_bytes, max_batch_bytes, read_chunk_size, timeout))]
+    #[pyo3(signature = (path, columns, row_offset, batch_size, row_limit, byte_limit, max_range_bytes, max_batch_bytes, read_chunk_size, timeout, request=None))]
     #[allow(clippy::too_many_arguments)]
     fn scan(
         &self,
@@ -347,7 +346,9 @@ impl NativeS3ParquetSource {
         max_batch_bytes: usize,
         read_chunk_size: usize,
         timeout: Option<f64>,
+        request: Option<&str>,
     ) -> PyResult<NativeAsyncParquetScan> {
+        let request = super::filters::scan_request(request, columns, row_offset)?;
         let options = scan_options(
             batch_size,
             row_limit,
@@ -367,8 +368,7 @@ impl NativeS3ParquetSource {
                 path,
                 owned: false,
             },
-            columns,
-            row_offset,
+            request,
             options,
         );
         state.scans.retain(|scan| scan.strong_count() > 0);
@@ -390,7 +390,7 @@ impl NativeS3ParquetSource {
 }
 
 #[pyfunction]
-#[pyo3(signature = (provider, size, columns, row_offset, batch_size, row_limit, byte_limit, max_range_bytes, max_batch_bytes, read_chunk_size, timeout))]
+#[pyo3(signature = (provider, size, columns, row_offset, batch_size, row_limit, byte_limit, max_range_bytes, max_batch_bytes, read_chunk_size, timeout, request=None))]
 #[allow(clippy::too_many_arguments)]
 fn async_parquet_file(
     py: Python<'_>,
@@ -405,7 +405,9 @@ fn async_parquet_file(
     max_batch_bytes: usize,
     read_chunk_size: usize,
     timeout: Option<f64>,
+    request: Option<&str>,
 ) -> PyResult<NativeAsyncParquetScan> {
+    let request = super::filters::scan_request(request, columns, row_offset)?;
     let options = scan_options(
         batch_size,
         row_limit,
@@ -416,13 +418,12 @@ fn async_parquet_file(
         timeout,
     )?;
     let file = PythonAsyncFile::new(py, provider, size)?;
-    Ok(new_scan(Source::Python(file), columns, row_offset, options))
+    Ok(new_scan(Source::Python(file), request, options))
 }
 
 fn new_scan(
     source: Source,
-    columns: Option<Vec<String>>,
-    row_offset: usize,
+    request: ScanRequest,
     options: AsyncScanOptions,
 ) -> NativeAsyncParquetScan {
     NativeAsyncParquetScan {
@@ -436,10 +437,7 @@ fn new_scan(
                 closed: false,
             }),
             cancellation: CancellationToken::new(),
-            selection: ScanSelection {
-                columns,
-                row_offset,
-            },
+            request,
             options,
         }),
     }

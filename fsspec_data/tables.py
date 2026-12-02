@@ -18,6 +18,8 @@ import pyarrow as pa
 
 from .async_scan import AsyncDecodedBatchStream, _s3_options
 from .interchange import DecodedBatchStream
+from .scan import ScanRequest, _request_json
+from .scan_identity import ScanIdentity, SourceIdentity
 
 _rust = import_module(".fsspec_data", __package__)
 
@@ -95,16 +97,20 @@ class ManifestTable:
             os.fspath(root), _s3_options(storage_options), max_manifest_bytes, max_part_bytes, max_manifest_reads
         )
 
+        self._identity = SourceIdentity()
+
     def snapshot(self, generation: int | None = None) -> TableSnapshot:
         """Resolve latest publication or a saved generation without directory listing."""
-        return TableSnapshot(self._native.snapshot(generation))
+        return TableSnapshot(self._native.snapshot(generation), self._identity)
 
     async def snapshot_async(self, generation: int | None = None, *, deadline: float | None = None) -> TableSnapshot:
         """Resolve a snapshot using native async S3 reads or a local-file worker.
 
         ``deadline`` uses asyncio loop time. Discovery does not read table parts.
         """
-        return TableSnapshot(await self._native.snapshot_async(generation, _timeout(deadline)))
+        native = await self._native.snapshot_async(generation, _timeout(deadline))
+        # Async S3 discovery constructs a new client and resolves its credentials.
+        return TableSnapshot(native, None if native.independent_source else self._identity)
 
     async def watch_async(
         self,
@@ -383,8 +389,12 @@ class TableWriter:
 class TableSnapshot:
     """Frozen published metadata and checksum-verified, demand-driven part reads."""
 
-    def __init__(self, native: Any) -> None:
+    def __init__(self, native: Any, source_identity: SourceIdentity | None = None) -> None:
         self._native = native
+        self._source_identity = source_identity if source_identity is not None else SourceIdentity()
+
+    def _scan_identity(self, request: ScanRequest, batch_size: int, row_limit: int | None, byte_limit: int | None) -> ScanIdentity:
+        return ScanIdentity._from_native(self._native.scan_identity(self._source_identity._native, request._json, batch_size, row_limit, byte_limit))
 
     @property
     def schema(self) -> pa.Schema:
@@ -425,23 +435,28 @@ class TableSnapshot:
         *,
         columns: Sequence[str] | None = None,
         row_offset: int = 0,
+        request: ScanRequest | None = None,
         batch_size: int = 1024,
         row_limit: int | None = None,
         byte_limit: int | None = None,
     ) -> DecodedBatchStream:
         """Read only listed parts, checking each encoded part before decoding it.
 
-        Selection and output limits apply across parts. A part is read in full;
+        A request filters before matching-row offset and limits across parts.
+        A part is read in full;
         max_part_bytes bounds encoded input, not decoder allocations.
         """
-        schema, native = self._native.scan(None if columns is None else list(columns), batch_size, row_limit, byte_limit, row_offset)
-        return DecodedBatchStream(schema, native)
+        request_json = _request_json(request, columns, row_offset)
+        identity = self._scan_identity(request or ScanRequest(columns=columns, row_offset=row_offset), batch_size, row_limit, byte_limit)
+        schema, native = self._native.scan(None if columns is None else list(columns), batch_size, row_limit, byte_limit, row_offset, request_json)
+        return DecodedBatchStream(schema, native, identity=identity)
 
     async def scan_async(
         self,
         *,
         columns: Sequence[str] | None = None,
         row_offset: int = 0,
+        request: ScanRequest | None = None,
         batch_size: int = 1024,
         row_limit: int | None = None,
         byte_limit: int | None = None,
@@ -456,6 +471,8 @@ class TableSnapshot:
         buffered at a time, bounded by max_part_bytes. max_batch_bytes is checked
         after decoding; internal decoder allocations are not a process memory cap.
         """
+        request_json = _request_json(request, columns, row_offset)
+        identity = self._scan_identity(request or ScanRequest(columns=columns, row_offset=row_offset), batch_size, row_limit, byte_limit)
         schema, native = await self._native.scan_async(
             None if columns is None else list(columns),
             batch_size,
@@ -465,8 +482,9 @@ class TableSnapshot:
             max_batch_bytes,
             read_chunk_size,
             _timeout(deadline),
+            request_json,
         )
-        return AsyncDecodedBatchStream(schema, _AsyncTableNative(native))
+        return AsyncDecodedBatchStream(schema, _AsyncTableNative(native), identity)
 
 
 def _timeout(deadline: float | None) -> float | None:

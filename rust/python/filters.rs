@@ -135,3 +135,18 @@ pub fn register(m: &Bound<PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(scan_parquet_ranges, m)?)?;
     Ok(())
 }
+
+pub(super) fn scan_request(
+    json: Option<&str>,
+    columns: Option<Vec<String>>,
+    row_offset: usize,
+) -> PyResult<ScanRequest> {
+    match json {
+        Some(json) => request(json),
+        None => Ok(ScanRequest {
+            columns,
+            row_offset,
+            filter: None,
+        }),
+    }
+}
