@@ -490,6 +490,73 @@ stream = source.scan_selected(
 )
 ```
 
+### Structured scan requests
+
+`ScanRequest(*, columns=None, row_offset=0, filter=None)` copies a JSON-compatible filter
+and column list. Its properties return immutable values or copies. A request is executed
+by `source.scan_request(path, request, *, batch_size=1024, row_limit=None, byte_limit=None)`.
+The returned stream applies the complete query in this order:
+
+1. Evaluate the filter; only rows where it is true survive.
+1. Skip `row_offset` matching rows.
+1. Project `columns`, preserving order, duplicates and empty projections.
+1. Apply output row and byte limits.
+
+Filter-only columns are read but excluded from projected output. `columns=None` retains
+all columns. Existing `scan`, `scan_columns`, `scan_selected`, `ScanSelection` and
+`StreamOptions` signatures and meanings are unchanged. In particular, `scan_selected`
+continues to skip source rows; a filtered `ScanRequest` skips matching rows.
+
+Filters use these JSON shapes:
+
+| Operation     | Expression                                                                |
+| ------------- | ------------------------------------------------------------------------- |
+| Compare       | `{"op": "compare", "column": "amount", "comparison": "ge", "value": 100}` |
+| Membership    | `{"op": "in", "column": "status", "values": ["new", "ready"]}`            |
+| Null test     | `{"op": "is_null", "column": "amount"}`                                   |
+| Non-null test | `{"op": "is_not_null", "column": "amount"}`                               |
+| Conjunction   | `{"op": "and", "filters": [expression, expression]}`                      |
+| Disjunction   | `{"op": "or", "filters": [expression, expression]}`                       |
+
+Comparisons are `eq`, `ne`, `lt`, `le`, `gt` and `ge`. A range is a conjunction of
+comparisons. Empty `and` is true; empty `or` and empty `in` are false. Null comparisons
+yield unknown, and `and`/`or` use three-valued logic. Unknown rows are excluded. Null
+literals in comparisons or membership are rejected; null tests are explicit.
+
+Comparisons support signed/unsigned Arrow integers, booleans, float64 and UTF-8 strings
+(including large and view arrays). Literals must match the column's type and range.
+There is no string-to-number or boolean-to-integer coercion. Integer literals used with
+float64 must be within ±2^53. Float64 follows ordinary IEEE comparisons: signed zeros
+are equal, NaN compares unequal to finite values, and ordered NaN comparisons are false.
+NaN/infinite literals are rejected. Strings use binary ordering without locale collation.
+Float32, temporal, decimal, binary, dictionary and nested comparisons are not yet supported;
+null tests work on these types. Unsupported expressions/types and missing or ambiguous
+filter fields raise `ValueError` before iteration, including for an empty output limit.
+Source errors propagate, and schema changes between batches fail the scan.
+
+Native Parquet file scans use row-group statistics to skip groups that cannot match.
+Signed-integer, boolean and exact UTF-8 bounds support pruning. Known null counts can
+prune null tests and all-null groups. Missing, deprecated, inexact or unsupported bounds
+keep the group; float and unsigned bounds are conservatively ignored. `and` can prune
+when any child cannot match; `or` prunes only when no child can match. Surviving rows
+always receive the full filter check. Statistics pruning is not acceptance of a filter
+as completely evaluated. Page indexes and decoder-level `RowSelection` are not used.
+
+Default source and codec implementations evaluate filters locally. Registered codecs
+retain their own decoding behavior; the built-in Parquet optimization is used only while
+the built-in codec is selected. Sink-bound sources delegate structured scans to their
+wrapped source. Existing shared C ABI source handles use the generic fallback, without
+forwarding filters to the foreign backend. Async scans, manifest snapshot scans and the
+Polars adapter do not yet accept these requests.
+
+Rust exports `ScanRequest`, `FilterExpr` and `Comparison`. Requests use the same serde
+representation. `DataSource::scan_request(path, &request, options, cancellation)` executes
+the request. `Codec::decode_reader_request` accepts a seekable reader, optional schema,
+request, options and cancellation. `ParquetCodec::decode_ranges_request` accepts the same
+range callback as `decode_ranges`. `ScanRequest::validate` checks a full input schema;
+`ScanRequest::apply` performs local filtering over an unrestricted `DecodedStream`.
+Callers of `apply` must not apply row/byte limits or discard filter columns upstream.
+
 `FileDataSource(fs, sample_size=1048576)` describes any fsspec filesystem (Rust:
 `FileDataSource::new(fs)` over an `fsspec_rs` filesystem, with a public `sample_size` field).
 Directories have `CHILDREN` and `METADATA`. Files have `RAW` and `METADATA`, plus `TABLE` when

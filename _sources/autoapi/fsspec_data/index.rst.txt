@@ -21,6 +21,7 @@ Submodules
    /autoapi/fsspec_data/registration/index
    /autoapi/fsspec_data/renderers/index
    /autoapi/fsspec_data/s3/index
+   /autoapi/fsspec_data/scan/index
    /autoapi/fsspec_data/scan_identity/index
    /autoapi/fsspec_data/schema/index
    /autoapi/fsspec_data/sink/index
@@ -97,6 +98,7 @@ Classes
    fsspec_data.DataSourceRegistry
    fsspec_data.ViewRendererRegistry
    fsspec_data.S3ParquetSource
+   fsspec_data.ScanRequest
    fsspec_data.ScanIdentity
    fsspec_data.SourceIdentity
    fsspec_data.ResolvedSchema
@@ -340,6 +342,12 @@ Package Contents
 
 
 
+   .. py:method:: scan_request(path: str, request: fsspec_data.scan.ScanRequest, *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
+
+      Execute the full request, using local filtering for existing backends.
+
+
+
    .. py:method:: scan_async(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
       :abstractmethod:
 
@@ -480,6 +488,15 @@ Package Contents
    .. py:method:: scan_selected(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
 
       Select columns and skip source rows before enforcing output limits.
+
+
+
+   .. py:method:: _parquet_fetch(path)
+
+
+   .. py:method:: scan_request(path: str, request: fsspec_data.scan.ScanRequest, *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
+
+      Execute the full request, using local filtering for existing backends.
 
 
 
@@ -1174,6 +1191,36 @@ Package Contents
    .. py:method:: __aexit__(exc_type: type[BaseException] | None, exc: BaseException | None, traceback: types.TracebackType | None) -> None
       :async:
 
+
+
+.. py:class:: ScanRequest(*, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, filter: collections.abc.Mapping[str, Any] | None = None)
+
+   Filter rows, skip matching rows, then project and apply output limits.
+
+   ``filter`` is a JSON-compatible expression; its field types are checked against
+   the source schema when opening the scan. Inputs are copied at construction.
+
+
+   .. py:attribute:: _json
+      :type:  str
+
+
+   .. py:property:: columns
+      :type: tuple[str, ...] | None
+
+
+
+   .. py:property:: row_offset
+      :type: int
+
+
+
+   .. py:property:: filter
+      :type: dict[str, Any] | None
+
+
+
+   .. py:method:: _read_columns() -> list[str] | None
 
 
 .. py:class:: ScanIdentity(source: SourceIdentity, path: str, *, snapshot: JsonValue = None, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, filter: JsonValue = None, start_position: JsonValue = None, backend_options: JsonValue = None)
@@ -2515,6 +2562,12 @@ Package Contents
    .. py:method:: scan_selected(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
 
       Select columns and skip source rows before enforcing output limits.
+
+
+
+   .. py:method:: scan_request(path, request, *, batch_size=1024, row_limit=None, byte_limit=None)
+
+      Execute the full request, using local filtering for existing backends.
 
 
 

@@ -40,6 +40,44 @@ finally:
 Set `byte_limit` to reject decoded batches above a cumulative Arrow-memory budget. Cancel
 the stream when the consumer stops early.
 
+## Filter a source before applying limits
+
+Use a structured request to select rows from a file or another `DataSource`:
+
+```python
+import fsspec
+from fsspec_data import FileDataSource, ScanRequest
+
+source = FileDataSource(fsspec.filesystem("file"))
+request = ScanRequest(
+    columns=["customer", "amount"],
+    filter={
+        "op": "and",
+        "filters": [
+            {"op": "compare", "column": "amount", "comparison": "ge", "value": 100},
+            {"op": "in", "column": "status", "values": ["new", "ready"]},
+        ],
+    },
+)
+stream = source.scan_request("orders.parquet", request, batch_size=1024, row_limit=100)
+try:
+    for batch in stream:
+        consumer.accept(batch)
+finally:
+    stream.cancel()
+```
+
+The limit counts matching rows. `status` is available to the filter but is omitted from
+output. Set `row_offset` on the request to skip matching rows. See the
+[request reference](api.md#structured-scan-requests) for supported scalar types and
+null behavior.
+
+For a custom source, keep its existing scan methods: the inherited `scan_request`
+validates the schema, requests required columns, and evaluates the filter locally.
+Override `scan_request` only when the backend can preserve the complete request's
+semantics. Apply residual predicates before any offset or limit; skipping impossible
+Parquet row groups alone does not satisfy the filter.
+
 ## Produce encoded output
 
 Call `convert` when the consumer requires one encoded byte buffer:

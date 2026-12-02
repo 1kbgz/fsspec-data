@@ -1,0 +1,104 @@
+fsspec_data.tests.test_scan_filters
+===================================
+
+.. py:module:: fsspec_data.tests.test_scan_filters
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_scan_filters.TableSource
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_scan_filters.comparison
+   fsspec_data.tests.test_scan_filters.collect
+   fsspec_data.tests.test_scan_filters.table
+   fsspec_data.tests.test_scan_filters.test_parquet_matches_arrow_filtering
+   fsspec_data.tests.test_scan_filters.test_nested_boolean_filters_and_nulls
+   fsspec_data.tests.test_scan_filters.test_empty_conditions_and_null_tests
+   fsspec_data.tests.test_scan_filters.test_projection_can_be_empty_and_retains_row_counts
+   fsspec_data.tests.test_scan_filters.test_scalar_types_match_without_coercion
+   fsspec_data.tests.test_scan_filters.test_float_comparisons_match_ieee_semantics
+   fsspec_data.tests.test_scan_filters.test_invalid_literals_fail_before_iteration_even_with_zero_limit
+   fsspec_data.tests.test_scan_filters.test_unknown_and_ambiguous_fields_are_errors
+   fsspec_data.tests.test_scan_filters.test_requests_copy_inputs_and_validate_expression_shape
+   fsspec_data.tests.test_scan_filters.test_limits_and_cancellation
+   fsspec_data.tests.test_scan_filters.test_source_errors_are_not_hidden
+   fsspec_data.tests.test_scan_filters.test_sink_wrapper_preserves_request_dispatch
+   fsspec_data.tests.test_scan_filters.test_parquet_prunes_reads_without_projecting_filter_columns
+   fsspec_data.tests.test_scan_filters.test_parquet_pruning_preserves_scalar_semantics
+   fsspec_data.tests.test_scan_filters.test_ambiguous_filter_field_cannot_be_hidden_by_projection
+   fsspec_data.tests.test_scan_filters.test_batch_schema_changes_fail_instead_of_misreading_columns
+
+
+Module Contents
+---------------
+
+.. py:function:: comparison(column, operation, value)
+
+.. py:class:: TableSource(table)
+
+   Bases: :py:obj:`fsspec_data.DataSource`
+
+
+   A backend that describes its nodes. Methods for facets a backend never offers keep
+   their defaults, which raise ``FacetNotSupportedError``.
+
+
+   .. py:attribute:: table
+
+
+   .. py:attribute:: reads
+      :value: []
+
+
+
+   .. py:method:: schema(path)
+
+
+   .. py:method:: scan(path, *, batch_size=1024, row_limit=None, byte_limit=None)
+
+
+.. py:function:: collect(source, request, **options)
+
+.. py:function:: table()
+
+.. py:function:: test_parquet_matches_arrow_filtering(tmp_path, table, operation, statistics)
+
+.. py:function:: test_nested_boolean_filters_and_nulls(tmp_path, table, source_kind)
+
+.. py:function:: test_empty_conditions_and_null_tests(table, expression, expected)
+
+.. py:function:: test_projection_can_be_empty_and_retains_row_counts(table)
+
+.. py:function:: test_scalar_types_match_without_coercion(dtype, values, literal)
+
+.. py:function:: test_float_comparisons_match_ieee_semantics(operation)
+
+.. py:function:: test_invalid_literals_fail_before_iteration_even_with_zero_limit(dtype, value)
+
+.. py:function:: test_unknown_and_ambiguous_fields_are_errors(table)
+
+.. py:function:: test_requests_copy_inputs_and_validate_expression_shape()
+
+.. py:function:: test_limits_and_cancellation(table)
+
+.. py:function:: test_source_errors_are_not_hidden(table)
+
+.. py:function:: test_sink_wrapper_preserves_request_dispatch(table)
+
+.. py:function:: test_parquet_prunes_reads_without_projecting_filter_columns(tmp_path, monkeypatch)
+
+.. py:function:: test_parquet_pruning_preserves_scalar_semantics(tmp_path, values, dtype, expression)
+
+.. py:function:: test_ambiguous_filter_field_cannot_be_hidden_by_projection()
+
+.. py:function:: test_batch_schema_changes_fail_instead_of_misreading_columns(table)
+

@@ -645,6 +645,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/scan/index.html">
+      <span class="fd-link-text">fsspec_data.scan</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/scan_identity/index.html">
       <span class="fd-link-text">fsspec_data.scan_identity</span>
     </a>
@@ -737,6 +742,11 @@ window.runMermaid = runMermaid;</script>
   <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_renderers/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_renderers</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_scan_filters/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_scan_filters</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -872,6 +882,7 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.async_scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncDecodedBatchStream</span><span class="p">,</span> <span class="n">scan_parquet_async</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.interchange</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_REGISTRY</span><span class="p">,</span> <span class="n">DataFormat</span><span class="p">,</span> <span class="n">DecodedBatchStream</span><span class="p">,</span> <span class="n">_rust</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.sink</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSink</span><span class="p">,</span> <span class="n">DataWriter</span>
 
 
@@ -1014,6 +1025,27 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="n">schema</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">schema</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
         <span class="n">schema</span><span class="p">,</span> <span class="n">native</span> <span class="o">=</span> <span class="n">_rust</span><span class="o">.</span><span class="n">project_batches</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="nb">iter</span><span class="p">(</span><span class="n">source</span><span class="p">),</span> <span class="kc">None</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">DecodedBatchStream</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">native</span><span class="p">,</span> <span class="n">on_cancel</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"cancel"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="DataSource.scan_request">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/index.html#fsspec_data.describe.DataSource.scan_request">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">scan_request</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">request</span><span class="p">:</span> <span class="n">ScanRequest</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span>
+        <span class="n">row_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">byte_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DecodedBatchStream</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Execute the full request, using local filtering for existing backends."""</span>
+        <span class="n">_rust</span><span class="o">.</span><span class="n">validate_scan_schema</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">schema</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">request</span><span class="o">.</span><span class="n">_json</span><span class="p">)</span>
+        <span class="n">source</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scan_selected</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">_read_columns</span><span class="p">(),</span> <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">)</span>
+        <span class="n">schema</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"schema"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">schema</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">schema</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+        <span class="n">schema</span><span class="p">,</span> <span class="n">native</span> <span class="o">=</span> <span class="n">_rust</span><span class="o">.</span><span class="n">filter_batches</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="nb">iter</span><span class="p">(</span><span class="n">source</span><span class="p">),</span> <span class="n">request</span><span class="o">.</span><span class="n">_json</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">DecodedBatchStream</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">native</span><span class="p">,</span> <span class="n">on_cancel</span><span class="o">=</span><span class="nb">getattr</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"cancel"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span></div>
 
 
@@ -1175,25 +1207,7 @@ window.runMermaid = runMermaid;</script>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DecodedBatchStream</span><span class="p">:</span>
         <span class="nb">format</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_table_format</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="n">DataFormat</span><span class="o">.</span><span class="n">PARQUET</span> <span class="ow">and</span> <span class="n">DEFAULT_REGISTRY</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">format</span><span class="p">)</span><span class="o">.</span><span class="n">builtin</span><span class="p">:</span>
-            <span class="n">condition</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="n">first_read</span> <span class="o">=</span> <span class="kc">True</span>
-
-            <span class="k">def</span><span class="w"> </span><span class="nf">fetch</span><span class="p">(</span><span class="n">ranges</span><span class="p">):</span>
-                <span class="k">nonlocal</span> <span class="n">condition</span><span class="p">,</span> <span class="n">first_read</span>
-                <span class="n">read_ranges</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="s2">"read_ranges"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-                <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">read_ranges</span><span class="p">):</span>
-                    <span class="n">result</span> <span class="o">=</span> <span class="n">read_ranges</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">ranges</span><span class="p">,</span> <span class="n">condition</span><span class="o">=</span><span class="n">condition</span><span class="p">)</span>
-                    <span class="k">if</span> <span class="n">first_read</span><span class="p">:</span>
-                        <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">validator</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                            <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_rs</span><span class="w"> </span><span class="kn">import</span> <span class="n">Match</span>
-
-                            <span class="n">condition</span> <span class="o">=</span> <span class="n">Match</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">validator</span><span class="p">)</span>
-                        <span class="n">first_read</span> <span class="o">=</span> <span class="kc">False</span>
-                    <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">data</span>
-                <span class="n">starts</span><span class="p">,</span> <span class="n">ends</span> <span class="o">=</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">ranges</span><span class="p">)</span> <span class="k">if</span> <span class="n">ranges</span> <span class="k">else</span> <span class="p">([],</span> <span class="p">[])</span>
-                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="o">.</span><span class="n">cat_ranges</span><span class="p">([</span><span class="n">path</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">ranges</span><span class="p">),</span> <span class="nb">list</span><span class="p">(</span><span class="n">starts</span><span class="p">),</span> <span class="nb">list</span><span class="p">(</span><span class="n">ends</span><span class="p">),</span> <span class="n">on_error</span><span class="o">=</span><span class="s2">"raise"</span><span class="p">)</span>
-
-            <span class="n">schema</span><span class="p">,</span> <span class="n">native</span> <span class="o">=</span> <span class="n">_rust</span><span class="o">.</span><span class="n">decode_parquet_ranges</span><span class="p">(</span><span class="n">fetch</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">)</span>
+            <span class="n">schema</span><span class="p">,</span> <span class="n">native</span> <span class="o">=</span> <span class="n">_rust</span><span class="o">.</span><span class="n">decode_parquet_ranges</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_parquet_fetch</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">DecodedBatchStream</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">native</span><span class="p">)</span>
 
         <span class="n">schema</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_decode_schema</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="nb">format</span><span class="p">)</span>
@@ -1206,6 +1220,48 @@ window.runMermaid = runMermaid;</script>
             <span class="n">row_limit</span><span class="o">=</span><span class="n">row_limit</span><span class="p">,</span>
             <span class="n">byte_limit</span><span class="o">=</span><span class="n">byte_limit</span><span class="p">,</span>
         <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="FileDataSource._parquet_fetch">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/index.html#fsspec_data.describe.FileDataSource._parquet_fetch">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_parquet_fetch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
+        <span class="n">condition</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">first_read</span> <span class="o">=</span> <span class="kc">True</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">fetch</span><span class="p">(</span><span class="n">ranges</span><span class="p">):</span>
+            <span class="k">nonlocal</span> <span class="n">condition</span><span class="p">,</span> <span class="n">first_read</span>
+            <span class="n">read_ranges</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="s2">"read_ranges"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">read_ranges</span><span class="p">):</span>
+                <span class="n">result</span> <span class="o">=</span> <span class="n">read_ranges</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">ranges</span><span class="p">,</span> <span class="n">condition</span><span class="o">=</span><span class="n">condition</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">first_read</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">validator</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                        <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_rs</span><span class="w"> </span><span class="kn">import</span> <span class="n">Match</span>
+
+                        <span class="n">condition</span> <span class="o">=</span> <span class="n">Match</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">validator</span><span class="p">)</span>
+                    <span class="n">first_read</span> <span class="o">=</span> <span class="kc">False</span>
+                <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">data</span>
+            <span class="n">starts</span><span class="p">,</span> <span class="n">ends</span> <span class="o">=</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">ranges</span><span class="p">)</span> <span class="k">if</span> <span class="n">ranges</span> <span class="k">else</span> <span class="p">([],</span> <span class="p">[])</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="o">.</span><span class="n">cat_ranges</span><span class="p">([</span><span class="n">path</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">ranges</span><span class="p">),</span> <span class="nb">list</span><span class="p">(</span><span class="n">starts</span><span class="p">),</span> <span class="nb">list</span><span class="p">(</span><span class="n">ends</span><span class="p">),</span> <span class="n">on_error</span><span class="o">=</span><span class="s2">"raise"</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">fetch</span></div>
+
+
+<div class="viewcode-block" id="FileDataSource.scan_request">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/index.html#fsspec_data.describe.FileDataSource.scan_request">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">scan_request</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">request</span><span class="p">:</span> <span class="n">ScanRequest</span><span class="p">,</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span>
+        <span class="n">row_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">byte_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DecodedBatchStream</span><span class="p">:</span>
+        <span class="nb">format</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_table_format</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">format</span> <span class="o">==</span> <span class="n">DataFormat</span><span class="o">.</span><span class="n">PARQUET</span> <span class="ow">and</span> <span class="n">DEFAULT_REGISTRY</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">format</span><span class="p">)</span><span class="o">.</span><span class="n">builtin</span><span class="p">:</span>
+            <span class="n">schema</span><span class="p">,</span> <span class="n">native</span> <span class="o">=</span> <span class="n">_rust</span><span class="o">.</span><span class="n">scan_parquet_ranges</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_parquet_fetch</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">request</span><span class="o">.</span><span class="n">_json</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">DecodedBatchStream</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">native</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">scan_request</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="o">=</span><span class="n">byte_limit</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="FileDataSource.scan_async">

@@ -645,6 +645,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/scan/index.html">
+      <span class="fd-link-text">fsspec_data.scan</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/scan_identity/index.html">
       <span class="fd-link-text">fsspec_data.scan_identity</span>
     </a>
@@ -737,6 +742,11 @@ window.runMermaid = runMermaid;</script>
   <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_renderers/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_renderers</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_scan_filters/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_scan_filters</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -996,6 +1006,12 @@ window.runMermaid = runMermaid;</script>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">scan_selected</span><span class="p">(</span>
             <span class="n">path</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="o">=</span><span class="n">row_offset</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="o">=</span><span class="n">byte_limit</span>
         <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="SinkDataSource.scan_request">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/writable/index.html#fsspec_data.SinkDataSource.scan_request">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">scan_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">byte_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">scan_request</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="o">=</span><span class="n">byte_limit</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="SinkDataSource.scan_async">

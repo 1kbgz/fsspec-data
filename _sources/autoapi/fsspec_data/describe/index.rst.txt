@@ -149,6 +149,12 @@ Module Contents
 
 
 
+   .. py:method:: scan_request(path: str, request: fsspec_data.scan.ScanRequest, *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
+
+      Execute the full request, using local filtering for existing backends.
+
+
+
    .. py:method:: scan_async(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
       :abstractmethod:
 
@@ -243,6 +249,15 @@ Module Contents
    .. py:method:: scan_selected(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
 
       Select columns and skip source rows before enforcing output limits.
+
+
+
+   .. py:method:: _parquet_fetch(path)
+
+
+   .. py:method:: scan_request(path: str, request: fsspec_data.scan.ScanRequest, *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
+
+      Execute the full request, using local filtering for existing backends.
 
 
 

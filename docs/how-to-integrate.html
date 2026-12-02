@@ -241,6 +241,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/scan/index.html">
+      <span class="fd-link-text">fsspec_data.scan</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/scan_identity/index.html">
       <span class="fd-link-text">fsspec_data.scan_identity</span>
     </a>
@@ -333,6 +338,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_renderers/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_renderers</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_scan_filters/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_scan_filters</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -447,6 +457,9 @@
     <a href="#pass-encoded-data-to-a-consumer-lazily">Pass encoded data to a consumer lazily</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
+    <a href="#filter-a-source-before-applying-limits">Filter a source before applying limits</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#produce-encoded-output">Produce encoded output</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
@@ -501,6 +514,41 @@ conversion.</p>
 </div>
 <p>Set <code class="docutils literal notranslate"><span class="pre">byte_limit</span></code> to reject decoded batches above a cumulative Arrow-memory budget. Cancel
 the stream when the consumer stops early.</p>
+</section>
+<section id="filter-a-source-before-applying-limits">
+<h2>Filter a source before applying limits<a class="headerlink" href="#filter-a-source-before-applying-limits" title="Link to this heading">¶</a></h2>
+<p>Use a structured request to select rows from a file or another <code class="docutils literal notranslate"><span class="pre">DataSource</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">fsspec</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileDataSource</span><span class="p">,</span> <span class="n">ScanRequest</span>
+
+<span class="n">source</span> <span class="o">=</span> <span class="n">FileDataSource</span><span class="p">(</span><span class="n">fsspec</span><span class="o">.</span><span class="n">filesystem</span><span class="p">(</span><span class="s2">"file"</span><span class="p">))</span>
+<span class="n">request</span> <span class="o">=</span> <span class="n">ScanRequest</span><span class="p">(</span>
+    <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"customer"</span><span class="p">,</span> <span class="s2">"amount"</span><span class="p">],</span>
+    <span class="nb">filter</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"op"</span><span class="p">:</span> <span class="s2">"and"</span><span class="p">,</span>
+        <span class="s2">"filters"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span><span class="s2">"op"</span><span class="p">:</span> <span class="s2">"compare"</span><span class="p">,</span> <span class="s2">"column"</span><span class="p">:</span> <span class="s2">"amount"</span><span class="p">,</span> <span class="s2">"comparison"</span><span class="p">:</span> <span class="s2">"ge"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="mi">100</span><span class="p">},</span>
+            <span class="p">{</span><span class="s2">"op"</span><span class="p">:</span> <span class="s2">"in"</span><span class="p">,</span> <span class="s2">"column"</span><span class="p">:</span> <span class="s2">"status"</span><span class="p">,</span> <span class="s2">"values"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"new"</span><span class="p">,</span> <span class="s2">"ready"</span><span class="p">]},</span>
+        <span class="p">],</span>
+    <span class="p">},</span>
+<span class="p">)</span>
+<span class="n">stream</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">scan_request</span><span class="p">(</span><span class="s2">"orders.parquet"</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">stream</span><span class="p">:</span>
+        <span class="n">consumer</span><span class="o">.</span><span class="n">accept</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span>
+<span class="k">finally</span><span class="p">:</span>
+    <span class="n">stream</span><span class="o">.</span><span class="n">cancel</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>The limit counts matching rows. <code class="docutils literal notranslate"><span class="pre">status</span></code> is available to the filter but is omitted from
+output. Set <code class="docutils literal notranslate"><span class="pre">row_offset</span></code> on the request to skip matching rows. See the
+<a class="reference internal" href="api.html#structured-scan-requests"><span class="std std-ref">request reference</span></a> for supported scalar types and
+null behavior.</p>
+<p>For a custom source, keep its existing scan methods: the inherited <code class="docutils literal notranslate"><span class="pre">scan_request</span></code>
+validates the schema, requests required columns, and evaluates the filter locally.
+Override <code class="docutils literal notranslate"><span class="pre">scan_request</span></code> only when the backend can preserve the complete request’s
+semantics. Apply residual predicates before any offset or limit; skipping impossible
+Parquet row groups alone does not satisfy the filter.</p>
 </section>
 <section id="produce-encoded-output">
 <h2>Produce encoded output<a class="headerlink" href="#produce-encoded-output" title="Link to this heading">¶</a></h2>
@@ -654,6 +702,9 @@ coalescing overhead; use your deployment for latency measurements.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#pass-encoded-data-to-a-consumer-lazily">Pass encoded data to a consumer lazily</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#filter-a-source-before-applying-limits">Filter a source before applying limits</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#produce-encoded-output">Produce encoded output</a>

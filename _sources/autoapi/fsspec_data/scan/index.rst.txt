@@ -1,0 +1,52 @@
+fsspec_data.scan
+================
+
+.. py:module:: fsspec_data.scan
+
+.. autoapi-nested-parse::
+
+   Structured scan requests shared by native and Python data sources.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.scan.ScanRequest
+
+
+Module Contents
+---------------
+
+.. py:class:: ScanRequest(*, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, filter: collections.abc.Mapping[str, Any] | None = None)
+
+   Filter rows, skip matching rows, then project and apply output limits.
+
+   ``filter`` is a JSON-compatible expression; its field types are checked against
+   the source schema when opening the scan. Inputs are copied at construction.
+
+
+   .. py:attribute:: _json
+      :type:  str
+
+
+   .. py:property:: columns
+      :type: tuple[str, ...] | None
+
+
+
+   .. py:property:: row_offset
+      :type: int
+
+
+
+   .. py:property:: filter
+      :type: dict[str, Any] | None
+
+
+
+   .. py:method:: _read_columns() -> list[str] | None
+
+
