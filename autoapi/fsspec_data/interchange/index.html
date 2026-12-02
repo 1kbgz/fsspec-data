@@ -567,6 +567,12 @@
     <a href="#fsspec_data.interchange.DecodedBatchStream._on_cancel">DecodedBatchStream._on_cancel</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.DecodedBatchStream._identity">DecodedBatchStream._identity</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.DecodedBatchStream.identity">DecodedBatchStream.identity</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.interchange.DecodedBatchStream.__iter__">DecodedBatchStream.__iter__()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -1079,7 +1085,7 @@ errors defaults to ‘strict’.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.interchange.DecodedBatchStream">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.interchange.</span></span><span class="sig-name descname"><span class="pre">DecodedBatchStream</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pyarrow.Schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">native</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_cancel</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Callable</span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/interchange.html#DecodedBatchStream"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.interchange.DecodedBatchStream" title="Link to this definition">¶</a></dt>
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.interchange.</span></span><span class="sig-name descname"><span class="pre">DecodedBatchStream</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pyarrow.Schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">native</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_cancel</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Callable</span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">identity</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../scan_identity/index.html#fsspec_data.scan_identity.ScanIdentity" title="fsspec_data.scan_identity.ScanIdentity"><span class="pre">fsspec_data.scan_identity.ScanIdentity</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/interchange.html#DecodedBatchStream"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.interchange.DecodedBatchStream" title="Link to this definition">¶</a></dt>
 <dd><dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.interchange.DecodedBatchStream.schema">
 <span class="sig-name descname"><span class="pre">schema</span></span><a class="headerlink" href="#fsspec_data.interchange.DecodedBatchStream.schema" title="Link to this definition">¶</a></dt>
@@ -1094,6 +1100,17 @@ errors defaults to ‘strict’.</p>
 <dt class="sig sig-object py" id="fsspec_data.interchange.DecodedBatchStream._on_cancel">
 <span class="sig-name descname"><span class="pre">_on_cancel</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.interchange.DecodedBatchStream._on_cancel" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.interchange.DecodedBatchStream._identity">
+<span class="sig-name descname"><span class="pre">_identity</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.interchange.DecodedBatchStream._identity" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="fsspec_data.interchange.DecodedBatchStream.identity">
+<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">identity</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../scan_identity/index.html#fsspec_data.scan_identity.ScanIdentity" title="fsspec_data.scan_identity.ScanIdentity"><span class="pre">fsspec_data.scan_identity.ScanIdentity</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.interchange.DecodedBatchStream.identity" title="Link to this definition">¶</a></dt>
+<dd><p>Resolved scan identity when supplied by the source.</p>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.interchange.DecodedBatchStream.__iter__">
@@ -1658,6 +1675,12 @@ provided field must be used or dropped unless <code class="docutils literal notr
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.interchange.DecodedBatchStream._on_cancel">DecodedBatchStream._on_cancel</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.DecodedBatchStream._identity">DecodedBatchStream._identity</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.interchange.DecodedBatchStream.identity">DecodedBatchStream.identity</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.interchange.DecodedBatchStream.__iter__">DecodedBatchStream.__iter__()</a>

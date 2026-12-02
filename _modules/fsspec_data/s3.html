@@ -881,6 +881,7 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.async_scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncDecodedBatchStream</span><span class="p">,</span> <span class="n">_open_scan</span><span class="p">,</span> <span class="n">_rust</span><span class="p">,</span> <span class="n">_s3_options</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.describe</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSource</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span><span class="p">,</span> <span class="n">_request_json</span>
 
 
 <div class="viewcode-block" id="S3ParquetSource">
@@ -909,6 +910,7 @@ window.runMermaid = runMermaid;</script>
         <span class="o">*</span><span class="p">,</span>
         <span class="n">columns</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">row_offset</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="n">request</span><span class="p">:</span> <span class="n">ScanRequest</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span>
         <span class="n">row_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">byte_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -917,6 +919,7 @@ window.runMermaid = runMermaid;</script>
         <span class="n">read_chunk_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">,</span>
         <span class="n">deadline</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncDecodedBatchStream</span><span class="p">:</span>
+        <span class="n">request_json</span> <span class="o">=</span> <span class="n">_request_json</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_close_waiter</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"source is closed"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">deadline</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">deadline</span><span class="p">):</span>
@@ -937,6 +940,7 @@ window.runMermaid = runMermaid;</script>
             <span class="n">max_batch_bytes</span><span class="p">,</span>
             <span class="n">read_chunk_size</span><span class="p">,</span>
             <span class="n">timeout</span><span class="p">,</span>
+            <span class="n">request_json</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="k">await</span> <span class="n">_open_scan</span><span class="p">(</span><span class="n">native</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span></div>
 

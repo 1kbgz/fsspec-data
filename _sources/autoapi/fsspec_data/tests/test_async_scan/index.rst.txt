@@ -46,6 +46,8 @@ Functions
    fsspec_data.tests.test_async_scan.test_cached_snapshot_cannot_be_reused_by_replacement_or_another_source
    fsspec_data.tests.test_async_scan.test_shared_read_survives_one_consumers_deadline
    fsspec_data.tests.test_async_scan.test_invalid_cache_budget_is_rejected_before_io
+   fsspec_data.tests.test_async_scan.test_structured_filters_prune_ranges_and_keep_shared_outputs_independent
+   fsspec_data.tests.test_async_scan.test_filtered_async_scan_limits_and_invalid_schema
 
 
 Module Contents
@@ -128,4 +130,8 @@ Module Contents
 .. py:function:: test_shared_read_survives_one_consumers_deadline(store)
 
 .. py:function:: test_invalid_cache_budget_is_rejected_before_io(store, cache_bytes)
+
+.. py:function:: test_structured_filters_prune_ranges_and_keep_shared_outputs_independent(store)
+
+.. py:function:: test_filtered_async_scan_limits_and_invalid_schema(store)
 

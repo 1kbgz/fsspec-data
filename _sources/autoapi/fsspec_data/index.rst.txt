@@ -187,7 +187,7 @@ Package Contents
       :type: fsspec_data.scan_identity.ScanIdentity | None
 
 
-      Resolved native S3 request identity; None for providers without identity support.
+      Resolved source/snapshot request identity; None when the provider has no identity support.
 
 
    .. py:method:: __aiter__() -> AsyncDecodedBatchStream
@@ -219,7 +219,7 @@ Package Contents
 
 
 
-.. py:function:: scan_parquet_async(url: str, *, fs: fsspec.AbstractFileSystem | None = None, storage_options: collections.abc.Mapping[str, str | bool | int | float] | None = None, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> AsyncDecodedBatchStream
+.. py:function:: scan_parquet_async(url: str, *, fs: fsspec.AbstractFileSystem | None = None, storage_options: collections.abc.Mapping[str, str | bool | int | float] | None = None, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, request: fsspec_data.scan.ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> AsyncDecodedBatchStream
    :async:
 
 
@@ -349,7 +349,7 @@ Package Contents
 
 
 
-   .. py:method:: scan_async(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
+   .. py:method:: scan_async(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, request: fsspec_data.scan.ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
       :abstractmethod:
 
       :async:
@@ -501,7 +501,7 @@ Package Contents
 
 
 
-   .. py:method:: scan_async(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
+   .. py:method:: scan_async(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, request: fsspec_data.scan.ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
       :async:
 
 
@@ -762,7 +762,7 @@ Package Contents
       :type:  tuple[pyarrow.RecordBatch, ...]
 
 
-.. py:class:: DecodedBatchStream(schema: pyarrow.Schema, native: Any, *, on_cancel: collections.abc.Callable[[], None] | None = None)
+.. py:class:: DecodedBatchStream(schema: pyarrow.Schema, native: Any, *, on_cancel: collections.abc.Callable[[], None] | None = None, identity: fsspec_data.scan_identity.ScanIdentity | None = None)
 
    .. py:attribute:: schema
 
@@ -773,6 +773,18 @@ Package Contents
    .. py:attribute:: _on_cancel
       :value: None
 
+
+
+   .. py:attribute:: _identity
+      :value: None
+
+
+
+   .. py:property:: identity
+      :type: fsspec_data.scan_identity.ScanIdentity | None
+
+
+      Resolved scan identity when supplied by the source.
 
 
    .. py:method:: __iter__() -> DecodedBatchStream
@@ -1168,7 +1180,7 @@ Package Contents
 
 
 
-   .. py:method:: scan_async(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
+   .. py:method:: scan_async(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, request: fsspec_data.scan.ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
       :async:
 
 
@@ -1678,6 +1690,9 @@ Package Contents
    .. py:attribute:: _native
 
 
+   .. py:attribute:: _identity
+
+
    .. py:method:: snapshot(generation: int | None = None) -> TableSnapshot
 
       Resolve latest publication or a saved generation without directory listing.
@@ -1848,12 +1863,18 @@ Package Contents
       :type:  collections.abc.Mapping[str, Any]
 
 
-.. py:class:: TableSnapshot(native: Any)
+.. py:class:: TableSnapshot(native: Any, source_identity: fsspec_data.scan_identity.SourceIdentity | None = None)
 
    Frozen published metadata and checksum-verified, demand-driven part reads.
 
 
    .. py:attribute:: _native
+
+
+   .. py:attribute:: _source_identity
+
+
+   .. py:method:: _scan_identity(request: fsspec_data.scan.ScanRequest, batch_size: int, row_limit: int | None, byte_limit: int | None) -> fsspec_data.scan_identity.ScanIdentity
 
 
    .. py:property:: schema
@@ -1898,16 +1919,17 @@ Package Contents
 
 
 
-   .. py:method:: scan(*, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
+   .. py:method:: scan(*, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, request: fsspec_data.scan.ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
 
       Read only listed parts, checking each encoded part before decoding it.
 
-      Selection and output limits apply across parts. A part is read in full;
+      A request filters before matching-row offset and limits across parts.
+      A part is read in full;
       max_part_bytes bounds encoded input, not decoder allocations.
 
 
 
-   .. py:method:: scan_async(*, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
+   .. py:method:: scan_async(*, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, request: fsspec_data.scan.ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
       :async:
 
 
@@ -2595,7 +2617,7 @@ Package Contents
 
 
 
-   .. py:method:: scan_async(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
+   .. py:method:: scan_async(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, request: fsspec_data.scan.ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
       :async:
 
 

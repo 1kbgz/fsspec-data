@@ -588,6 +588,9 @@
     <a href="#snapshot">Snapshot</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#filtered-snapshot-scans">Filtered snapshot scans</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#readlimits-and-errors">ReadLimits and errors</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
@@ -1230,7 +1233,8 @@ as completely evaluated. Page indexes and decoder-level <code class="docutils li
 retain their own decoding behavior; the built-in Parquet optimization is used only while
 the built-in codec is selected. Sink-bound sources delegate structured scans to their
 wrapped source. Existing shared C ABI source handles use the generic fallback, without
-forwarding filters to the foreign backend. Async scans and manifest snapshot scans do not yet accept these requests.
+forwarding filters to the foreign backend. Async Parquet and manifest snapshot scans
+accept the same requests through the APIs below.
 Consumer adapters can translate their predicates into requests without changing source
 registration.</p>
 <p>Rust exports <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code>, <code class="docutils literal notranslate"><span class="pre">FilterExpr</span></code> and <code class="docutils literal notranslate"><span class="pre">Comparison</span></code>. Requests use the same serde
@@ -1589,6 +1593,33 @@ and later publications do not change snapshots already returned.</p>
 stored bytes. <code class="docutils literal notranslate"><span class="pre">read_part(index)</span></code> returns one complete encoded part after verifying its
 size and SHA-256. It does not read other parts or decode rows.</p>
 </section>
+<section id="filtered-snapshot-scans">
+<h3>Filtered snapshot scans<a class="headerlink" href="#filtered-snapshot-scans" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">Snapshot::scan_request(request,</span> <span class="pre">stream_options,</span> <span class="pre">cancellation)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">Snapshot::scan_request_async(request,</span> <span class="pre">stream_options,</span> <span class="pre">async_options,</span> <span class="pre">cancellation)</span></code> accept
+<code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> by value. Python <code class="docutils literal notranslate"><span class="pre">TableSnapshot.scan</span></code> and <code class="docutils literal notranslate"><span class="pre">scan_async</span></code> accept it through
+<code class="docutils literal notranslate"><span class="pre">request=</span></code>. Columns and offsets belong to the request when supplied; combining it with
+<code class="docutils literal notranslate"><span class="pre">columns</span></code> or a nonzero <code class="docutils literal notranslate"><span class="pre">row_offset</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
+<p>Filtering runs before one matching-row offset and output limit across all listed parts.
+A filtered scan cannot skip a part using its unfiltered row count. Each fetched part is
+still read in full and verified against its manifest size and checksum before decoding.
+No manifest part ranges or decoded results are shared, and no manifest statistics pruning
+is added. Existing encoded-part limits remain in force. Async scans preserve deadlines,
+cancellation, demand-driven output and per-batch byte checks. Watches do not accept filters.</p>
+<p>Python snapshot streams expose <code class="docutils literal notranslate"><span class="pre">identity</span></code> on both synchronous and async scans. It includes
+the configured <code class="docutils literal notranslate"><span class="pre">ManifestTable</span></code> source token, root, namespace ID, table ID, generation,
+manifest checksum, request and output limits. Equal requests using the same filesystem
+instance and publication compare equal. Synchronous snapshots and local async snapshots
+reuse the <code class="docutils literal notranslate"><span class="pre">ManifestTable</span></code> filesystem. Each async S3 snapshot creates its own client and
+source token, since its resolved credentials may differ. New source instances, generations,
+replacement tables or different requests compare differently. Identity remains available
+after close and does not enable sharing by itself. Other synchronous sources may leave
+<code class="docutils literal notranslate"><span class="pre">DecodedBatchStream.identity</span></code> as <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+<p>Rust <code class="docutils literal notranslate"><span class="pre">Snapshot::scan_identity(source_identity,</span> <span class="pre">&amp;request,</span> <span class="pre">stream_options)</span></code> constructs the
+same key using a caller-owned source token. <code class="docutils literal notranslate"><span class="pre">ScanIdentity::for_request(source,</span> <span class="pre">path,</span> <span class="pre">snapshot,</span> <span class="pre">&amp;request,</span> <span class="pre">options,</span> <span class="pre">backend_options)</span></code> tags structured filter semantics as
+<code class="docutils literal notranslate"><span class="pre">fsspec-data/1</span></code>. Object keys are canonicalized; array order remains significant. Existing
+<code class="docutils literal notranslate"><span class="pre">ScanIdentity::new</span></code> retains its provider-defined filter contract.</p>
+</section>
 <section id="readlimits-and-errors">
 <h3><code class="docutils literal notranslate"><span class="pre">ReadLimits</span></code> and errors<a class="headerlink" href="#readlimits-and-errors" title="Link to this heading">¶</a></h3>
 <p>Defaults are 8 MiB for <code class="docutils literal notranslate"><span class="pre">max_manifest_bytes</span></code>, 64 MiB for <code class="docutils literal notranslate"><span class="pre">max_part_bytes</span></code>, and 256 for
@@ -1800,7 +1831,7 @@ retries are disabled for sink-generated errors (<code class="docutils literal no
 <h2>Rust asynchronous Parquet scans<a class="headerlink" href="#rust-asynchronous-parquet-scans" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">ParquetCodec::decode_async(file,</span> <span class="pre">selection,</span> <span class="pre">options,</span> <span class="pre">cancellation).await</span></code> returns an
 <code class="docutils literal notranslate"><span class="pre">AsyncDecodedStream</span></code> implementing <code class="docutils literal notranslate"><span class="pre">futures::Stream&lt;Item</span> <span class="pre">=</span> <span class="pre">Result&lt;RecordBatch&gt;&gt;</span></code>. This is a
-Rust API; Python <code class="docutils literal notranslate"><span class="pre">DataSource</span></code> scans remain synchronous.</p>
+Rust API; Python callers use the async APIs below.</p>
 <p>The method takes ownership of a seekable <code class="docutils literal notranslate"><span class="pre">fsspec_rs::AsyncFsFile</span></code>. It supports the core
 async handles and C ABI handles wrapped by <code class="docutils literal notranslate"><span class="pre">fsspec_sys</span></code>. The provider must preserve a
 consistent object across reads; native fsspec-rs S3 handles pin the ETag and size.
@@ -1809,6 +1840,12 @@ An object replacement returns the provider’s structured conflict error.</p>
 and a source row offset. <code class="docutils literal notranslate"><span class="pre">AsyncScanOptions::stream</span></code> supplies batch size, output row limit,
 and cumulative output byte limit. Selection skips unneeded row groups and column chunks.
 Schema metadata is preserved, including for an empty column selection.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ParquetCodec::decode_async_request(file,</span> <span class="pre">request,</span> <span class="pre">options,</span> <span class="pre">cancellation).await</span></code> accepts
+<code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> by value. It skips impossible row groups using the same statistics rules as
+synchronous scans, then evaluates the complete filter before matching-row offset,
+projection and limits. Filter-only columns are fetched but excluded from output. Input
+range limits include these columns; output byte limits apply after filtering and projection.
+Cancellation and deadlines are checked while skipping batches with no matches.</p>
 <p>Additional <code class="docutils literal notranslate"><span class="pre">AsyncScanOptions</span></code> fields:</p>
 <table class="docutils align-default">
 <thead>
@@ -1865,6 +1902,11 @@ contract on <code class="docutils literal notranslate"><span class="pre">DataSou
 <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code> supports Parquet paths through its filesystem’s <code class="docutils literal notranslate"><span class="pre">open_async</span></code>; it does not
 call synchronous <code class="docutils literal notranslate"><span class="pre">describe</span></code>, <code class="docutils literal notranslate"><span class="pre">info</span></code> or <code class="docutils literal notranslate"><span class="pre">open</span></code>. Other source implementations can override
 <code class="docutils literal notranslate"><span class="pre">scan_async</span></code> to resolve their own table paths.</p>
+<p><code class="docutils literal notranslate"><span class="pre">request=ScanRequest(...)</span></code> supplies a structured filter, output columns and matching-row
+offset. It cannot be combined with <code class="docutils literal notranslate"><span class="pre">columns</span></code> or a nonzero <code class="docutils literal notranslate"><span class="pre">row_offset</span></code>; mixed arguments
+raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> before opening storage. <code class="docutils literal notranslate"><span class="pre">request</span></code> must be a <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> instance.
+Output limits and execution budgets remain separate keyword arguments. <code class="docutils literal notranslate"><span class="pre">S3ParquetSource</span></code>,
+<code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code> and <code class="docutils literal notranslate"><span class="pre">SinkDataSource</span></code> forward the request to their async scan implementation.</p>
 <p>Options:</p>
 <table class="docutils align-default">
 <thead>
@@ -1972,10 +2014,11 @@ New scans on a closed source raise <code class="docutils literal notranslate"><s
 leaves the source and other scans usable.</p>
 <p>Native S3 streams expose a read-only <code class="docutils literal notranslate"><span class="pre">identity:</span> <span class="pre">ScanIdentity</span></code>. It includes the source token,
 the opened handle’s normalized object key, pinned ETag and size, actual columns/row offset,
-batch/row/byte limits, and Parquet codec. Metadata comes from the opened handle without
+batch/row/byte limits, the structured filter and its semantic version, and Parquet codec. Metadata comes from the opened handle without
 another network request. Network reads continue to check ETag and size; identity does not replace
-those checks or claim S3 version-ID pinning. Filters and resume positions are null because
-this scan API does not execute them. Deadlines and execution buffer limits remain per scan.</p>
+those checks or claim S3 version-ID pinning. Resume positions remain null. Deadlines and
+execution buffer limits remain per scan. Different filters have distinct logical identities,
+while overlapping raw byte ranges may still be shared safely.</p>
 <p>Matching requests on one configured source compare equal. Separate source instances and
 one-shot helper calls have distinct source tokens, even with identical options. Identity
 remains available after stream close. Python file providers return <code class="docutils literal notranslate"><span class="pre">identity</span> <span class="pre">is</span> <span class="pre">None</span></code>
@@ -2281,6 +2324,9 @@ See the <a class="reference internal" href="view-renderers.html"><span class="st
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#snapshot">Snapshot</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#filtered-snapshot-scans">Filtered snapshot scans</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#readlimits-and-errors">ReadLimits and errors</a>

@@ -18,6 +18,14 @@ Classes
    fsspec_data.scan.FilterPlan
 
 
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.scan._request_json
+
+
 Module Contents
 ---------------
 
@@ -73,4 +81,6 @@ Module Contents
       :type: dict[str, Any] | None
 
 
+
+.. py:function:: _request_json(request: ScanRequest | None, columns: collections.abc.Sequence[str] | None, row_offset: int) -> str | None
 

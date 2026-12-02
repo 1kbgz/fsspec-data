@@ -211,7 +211,7 @@ Module Contents
       :type:  tuple[pyarrow.RecordBatch, ...]
 
 
-.. py:class:: DecodedBatchStream(schema: pyarrow.Schema, native: Any, *, on_cancel: collections.abc.Callable[[], None] | None = None)
+.. py:class:: DecodedBatchStream(schema: pyarrow.Schema, native: Any, *, on_cancel: collections.abc.Callable[[], None] | None = None, identity: fsspec_data.scan_identity.ScanIdentity | None = None)
 
    .. py:attribute:: schema
 
@@ -222,6 +222,18 @@ Module Contents
    .. py:attribute:: _on_cancel
       :value: None
 
+
+
+   .. py:attribute:: _identity
+      :value: None
+
+
+
+   .. py:property:: identity
+      :type: fsspec_data.scan_identity.ScanIdentity | None
+
+
+      Resolved scan identity when supplied by the source.
 
 
    .. py:method:: __iter__() -> DecodedBatchStream

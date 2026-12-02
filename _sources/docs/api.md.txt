@@ -546,7 +546,8 @@ Default source and codec implementations evaluate filters locally. Registered co
 retain their own decoding behavior; the built-in Parquet optimization is used only while
 the built-in codec is selected. Sink-bound sources delegate structured scans to their
 wrapped source. Existing shared C ABI source handles use the generic fallback, without
-forwarding filters to the foreign backend. Async scans and manifest snapshot scans do not yet accept these requests.
+forwarding filters to the foreign backend. Async Parquet and manifest snapshot scans
+accept the same requests through the APIs below.
 Consumer adapters can translate their predicates into requests without changing source
 registration.
 
@@ -872,6 +873,36 @@ and later publications do not change snapshots already returned.
 stored bytes. `read_part(index)` returns one complete encoded part after verifying its
 size and SHA-256. It does not read other parts or decode rows.
 
+### Filtered snapshot scans
+
+`Snapshot::scan_request(request, stream_options, cancellation)` and
+`Snapshot::scan_request_async(request, stream_options, async_options, cancellation)` accept
+`ScanRequest` by value. Python `TableSnapshot.scan` and `scan_async` accept it through
+`request=`. Columns and offsets belong to the request when supplied; combining it with
+`columns` or a nonzero `row_offset` raises `ValueError`.
+
+Filtering runs before one matching-row offset and output limit across all listed parts.
+A filtered scan cannot skip a part using its unfiltered row count. Each fetched part is
+still read in full and verified against its manifest size and checksum before decoding.
+No manifest part ranges or decoded results are shared, and no manifest statistics pruning
+is added. Existing encoded-part limits remain in force. Async scans preserve deadlines,
+cancellation, demand-driven output and per-batch byte checks. Watches do not accept filters.
+
+Python snapshot streams expose `identity` on both synchronous and async scans. It includes
+the configured `ManifestTable` source token, root, namespace ID, table ID, generation,
+manifest checksum, request and output limits. Equal requests using the same filesystem
+instance and publication compare equal. Synchronous snapshots and local async snapshots
+reuse the `ManifestTable` filesystem. Each async S3 snapshot creates its own client and
+source token, since its resolved credentials may differ. New source instances, generations,
+replacement tables or different requests compare differently. Identity remains available
+after close and does not enable sharing by itself. Other synchronous sources may leave
+`DecodedBatchStream.identity` as `None`.
+
+Rust `Snapshot::scan_identity(source_identity, &request, stream_options)` constructs the
+same key using a caller-owned source token. `ScanIdentity::for_request(source, path, snapshot, &request, options, backend_options)` tags structured filter semantics as
+`fsspec-data/1`. Object keys are canonicalized; array order remains significant. Existing
+`ScanIdentity::new` retains its provider-defined filter contract.
+
 ### `ReadLimits` and errors
 
 Defaults are 8 MiB for `max_manifest_bytes`, 64 MiB for `max_part_bytes`, and 256 for
@@ -1099,7 +1130,7 @@ retries are disabled for sink-generated errors (`retry_safe = false`).
 
 `ParquetCodec::decode_async(file, selection, options, cancellation).await` returns an
 `AsyncDecodedStream` implementing `futures::Stream<Item = Result<RecordBatch>>`. This is a
-Rust API; Python `DataSource` scans remain synchronous.
+Rust API; Python callers use the async APIs below.
 
 The method takes ownership of a seekable `fsspec_rs::AsyncFsFile`. It supports the core
 async handles and C ABI handles wrapped by `fsspec_sys`. The provider must preserve a
@@ -1110,6 +1141,13 @@ An object replacement returns the provider's structured conflict error.
 and a source row offset. `AsyncScanOptions::stream` supplies batch size, output row limit,
 and cumulative output byte limit. Selection skips unneeded row groups and column chunks.
 Schema metadata is preserved, including for an empty column selection.
+
+`ParquetCodec::decode_async_request(file, request, options, cancellation).await` accepts
+`ScanRequest` by value. It skips impossible row groups using the same statistics rules as
+synchronous scans, then evaluates the complete filter before matching-row offset,
+projection and limits. Filter-only columns are fetched but excluded from output. Input
+range limits include these columns; output byte limits apply after filtering and projection.
+Cancellation and deadlines are checked while skipping batches with no matches.
 
 Additional `AsyncScanOptions` fields:
 
@@ -1153,6 +1191,12 @@ contract on `DataSource`. The base implementation raises `NotImplementedError`.
 `FileDataSource` supports Parquet paths through its filesystem's `open_async`; it does not
 call synchronous `describe`, `info` or `open`. Other source implementations can override
 `scan_async` to resolve their own table paths.
+
+`request=ScanRequest(...)` supplies a structured filter, output columns and matching-row
+offset. It cannot be combined with `columns` or a nonzero `row_offset`; mixed arguments
+raise `ValueError` before opening storage. `request` must be a `ScanRequest` instance.
+Output limits and execution budgets remain separate keyword arguments. `S3ParquetSource`,
+`FileDataSource` and `SinkDataSource` forward the request to their async scan implementation.
 
 Options:
 
@@ -1229,10 +1273,11 @@ leaves the source and other scans usable.
 
 Native S3 streams expose a read-only `identity: ScanIdentity`. It includes the source token,
 the opened handle's normalized object key, pinned ETag and size, actual columns/row offset,
-batch/row/byte limits, and Parquet codec. Metadata comes from the opened handle without
+batch/row/byte limits, the structured filter and its semantic version, and Parquet codec. Metadata comes from the opened handle without
 another network request. Network reads continue to check ETag and size; identity does not replace
-those checks or claim S3 version-ID pinning. Filters and resume positions are null because
-this scan API does not execute them. Deadlines and execution buffer limits remain per scan.
+those checks or claim S3 version-ID pinning. Resume positions remain null. Deadlines and
+execution buffer limits remain per scan. Different filters have distinct logical identities,
+while overlapping raw byte ranges may still be shared safely.
 
 Matching requests on one configured source compare equal. Separate source instances and
 one-shot helper calls have distinct source tokens, even with identical options. Identity

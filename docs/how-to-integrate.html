@@ -479,6 +479,9 @@
   <li class="fd-toc-item" data-depth="1">
     <a href="#reuse-a-native-s3-source-across-scans">Reuse a native S3 source across scans</a>
   </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#filter-an-asynchronous-scan">Filter an asynchronous scan</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -687,6 +690,29 @@ are stored in <code class="docutils literal notranslate"><span class="pre">extra
 results, so benched can import the JSON. Local timing includes decoding, HTTP server and
 coalescing overhead; use your deployment for latency measurements.</p>
 </section>
+<section id="filter-an-asynchronous-scan">
+<h2>Filter an asynchronous scan<a class="headerlink" href="#filter-an-asynchronous-scan" title="Link to this heading">¶</a></h2>
+<p>Pass a <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> to use the same filtering order as a synchronous scan:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span><span class="p">,</span> <span class="n">scan_parquet_async</span>
+
+<span class="n">request</span> <span class="o">=</span> <span class="n">ScanRequest</span><span class="p">(</span>
+    <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"order_id"</span><span class="p">],</span>
+    <span class="n">row_offset</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+    <span class="nb">filter</span><span class="o">=</span><span class="p">{</span><span class="s2">"op"</span><span class="p">:</span> <span class="s2">"compare"</span><span class="p">,</span> <span class="s2">"column"</span><span class="p">:</span> <span class="s2">"amount"</span><span class="p">,</span> <span class="s2">"comparison"</span><span class="p">:</span> <span class="s2">"ge"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="mi">100</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="k">async</span> <span class="k">with</span> <span class="k">await</span> <span class="n">scan_parquet_async</span><span class="p">(</span>
+    <span class="s2">"s3://warehouse/orders.parquet"</span><span class="p">,</span> <span class="n">request</span><span class="o">=</span><span class="n">request</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="mi">50</span>
+<span class="p">)</span> <span class="k">as</span> <span class="n">batches</span><span class="p">:</span>
+    <span class="k">async</span> <span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">batches</span><span class="p">:</span>
+        <span class="n">consume</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Put columns and offsets in the request, leaving output limits and execution budgets on
+the scan call. The offset skips ten matching rows. Parquet scans fetch filter columns and
+skip row groups whose statistics prove there are no matches. For repeated scans with
+shared raw reads, pass the same request to a configured <code class="docutils literal notranslate"><span class="pre">S3ParquetSource.scan_async</span></code>.
+Use the async context manager to drain pending reads when stopping early.</p>
+</section>
 </section>
 
 
@@ -745,6 +771,9 @@ coalescing overhead; use your deployment for latency measurements.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#reuse-a-native-s3-source-across-scans">Reuse a native S3 source across scans</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#filter-an-asynchronous-scan">Filter an asynchronous scan</a>
   </li>
 </ul>
 

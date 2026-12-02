@@ -38,6 +38,8 @@ Functions
    fsspec_data.tests.test_async_sources.test_aclose_provider_error_is_preserved_without_repeating_close
    fsspec_data.tests.test_async_sources.test_unsupported_sources_do_not_fall_back_to_sync_calls
    fsspec_data.tests.test_async_sources.test_async_data_source_can_resolve_its_own_table_paths
+   fsspec_data.tests.test_async_sources.test_structured_requests_use_foreign_loop_and_reject_mixed_selection
+   fsspec_data.tests.test_async_sources.test_filtered_scan_cancellation_drains_foreign_file
 
 
 Module Contents
@@ -275,4 +277,8 @@ Module Contents
 .. py:function:: test_unsupported_sources_do_not_fall_back_to_sync_calls()
 
 .. py:function:: test_async_data_source_can_resolve_its_own_table_paths()
+
+.. py:function:: test_structured_requests_use_foreign_loop_and_reject_mixed_selection()
+
+.. py:function:: test_filtered_scan_cancellation_drains_foreign_file(deadline)
 

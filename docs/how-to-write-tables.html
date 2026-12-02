@@ -703,6 +703,24 @@ Run this code inside an async function or a notebook with top-level <code class=
 </div>
 <p>Use <code class="docutils literal notranslate"><span class="pre">generation=</span></code> on <code class="docutils literal notranslate"><span class="pre">snapshot_async</span></code> to pin an older publication. For S3, pass
 <code class="docutils literal notranslate"><span class="pre">s3://bucket/prefix</span></code> and <code class="docutils literal notranslate"><span class="pre">storage_options=</span></code> to <code class="docutils literal notranslate"><span class="pre">ManifestTable</span></code>.</p>
+<p>To filter a saved version before applying a limit, pass a structured request:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span>
+
+<span class="n">request</span> <span class="o">=</span> <span class="n">ScanRequest</span><span class="p">(</span>
+    <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"value"</span><span class="p">],</span>
+    <span class="n">row_offset</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+    <span class="nb">filter</span><span class="o">=</span><span class="p">{</span><span class="s2">"op"</span><span class="p">:</span> <span class="s2">"compare"</span><span class="p">,</span> <span class="s2">"column"</span><span class="p">:</span> <span class="s2">"value"</span><span class="p">,</span> <span class="s2">"comparison"</span><span class="p">:</span> <span class="s2">"gt"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="mi">10</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="k">async</span> <span class="k">with</span> <span class="k">await</span> <span class="n">snapshot</span><span class="o">.</span><span class="n">scan_async</span><span class="p">(</span><span class="n">request</span><span class="o">=</span><span class="n">request</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span> <span class="k">as</span> <span class="n">batches</span><span class="p">:</span>
+    <span class="k">async</span> <span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">batches</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">to_pydict</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>The offset and limit count matching rows across parts. Use the same request with
+<code class="docutils literal notranslate"><span class="pre">snapshot.scan(request=request)</span></code> for synchronous reads. Keep the snapshot when comparing <code class="docutils literal notranslate"><span class="pre">stream.identity</span></code> between scans. Local snapshots on one
+<code class="docutils literal notranslate"><span class="pre">ManifestTable</span></code> also compare consistently across sync and async scans. Each async S3
+snapshot has a separate client and source identity.
+Part checksums are verified even when a filter excludes all rows in a fetched part.</p>
 <p>To consume later publications, use <code class="docutils literal notranslate"><span class="pre">watch_async</span></code>. Save a position after processing
 its batch, and supply it as <code class="docutils literal notranslate"><span class="pre">start=</span></code> when resuming:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>

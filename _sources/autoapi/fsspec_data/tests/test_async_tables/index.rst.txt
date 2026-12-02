@@ -16,6 +16,9 @@ Functions
    fsspec_data.tests.test_async_tables.test_corruption_and_buffer_errors_do_not_advance_watch
    fsspec_data.tests.test_async_tables.test_invalid_async_limits
    fsspec_data.tests.test_async_tables.test_native_s3_async_snapshot_and_watch
+   fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_match_across_parts_generations_and_identities
+   fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_verify_parts_even_when_nothing_matches
+   fsspec_data.tests.test_async_tables.test_async_s3_snapshots_isolate_new_client_identities
 
 
 Module Contents
@@ -34,4 +37,10 @@ Module Contents
 .. py:function:: test_invalid_async_limits(tmp_path, argument, value)
 
 .. py:function:: test_native_s3_async_snapshot_and_watch(s3_store)
+
+.. py:function:: test_filtered_manifest_scans_match_across_parts_generations_and_identities(tmp_path)
+
+.. py:function:: test_filtered_manifest_scans_verify_parts_even_when_nothing_matches(tmp_path, asynchronous)
+
+.. py:function:: test_async_s3_snapshots_isolate_new_client_identities(s3_store)
 

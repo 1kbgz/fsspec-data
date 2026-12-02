@@ -888,6 +888,8 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.async_scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncDecodedBatchStream</span><span class="p">,</span> <span class="n">_s3_options</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.interchange</span><span class="w"> </span><span class="kn">import</span> <span class="n">DecodedBatchStream</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span><span class="p">,</span> <span class="n">_request_json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.scan_identity</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanIdentity</span><span class="p">,</span> <span class="n">SourceIdentity</span>
 
 <span class="n">_rust</span> <span class="o">=</span> <span class="n">import_module</span><span class="p">(</span><span class="s2">".fsspec_data"</span><span class="p">,</span> <span class="n">__package__</span><span class="p">)</span>
 
@@ -988,11 +990,13 @@ window.runMermaid = runMermaid;</script>
             <span class="n">os</span><span class="o">.</span><span class="n">fspath</span><span class="p">(</span><span class="n">root</span><span class="p">),</span> <span class="n">_s3_options</span><span class="p">(</span><span class="n">storage_options</span><span class="p">),</span> <span class="n">max_manifest_bytes</span><span class="p">,</span> <span class="n">max_part_bytes</span><span class="p">,</span> <span class="n">max_manifest_reads</span>
         <span class="p">)</span>
 
+        <span class="bp">self</span><span class="o">.</span><span class="n">_identity</span> <span class="o">=</span> <span class="n">SourceIdentity</span><span class="p">()</span>
+
 <div class="viewcode-block" id="ManifestTable.snapshot">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/tables/index.html#fsspec_data.ManifestTable.snapshot">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">snapshot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">generation</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TableSnapshot</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Resolve latest publication or a saved generation without directory listing."""</span>
-        <span class="k">return</span> <span class="n">TableSnapshot</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(</span><span class="n">generation</span><span class="p">))</span></div>
+        <span class="k">return</span> <span class="n">TableSnapshot</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(</span><span class="n">generation</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_identity</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="ManifestTable.snapshot_async">
@@ -1002,7 +1006,9 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">        ``deadline`` uses asyncio loop time. Discovery does not read table parts.</span>
 <span class="sd">        """</span>
-        <span class="k">return</span> <span class="n">TableSnapshot</span><span class="p">(</span><span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">snapshot_async</span><span class="p">(</span><span class="n">generation</span><span class="p">,</span> <span class="n">_timeout</span><span class="p">(</span><span class="n">deadline</span><span class="p">)))</span></div>
+        <span class="n">native</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">snapshot_async</span><span class="p">(</span><span class="n">generation</span><span class="p">,</span> <span class="n">_timeout</span><span class="p">(</span><span class="n">deadline</span><span class="p">))</span>
+        <span class="c1"># Async S3 discovery constructs a new client and resolves its credentials.</span>
+        <span class="k">return</span> <span class="n">TableSnapshot</span><span class="p">(</span><span class="n">native</span><span class="p">,</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">native</span><span class="o">.</span><span class="n">independent_source</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_identity</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="ManifestTable.watch_async">
@@ -1378,8 +1384,15 @@ window.runMermaid = runMermaid;</script>
 <span class="k">class</span><span class="w"> </span><span class="nc">TableSnapshot</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Frozen published metadata and checksum-verified, demand-driven part reads."""</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">native</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">native</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">source_identity</span><span class="p">:</span> <span class="n">SourceIdentity</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_native</span> <span class="o">=</span> <span class="n">native</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_source_identity</span> <span class="o">=</span> <span class="n">source_identity</span> <span class="k">if</span> <span class="n">source_identity</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">SourceIdentity</span><span class="p">()</span>
+
+<div class="viewcode-block" id="TableSnapshot._scan_identity">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/tables/index.html#fsspec_data.TableSnapshot._scan_identity">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_scan_identity</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">:</span> <span class="n">ScanRequest</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">row_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">byte_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ScanIdentity</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">ScanIdentity</span><span class="o">.</span><span class="n">_from_native</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">scan_identity</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_source_identity</span><span class="o">.</span><span class="n">_native</span><span class="p">,</span> <span class="n">request</span><span class="o">.</span><span class="n">_json</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="p">))</span></div>
+
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">schema</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pa</span><span class="o">.</span><span class="n">Schema</span><span class="p">:</span>
@@ -1422,17 +1435,21 @@ window.runMermaid = runMermaid;</script>
         <span class="o">*</span><span class="p">,</span>
         <span class="n">columns</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">row_offset</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="n">request</span><span class="p">:</span> <span class="n">ScanRequest</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span>
         <span class="n">row_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">byte_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DecodedBatchStream</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Read only listed parts, checking each encoded part before decoding it.</span>
 
-<span class="sd">        Selection and output limits apply across parts. A part is read in full;</span>
+<span class="sd">        A request filters before matching-row offset and limits across parts.</span>
+<span class="sd">        A part is read in full;</span>
 <span class="sd">        max_part_bytes bounds encoded input, not decoder allocations.</span>
 <span class="sd">        """</span>
-        <span class="n">schema</span><span class="p">,</span> <span class="n">native</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">scan</span><span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="n">columns</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">columns</span><span class="p">),</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">DecodedBatchStream</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">native</span><span class="p">)</span></div>
+        <span class="n">request_json</span> <span class="o">=</span> <span class="n">_request_json</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">)</span>
+        <span class="n">identity</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scan_identity</span><span class="p">(</span><span class="n">request</span> <span class="ow">or</span> <span class="n">ScanRequest</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="o">=</span><span class="n">row_offset</span><span class="p">),</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="p">)</span>
+        <span class="n">schema</span><span class="p">,</span> <span class="n">native</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">scan</span><span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="n">columns</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">columns</span><span class="p">),</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">,</span> <span class="n">request_json</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">DecodedBatchStream</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">native</span><span class="p">,</span> <span class="n">identity</span><span class="o">=</span><span class="n">identity</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="TableSnapshot.scan_async">
@@ -1442,6 +1459,7 @@ window.runMermaid = runMermaid;</script>
         <span class="o">*</span><span class="p">,</span>
         <span class="n">columns</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">row_offset</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="n">request</span><span class="p">:</span> <span class="n">ScanRequest</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1024</span><span class="p">,</span>
         <span class="n">row_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">byte_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1456,6 +1474,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        buffered at a time, bounded by max_part_bytes. max_batch_bytes is checked</span>
 <span class="sd">        after decoding; internal decoder allocations are not a process memory cap.</span>
 <span class="sd">        """</span>
+        <span class="n">request_json</span> <span class="o">=</span> <span class="n">_request_json</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">)</span>
+        <span class="n">identity</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_scan_identity</span><span class="p">(</span><span class="n">request</span> <span class="ow">or</span> <span class="n">ScanRequest</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="o">=</span><span class="n">row_offset</span><span class="p">),</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="p">)</span>
         <span class="n">schema</span><span class="p">,</span> <span class="n">native</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">scan_async</span><span class="p">(</span>
             <span class="kc">None</span> <span class="k">if</span> <span class="n">columns</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">columns</span><span class="p">),</span>
             <span class="n">batch_size</span><span class="p">,</span>
@@ -1465,8 +1485,9 @@ window.runMermaid = runMermaid;</script>
             <span class="n">max_batch_bytes</span><span class="p">,</span>
             <span class="n">read_chunk_size</span><span class="p">,</span>
             <span class="n">_timeout</span><span class="p">(</span><span class="n">deadline</span><span class="p">),</span>
+            <span class="n">request_json</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="k">return</span> <span class="n">AsyncDecodedBatchStream</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">_AsyncTableNative</span><span class="p">(</span><span class="n">native</span><span class="p">))</span></div>
+        <span class="k">return</span> <span class="n">AsyncDecodedBatchStream</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">_AsyncTableNative</span><span class="p">(</span><span class="n">native</span><span class="p">),</span> <span class="n">identity</span><span class="p">)</span></div>
 </div>
 
 

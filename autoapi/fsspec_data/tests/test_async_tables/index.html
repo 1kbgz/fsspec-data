@@ -482,6 +482,15 @@
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_async_tables.test_native_s3_async_snapshot_and_watch">test_native_s3_async_snapshot_and_watch()</a>
   </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_match_across_parts_generations_and_identities">test_filtered_manifest_scans_match_across_parts_generations_and_identities()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_verify_parts_even_when_nothing_matches">test_filtered_manifest_scans_verify_parts_even_when_nothing_matches()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_tables.test_async_s3_snapshots_isolate_new_client_identities">test_async_s3_snapshots_isolate_new_client_identities()</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -533,6 +542,15 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_tables.test_native_s3_async_snapshot_and_watch" title="fsspec_data.tests.test_async_tables.test_native_s3_async_snapshot_and_watch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_native_s3_async_snapshot_and_watch</span></code></a>(s3_store)</p></td>
 <td><p></p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_match_across_parts_generations_and_identities" title="fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_match_across_parts_generations_and_identities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_filtered_manifest_scans_match_across_parts_generations_and_identities</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_verify_parts_even_when_nothing_matches" title="fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_verify_parts_even_when_nothing_matches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_filtered_manifest_scans_verify_parts_even_when_nothing_matches</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_tables.test_async_s3_snapshots_isolate_new_client_identities" title="fsspec_data.tests.test_async_tables.test_async_s3_snapshots_isolate_new_client_identities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_async_s3_snapshots_isolate_new_client_identities</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
 </tbody>
 </table>
 </section>
@@ -571,6 +589,21 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_async_tables.test_native_s3_async_snapshot_and_watch">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_async_tables.</span></span><span class="sig-name descname"><span class="pre">test_native_s3_async_snapshot_and_watch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_async_tables.test_native_s3_async_snapshot_and_watch" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_match_across_parts_generations_and_identities">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_async_tables.</span></span><span class="sig-name descname"><span class="pre">test_filtered_manifest_scans_match_across_parts_generations_and_identities</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_match_across_parts_generations_and_identities" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_verify_parts_even_when_nothing_matches">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_async_tables.</span></span><span class="sig-name descname"><span class="pre">test_filtered_manifest_scans_verify_parts_even_when_nothing_matches</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">asynchronous</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_verify_parts_even_when_nothing_matches" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_async_tables.test_async_s3_snapshots_isolate_new_client_identities">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_async_tables.</span></span><span class="sig-name descname"><span class="pre">test_async_s3_snapshots_isolate_new_client_identities</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_async_tables.test_async_s3_snapshots_isolate_new_client_identities" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </section>
@@ -635,6 +668,15 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_async_tables.test_native_s3_async_snapshot_and_watch">test_native_s3_async_snapshot_and_watch()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_match_across_parts_generations_and_identities">test_filtered_manifest_scans_match_across_parts_generations_and_identities()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_tables.test_filtered_manifest_scans_verify_parts_even_when_nothing_matches">test_filtered_manifest_scans_verify_parts_even_when_nothing_matches()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_tables.test_async_s3_snapshots_isolate_new_client_identities">test_async_s3_snapshots_isolate_new_client_identities()</a>
   </li>
 </ul>
 
