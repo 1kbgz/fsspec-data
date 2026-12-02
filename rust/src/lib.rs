@@ -88,7 +88,7 @@ pub use view_renderer::{
 };
 
 mod filter;
-pub use filter::{Comparison, FilterExpr, ScanRequest};
+pub use filter::{Comparison, FilterExpr, FilterPlan, ScanRequest};
 
 #[cfg(test)]
 mod filter_tests;

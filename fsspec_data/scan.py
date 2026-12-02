@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -63,3 +63,27 @@ class ScanRequest:
 
         visit(self.filter)
         return columns
+
+
+@dataclass(frozen=True, init=False)
+class FilterPlan:
+    """Partition a filter into exact backend work and a local residual.
+
+    ``accepts`` returns true only if the backend implements the entire expression
+    exactly. AND terms may be split; OR expressions are indivisible. Statistics
+    pruning is not exact acceptance. Apply residual filtering before output limits.
+    """
+
+    _json: str = field(repr=False)
+
+    def __init__(self, filter: Mapping[str, Any] | None, accepts: Callable[[dict[str, Any]], bool]):
+        request = ScanRequest(filter=filter)
+        object.__setattr__(self, "_json", _rust.plan_scan_filter(request._json, lambda value: accepts(json.loads(value))))
+
+    @property
+    def accepted(self) -> dict[str, Any] | None:
+        return json.loads(self._json)["accepted"]
+
+    @property
+    def residual(self) -> dict[str, Any] | None:
+        return json.loads(self._json)["residual"]

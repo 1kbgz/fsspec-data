@@ -1,7 +1,8 @@
 use super::{to_python_error, NativeBatchStream, PythonBatches};
 use arrow::{datatypes::Schema, pyarrow::PyArrowType};
 use fsspec_data::{
-    CancellationToken, DecodedStream, InterchangeError, ParquetCodec, ScanRequest, StreamOptions,
+    CancellationToken, DecodedStream, FilterPlan, InterchangeError, ParquetCodec, ScanRequest,
+    StreamOptions,
 };
 use pyo3::prelude::*;
 use std::{io, sync::Arc};
@@ -13,6 +14,34 @@ fn request(json: &str) -> PyResult<ScanRequest> {
 #[pyfunction]
 fn validate_scan_request(json: &str) -> PyResult<String> {
     serde_json::to_string(&request(json)?).map_err(|e| to_python_error(InterchangeError::Json(e)))
+}
+
+#[pyfunction]
+fn plan_scan_filter(py: Python<'_>, json: &str, accepts: Py<PyAny>) -> PyResult<String> {
+    let failure = std::cell::RefCell::new(None);
+    let plan = request(json)?
+        .filter
+        .map_or_else(FilterPlan::default, |filter| {
+            filter.partition(&|expression| {
+                if failure.borrow().is_some() {
+                    return false;
+                }
+                let result = serde_json::to_string(expression)
+                    .map_err(|e| to_python_error(InterchangeError::Json(e)))
+                    .and_then(|json| accepts.call1(py, (json,))?.extract::<bool>(py));
+                match result {
+                    Ok(accepted) => accepted,
+                    Err(error) => {
+                        *failure.borrow_mut() = Some(error);
+                        false
+                    }
+                }
+            })
+        });
+    if let Some(error) = failure.into_inner() {
+        return Err(error);
+    }
+    serde_json::to_string(&plan).map_err(|e| to_python_error(InterchangeError::Json(e)))
 }
 
 #[pyfunction]
@@ -100,6 +129,7 @@ fn scan_parquet_ranges(
 
 pub fn register(m: &Bound<PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(validate_scan_request, m)?)?;
+    m.add_function(wrap_pyfunction!(plan_scan_filter, m)?)?;
     m.add_function(wrap_pyfunction!(filter_batches, m)?)?;
     m.add_function(wrap_pyfunction!(validate_scan_schema, m)?)?;
     m.add_function(wrap_pyfunction!(scan_parquet_ranges, m)?)?;

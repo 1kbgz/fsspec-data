@@ -58,6 +58,55 @@ pub enum FilterExpr {
     },
 }
 
+/// Exact backend filtering and the remaining local filter. Pruning hints must
+/// remain residual because they do not establish that every returned row matches.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct FilterPlan {
+    pub accepted: Option<FilterExpr>,
+    pub residual: Option<FilterExpr>,
+}
+
+impl FilterExpr {
+    /// Split conjunctions using a backend's exact-support predicate. An OR is
+    /// indivisible: accepting one arm would discard rows matched by another arm.
+    pub fn partition(&self, accepts: &impl Fn(&Self) -> bool) -> FilterPlan {
+        if accepts(self) {
+            return FilterPlan {
+                accepted: Some(self.clone()),
+                residual: None,
+            };
+        }
+        if let Self::And { filters } = self {
+            // Preserve empty AND (true), including when the backend rejects it.
+            if !filters.is_empty() {
+                let mut accepted = Vec::new();
+                let mut residual = Vec::new();
+                for filter in filters {
+                    let plan = filter.partition(accepts);
+                    accepted.extend(plan.accepted);
+                    residual.extend(plan.residual);
+                }
+                return FilterPlan {
+                    accepted: conjunction(accepted),
+                    residual: conjunction(residual),
+                };
+            }
+        }
+        FilterPlan {
+            accepted: None,
+            residual: Some(self.clone()),
+        }
+    }
+}
+
+fn conjunction(mut filters: Vec<FilterExpr>) -> Option<FilterExpr> {
+    match filters.len() {
+        0 => None,
+        1 => filters.pop(),
+        _ => Some(FilterExpr::And { filters }),
+    }
+}
+
 /// Filters run before row_offset, projection and output limits. Old ScanSelection
 /// APIs keep their source-row offset semantics.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
