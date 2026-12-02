@@ -360,3 +360,38 @@ pub unsafe extern "C" fn fixture_renderer_view(
         }
     }
 }
+
+#[no_mangle]
+pub unsafe extern "C" fn fixture_scan_request(url: *const c_char, request: *const c_char) -> i64 {
+    let result = (|| {
+        let request: fsspec_data::ScanRequest =
+            serde_json::from_str(CStr::from_ptr(request).to_str().unwrap())?;
+        let (source, path) = open_source(CStr::from_ptr(url).to_str().unwrap(), &FsOptions::new())?;
+        let stream = source.scan_request(
+            &path,
+            &request,
+            StreamOptions {
+                row_limit: Some(1),
+                ..Default::default()
+            },
+            CancellationToken::new(),
+        )?;
+        let mut sum = 0;
+        for batch in stream {
+            let batch = batch?;
+            sum += batch
+                .column(0)
+                .as_any()
+                .downcast_ref::<Int64Array>()
+                .unwrap()
+                .iter()
+                .flatten()
+                .sum::<i64>();
+        }
+        Ok::<_, InterchangeError>(sum)
+    })();
+    result.unwrap_or_else(|error| {
+        eprintln!("{error}");
+        -1
+    })
+}

@@ -125,6 +125,28 @@ pub trait DataSource: Send + Sync {
         crate::stream::project_columns(stream, columns, options, cancellation)
     }
 
+    /// Execute filters before offset/projection/limits. Existing sources inherit local filtering.
+    fn scan_request(
+        &self,
+        path: &str,
+        request: &crate::ScanRequest,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        request.validate(self.schema(path)?.as_ref())?;
+        let stream = self.scan_selected(
+            path,
+            &request.read_selection(),
+            StreamOptions {
+                row_limit: None,
+                byte_limit: None,
+                ..options
+            },
+            cancellation.clone(),
+        )?;
+        request.apply(stream, options, cancellation)
+    }
+
     /// Select columns and skip source rows before applying output limits.
     fn scan_selected(
         &self,
@@ -297,26 +319,8 @@ impl DataSource for FileDataSource {
     ) -> Result<DecodedStream> {
         let format = self.table_format(path)?;
         if format == DataFormat::Parquet && DEFAULT_REGISTRY.is_builtin(&format)? {
-            let fs = self.fs.clone();
-            let path = path.to_owned();
-            let mut condition = None;
-            let mut first_read = true;
             return crate::ParquetCodec.decode_ranges(
-                move |ranges| {
-                    let result = fs.read_ranges(
-                        &path,
-                        ranges,
-                        RangeReadOptions {
-                            condition: condition.clone(),
-                            ..Default::default()
-                        },
-                    )?;
-                    if first_read {
-                        condition = result.validator.map(Condition::Match);
-                        first_read = false;
-                    }
-                    Ok(result.data)
-                },
+                range_fetcher(self.fs.clone(), path.to_owned()),
                 selection,
                 options,
                 cancellation,
@@ -328,6 +332,31 @@ impl DataSource for FileDataSource {
             self.open_raw(path)?,
             schema,
             selection,
+            options,
+            cancellation,
+        )
+    }
+
+    fn scan_request(
+        &self,
+        path: &str,
+        request: &crate::ScanRequest,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        let format = self.table_format(path)?;
+        if format == DataFormat::Parquet && DEFAULT_REGISTRY.is_builtin(&format)? {
+            return crate::ParquetCodec.decode_ranges_request(
+                range_fetcher(self.fs.clone(), path.to_owned()),
+                request,
+                options,
+                cancellation,
+            );
+        }
+        DEFAULT_REGISTRY.get(format.clone())?.decode_reader_request(
+            self.open_raw(path)?,
+            self.decode_schema(path, &format)?,
+            request,
             options,
             cancellation,
         )
@@ -359,6 +388,29 @@ fn epoch_seconds(time: SystemTime) -> Option<f64> {
     time.duration_since(UNIX_EPOCH)
         .ok()
         .map(|elapsed| elapsed.as_secs_f64())
+}
+
+fn range_fetcher(
+    fs: SharedFileSystem,
+    path: String,
+) -> impl FnMut(&[fsspec_rs::ByteRange]) -> Result<Vec<Vec<u8>>> + Send {
+    let mut condition = None;
+    let mut first_read = true;
+    move |ranges| {
+        let result = fs.read_ranges(
+            &path,
+            ranges,
+            RangeReadOptions {
+                condition: condition.clone(),
+                ..Default::default()
+            },
+        )?;
+        if first_read {
+            condition = result.validator.map(Condition::Match);
+            first_read = false;
+        }
+        Ok(result.data)
+    }
 }
 
 #[cfg(test)]

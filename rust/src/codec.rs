@@ -127,6 +127,28 @@ pub trait Codec: Send + Sync {
         crate::stream::project_columns(stream, columns, options, cancellation)
     }
 
+    /// Execute a structured request with local fallback for codecs without filter pushdown.
+    fn decode_reader_request(
+        &self,
+        reader: Box<dyn CodecReader>,
+        schema: Option<SchemaRef>,
+        request: &crate::ScanRequest,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        let stream = self.decode_reader(
+            reader,
+            schema,
+            StreamOptions {
+                row_limit: None,
+                byte_limit: None,
+                ..options
+            },
+            cancellation.clone(),
+        )?;
+        request.apply(stream, options, cancellation)
+    }
+
     /// Select columns and a row offset before applying output limits.
     /// Existing codecs inherit decoded-row skipping; Parquet prunes row groups.
     fn decode_reader_selected(
@@ -458,6 +480,74 @@ pub(crate) fn select_parquet<T>(
     Ok(builder)
 }
 
+fn decode_parquet_reader(
+    reader: Box<dyn CodecReader>,
+    selection: &ScanSelection,
+    options: StreamOptions,
+    cancellation: CancellationToken,
+    filter: Option<&crate::FilterExpr>,
+) -> Result<DecodedStream> {
+    if options.batch_size == 0 {
+        return Err(InterchangeError::InvalidBatchSize);
+    }
+    let reader = SeekableChunkReader::new(reader)?;
+    let builder = ParquetRecordBatchReaderBuilder::try_new(reader)?;
+    let metadata = builder.schema().metadata().clone();
+    let builder = select_parquet_filtered(builder, selection, options, filter)?;
+    let reader = builder.build()?;
+    let schema = Arc::new(reader.schema().as_ref().clone().with_metadata(metadata));
+    let batch_schema = schema.clone();
+    let stream = DecodedStream::new(
+        schema,
+        Box::new(reader.map(move |batch| Ok(batch?.with_schema(batch_schema.clone())?))),
+        StreamOptions {
+            byte_limit: None,
+            ..options
+        },
+        cancellation.clone(),
+    )?;
+    match &selection.columns {
+        Some(columns) => crate::stream::project_columns(stream, columns, options, cancellation),
+        None => DecodedStream::new(
+            stream.schema.clone(),
+            Box::new(stream),
+            options,
+            cancellation,
+        ),
+    }
+}
+
+pub(crate) fn select_parquet_filtered<T>(
+    builder: ArrowReaderBuilder<T>,
+    selection: &ScanSelection,
+    options: StreamOptions,
+    filter: Option<&crate::FilterExpr>,
+) -> Result<ArrowReaderBuilder<T>> {
+    if filter.is_some() {
+        if let Some(columns) = &selection.columns {
+            for column in columns {
+                crate::filter::column_index(builder.schema(), column)?;
+            }
+        }
+    }
+    let filter = filter.map(|f| f.prepare(builder.schema())).transpose()?;
+    let groups = filter.map(|filter| {
+        builder
+            .metadata()
+            .row_groups()
+            .iter()
+            .enumerate()
+            .filter(|(_, group)| filter.may_match(group))
+            .map(|(index, _)| index)
+            .collect::<Vec<_>>()
+    });
+    let builder = select_parquet(builder, selection, options)?;
+    Ok(match groups {
+        Some(groups) => builder.with_row_groups(groups),
+        None => builder,
+    })
+}
+
 impl Codec for ParquetCodec {
     fn is_builtin(&self) -> bool {
         true
@@ -544,34 +634,29 @@ impl Codec for ParquetCodec {
         options: StreamOptions,
         cancellation: CancellationToken,
     ) -> Result<DecodedStream> {
-        if options.batch_size == 0 {
-            return Err(InterchangeError::InvalidBatchSize);
-        }
-        let reader = SeekableChunkReader::new(reader)?;
-        let builder = ParquetRecordBatchReaderBuilder::try_new(reader)?;
-        let metadata = builder.schema().metadata().clone();
-        let builder = select_parquet(builder, selection, options)?;
-        let reader = builder.build()?;
-        let schema = Arc::new(reader.schema().as_ref().clone().with_metadata(metadata));
-        let batch_schema = schema.clone();
-        let stream = DecodedStream::new(
-            schema,
-            Box::new(reader.map(move |batch| Ok(batch?.with_schema(batch_schema.clone())?))),
+        decode_parquet_reader(reader, selection, options, cancellation, None)
+    }
+
+    fn decode_reader_request(
+        &self,
+        reader: Box<dyn CodecReader>,
+        _schema: Option<SchemaRef>,
+        request: &crate::ScanRequest,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        let stream = decode_parquet_reader(
+            reader,
+            &request.read_selection(),
             StreamOptions {
+                row_limit: None,
                 byte_limit: None,
                 ..options
             },
             cancellation.clone(),
+            request.filter.as_ref(),
         )?;
-        match &selection.columns {
-            Some(columns) => crate::stream::project_columns(stream, columns, options, cancellation),
-            None => DecodedStream::new(
-                stream.schema.clone(),
-                Box::new(stream),
-                options,
-                cancellation,
-            ),
-        }
+        request.apply(stream, options, cancellation)
     }
 
     fn start_writer<'a>(

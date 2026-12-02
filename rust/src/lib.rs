@@ -86,3 +86,9 @@ pub use view_renderer::{
     register_view_renderer, ViewRenderer, ViewRendererDiscovery, ViewRendererRegistry,
     DEFAULT_VIEW_RENDERERS,
 };
+
+mod filter;
+pub use filter::{Comparison, FilterExpr, ScanRequest};
+
+#[cfg(test)]
+mod filter_tests;

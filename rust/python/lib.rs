@@ -3,6 +3,7 @@ mod async_parquet;
 mod async_tables;
 mod codecs;
 mod extensions;
+mod filters;
 mod registration;
 mod scan_identity;
 mod shared_reads;
@@ -537,6 +538,7 @@ fn to_python_error(error: InterchangeError) -> PyErr {
 #[pymodule]
 fn fsspec_data(m: &Bound<PyModule>) -> PyResult<()> {
     registration::register(m)?;
+    filters::register(m)?;
     codecs::register(m)?;
     extensions::register(m)?;
     view_renderer::register(m)?;
