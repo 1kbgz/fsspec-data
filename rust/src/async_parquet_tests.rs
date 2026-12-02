@@ -559,3 +559,128 @@ fn cancellation_releases_queued_batch_memory_before_stream_drop() {
         stream.close().await.unwrap();
     });
 }
+
+#[test]
+fn structured_async_scan_matches_sync_filter_offset_and_projection() {
+    use crate::Codec;
+    block_on(async {
+        for columns in [None, Some(vec!["b".into(), "b".into()]), Some(vec![])] {
+            for offset in [0, 1, 5, 20] {
+                let (file, state) = file();
+                let request = ScanRequest {
+                    columns: columns.clone(),
+                    row_offset: offset,
+                    filter: Some(
+                        serde_json::from_value(serde_json::json!({
+                            "op":"in", "column":"a", "values":[1,4,7,10,11]
+                        }))
+                        .unwrap(),
+                    ),
+                };
+                let options = StreamOptions {
+                    batch_size: 2,
+                    row_limit: Some(3),
+                    byte_limit: None,
+                };
+                let expected = ParquetCodec
+                    .decode_reader_request(
+                        Box::new(std::io::Cursor::new(file.bytes.clone())),
+                        None,
+                        &request,
+                        options,
+                        CancellationToken::new(),
+                    )
+                    .unwrap()
+                    .collect_batches()
+                    .unwrap();
+                let mut stream = ParquetCodec
+                    .decode_async_request(
+                        file,
+                        request,
+                        AsyncScanOptions {
+                            stream: options,
+                            ..Default::default()
+                        },
+                        CancellationToken::new(),
+                    )
+                    .await
+                    .unwrap();
+                let mut actual = Vec::new();
+                while let Some(batch) = stream.next().await {
+                    actual.push(batch.unwrap());
+                }
+                let expected_rows: usize = expected.iter().map(|b| b.num_rows()).sum();
+                assert_eq!(
+                    actual.iter().map(|b| b.num_rows()).sum::<usize>(),
+                    expected_rows
+                );
+                if expected_rows > 0 {
+                    assert_eq!(
+                        arrow::compute::concat_batches(&stream.schema, &actual).unwrap(),
+                        arrow::compute::concat_batches(&stream.schema, &expected).unwrap()
+                    );
+                }
+                stream.close().await.unwrap();
+                assert!(state.closed.load(Ordering::SeqCst));
+            }
+        }
+    });
+}
+
+#[test]
+fn filtered_scan_validates_empty_output_and_obeys_budgets_and_cancellation() {
+    block_on(async {
+        let request: ScanRequest = serde_json::from_value(serde_json::json!({"filter":{
+            "op":"compare", "column":"a", "comparison":"ge", "value":8
+        }}))
+        .unwrap();
+        for cancelled in [false, true] {
+            let (file, state) = file();
+            let cancel = CancellationToken::new();
+            let mut scan = ParquetCodec
+                .decode_async_request(
+                    file,
+                    request.clone(),
+                    AsyncScanOptions {
+                        max_batch_bytes: 1,
+                        ..Default::default()
+                    },
+                    cancel.clone(),
+                )
+                .await
+                .unwrap();
+            if cancelled {
+                cancel.cancel();
+            }
+            let error = scan.next().await.unwrap().unwrap_err();
+            assert!(if cancelled {
+                matches!(error, InterchangeError::StreamCancelled)
+            } else {
+                matches!(error, InterchangeError::ByteLimitExceeded { .. })
+            });
+            scan.close().await.unwrap();
+            assert!(state.closed.load(Ordering::SeqCst));
+        }
+        let (file, state) = file();
+        let invalid: ScanRequest = serde_json::from_value(
+            serde_json::json!({"filter":{"op":"is_null","column":"missing"}}),
+        )
+        .unwrap();
+        assert!(ParquetCodec
+            .decode_async_request(
+                file,
+                invalid,
+                AsyncScanOptions {
+                    stream: StreamOptions {
+                        row_limit: Some(0),
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                },
+                CancellationToken::new()
+            )
+            .await
+            .is_err());
+        until(|| state.closed.load(Ordering::SeqCst)).await;
+    });
+}

@@ -6,7 +6,7 @@ use arrow::pyarrow::PyArrowType;
 use fsspec_data::async_tables::{AsyncManifestWatcher, AsyncTableOptions, AsyncTableScan};
 use fsspec_data::manifest::{ManifestReader, Selection};
 use fsspec_data::watch::WatchOptions;
-use fsspec_data::{CancellationToken, ScanSelection, StreamOptions};
+use fsspec_data::{CancellationToken, ScanRequest, StreamOptions};
 use fsspec_rs::async_files::{AsyncContext, AsyncFilesystem, Limits};
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
@@ -194,7 +194,7 @@ impl NativeAsyncTableStream {
 pub(super) fn scan_with_resources<'py>(
     py: Python<'py>,
     snapshot: Arc<fsspec_data::manifest::Snapshot>,
-    selection: ScanSelection,
+    request: ScanRequest,
     stream: StreamOptions,
     options: AsyncTableOptions,
     resources: Option<Arc<Resources>>,
@@ -203,7 +203,7 @@ pub(super) fn scan_with_resources<'py>(
         let cancellation = CancellationToken::new();
         let mut guard = CancelOnDrop(Some(cancellation.clone()));
         let scan = snapshot
-            .scan_async(selection, stream, options, cancellation.clone())
+            .scan_request_async(request, stream, options, cancellation.clone())
             .await
             .map_err(scan_error)?;
         let schema = PyArrowType(scan.schema.as_ref().clone());

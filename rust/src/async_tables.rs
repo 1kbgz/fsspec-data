@@ -16,8 +16,8 @@ use futures::{FutureExt, StreamExt};
 use crate::manifest::{ManifestReader, Selection, Snapshot};
 use crate::watch::{ManifestWatcher, WatchBatch, WatchEnd, WatchOptions, WatchPosition};
 use crate::{
-    CancellationToken, DecodedStream, InterchangeError, ScanSelection, SharedFileSystem,
-    StreamOptions,
+    CancellationToken, DecodedStream, InterchangeError, ScanRequest, ScanSelection,
+    SharedFileSystem, StreamOptions,
 };
 
 /// One encoded part is retained at a time, bounded by `ReadLimits::max_part_bytes`.
@@ -422,12 +422,33 @@ impl Snapshot {
         options: AsyncTableOptions,
         cancel: CancellationToken,
     ) -> crate::Result<AsyncTableScan> {
+        self.scan_request_async(
+            ScanRequest {
+                columns: selection.columns,
+                row_offset: selection.row_offset,
+                filter: None,
+            },
+            stream,
+            options,
+            cancel,
+        )
+        .await
+    }
+
+    /// Execute a structured scan on the demand-driven worker, across all parts.
+    pub async fn scan_request_async(
+        &self,
+        request: ScanRequest,
+        stream: StreamOptions,
+        options: AsyncTableOptions,
+        cancel: CancellationToken,
+    ) -> crate::Result<AsyncTableScan> {
         let control = Control::new(options, cancel.clone())?;
         let mut snapshot = self.clone();
         snapshot.fs.control = Some(control.clone());
         let (opened, worker) = Worker::start(control, move || {
             Ok(Source::Scan(
-                Arc::new(snapshot).scan(selection, stream, cancel)?,
+                Arc::new(snapshot).scan_request(request, stream, cancel)?,
             ))
         })
         .await?;

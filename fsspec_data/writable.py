@@ -12,6 +12,7 @@ import pyarrow as pa
 from .async_scan import AsyncDecodedBatchStream
 from .describe import DataSource, Facet, Node
 from .interchange import DecodedBatchStream
+from .scan import ScanRequest
 from .sink import DataSink, DataWriter
 
 _Options = TypeVar("_Options")
@@ -117,6 +118,7 @@ class SinkDataSource(DataSource):
         *,
         columns: Sequence[str] | None = None,
         row_offset: int = 0,
+        request: ScanRequest | None = None,
         batch_size: int = 1024,
         row_limit: int | None = None,
         byte_limit: int | None = None,
@@ -136,6 +138,7 @@ class SinkDataSource(DataSource):
             max_batch_bytes=max_batch_bytes,
             read_chunk_size=read_chunk_size,
             deadline=deadline,
+            **({"request": request} if request is not None else {}),
         )
 
     def open_raw(self, path: str) -> BinaryIO:

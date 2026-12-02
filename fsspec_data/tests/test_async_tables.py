@@ -190,3 +190,94 @@ def test_native_s3_async_snapshot_and_watch(s3_store):  # noqa: F811
             assert (await anext(scan)).num_rows == 5
 
     asyncio.run(run())
+
+
+def test_filtered_manifest_scans_match_across_parts_generations_and_identities(tmp_path):
+    from fsspec_data import ScanRequest
+
+    table = ManifestTable(tmp_path)
+    writer = publish(table)
+    old = table.snapshot()
+    writer.write_batch(batch(5), expected_position=5, key="second")
+    writer.commit()
+    current = table.snapshot()
+    request = ScanRequest(columns=["b", "b"], row_offset=1, filter={"op": "in", "column": "a", "values": [2, 7, 9]})
+    sync = current.scan(request=request, row_limit=1, batch_size=1)
+    expected = pa.Table.from_batches(list(sync), schema=sync.schema)
+    assert expected.column(0).to_pylist() == ["7"]
+    assert expected.column(0).equals(expected.column(1))
+    assert list(old.scan(request=request, row_limit=1)) == []
+    assert sync.identity != old.scan(request=request, row_limit=1, batch_size=1).identity
+    assert sync.identity != ManifestTable(tmp_path).snapshot().scan(request=request, row_limit=1, batch_size=1).identity
+
+    async def run():
+        snapshot = await table.snapshot_async()
+        async with await snapshot.scan_async(request=request, row_limit=1, batch_size=1) as scan:
+            assert scan.identity == sync.identity
+            assert pa.Table.from_batches([b async for b in scan]).equals(expected)
+        for changed in (
+            ScanRequest(filter=request.filter),
+            ScanRequest(columns=request.columns, row_offset=0, filter=request.filter),
+            ScanRequest(columns=request.columns, row_offset=1, filter={"op": "is_not_null", "column": "a"}),
+        ):
+            async with await snapshot.scan_async(request=changed, row_limit=1, batch_size=1) as scan:
+                assert scan.identity != sync.identity
+        async with await snapshot.scan_async(request=ScanRequest(columns=[], filter=request.filter)) as scan:
+            assert sum([b.num_rows async for b in scan]) == 3
+        with pytest.raises(ValueError, match="cannot be combined"):
+            await snapshot.scan_async(request=request, columns=["a"])
+        with pytest.raises(ValueError):
+            await snapshot.scan_async(request=ScanRequest(filter={"op": "is_null", "column": "absent"}), row_limit=0)
+        async with await snapshot.scan_async(request=request, max_batch_bytes=1) as scan:
+            with pytest.raises(ValueError, match="byte"):
+                await anext(scan)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+def test_filtered_manifest_scans_verify_parts_even_when_nothing_matches(tmp_path, asynchronous):
+    from fsspec_data import ScanRequest
+
+    table = ManifestTable(tmp_path)
+    publish(table)
+    snapshot = table.snapshot()
+    part = snapshot.metadata["parts"][0]
+    path = tmp_path / part["key"]
+    contents = path.read_bytes()
+    path.write_bytes(bytes([contents[0] ^ 1]) + contents[1:])
+    request = ScanRequest(row_offset=100, filter={"op": "compare", "column": "a", "comparison": "gt", "value": 100})
+
+    async def run():
+        async with await snapshot.scan_async(request=request) as scan:
+            with pytest.raises(OSError) as error:
+                await anext(scan)
+            assert getattr(error.value, "kind", None) == "corrupt"
+
+    if asynchronous:
+        asyncio.run(run())
+    else:
+        with pytest.raises(OSError) as error:
+            next(snapshot.scan(request=request))
+        assert getattr(error.value, "kind", None) == "corrupt"
+
+
+def test_async_s3_snapshots_isolate_new_client_identities(s3_store):  # noqa: F811
+    from fsspec_data import ScanRequest
+
+    table, _, _ = s3_store
+    publish(table)
+    request = ScanRequest(filter={"op": "is_not_null", "column": "a"})
+    synchronous = table.snapshot().scan(request=request).identity
+
+    async def run():
+        first = await table.snapshot_async()
+        second = await table.snapshot_async()
+        async with await first.scan_async(request=request) as one, await first.scan_async(request=request) as same:
+            assert one.identity == same.identity
+            assert one.identity != synchronous
+            async with await second.scan_async(request=request) as other:
+                assert one.identity != other.identity
+                assert pa.Table.from_batches([b async for b in other]).column("a").to_pylist() == list(range(5))
+
+    asyncio.run(run())

@@ -599,6 +599,28 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
+    /// Identity of a structured scan pinned to these exact manifest bytes.
+    /// Reuse the source token only within the same configuration/credential context.
+    pub fn scan_identity(
+        &self,
+        source: crate::SourceIdentity,
+        request: &crate::ScanRequest,
+        options: crate::StreamOptions,
+    ) -> crate::Result<crate::ScanIdentity> {
+        request.validate(&self.manifest.schema)?;
+        crate::ScanIdentity::for_request(
+            source,
+            self.root.clone(),
+            serde_json::json!({
+                "namespace_id": self.manifest.namespace_id, "table_id": self.manifest.table_id,
+                "generation": self.manifest.generation, "checksum": self.checksum,
+            }),
+            request,
+            options,
+            serde_json::json!({"codec": "parquet", "verify_parts": true}),
+        )
+    }
+
     pub fn manifest(&self) -> &Manifest {
         &self.manifest
     }

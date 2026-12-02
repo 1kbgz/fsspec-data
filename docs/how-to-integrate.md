@@ -225,3 +225,28 @@ row counts and checksums. HEAD/GET counts and transferred bytes for each measure
 are stored in `extra_info.requests_per_round` alongside standard pytest-benchmark timing
 results, so benched can import the JSON. Local timing includes decoding, HTTP server and
 coalescing overhead; use your deployment for latency measurements.
+
+## Filter an asynchronous scan
+
+Pass a `ScanRequest` to use the same filtering order as a synchronous scan:
+
+```python
+from fsspec_data import ScanRequest, scan_parquet_async
+
+request = ScanRequest(
+    columns=["order_id"],
+    row_offset=10,
+    filter={"op": "compare", "column": "amount", "comparison": "ge", "value": 100},
+)
+async with await scan_parquet_async(
+    "s3://warehouse/orders.parquet", request=request, row_limit=50
+) as batches:
+    async for batch in batches:
+        consume(batch)
+```
+
+Put columns and offsets in the request, leaving output limits and execution budgets on
+the scan call. The offset skips ten matching rows. Parquet scans fetch filter columns and
+skip row groups whose statistics prove there are no matches. For repeated scans with
+shared raw reads, pass the same request to a configured `S3ParquetSource.scan_async`.
+Use the async context manager to drain pending reads when stopping early.

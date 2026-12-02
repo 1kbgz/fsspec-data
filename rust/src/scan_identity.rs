@@ -62,6 +62,31 @@ fn canonical(mut value: Value) -> String {
 }
 
 impl ScanIdentity {
+    /// Identify a structured request, tagging its filter with versioned semantics
+    /// instead of treating it as an untyped provider-defined predicate.
+    pub fn for_request(
+        source: SourceIdentity,
+        path: String,
+        snapshot: Value,
+        request: &crate::ScanRequest,
+        options: StreamOptions,
+        backend_options: Value,
+    ) -> Result<Self> {
+        Self::new(
+            source,
+            path,
+            snapshot,
+            ScanSelection {
+                columns: request.columns.clone(),
+                row_offset: request.row_offset,
+            },
+            options,
+            serde_json::json!({"language": "fsspec-data/1", "expression": request.filter}),
+            Value::Null,
+            backend_options,
+        )
+    }
+
     /// Construct an identity from the resolved request before execution.
     ///
     /// `snapshot` must describe the version actually pinned by the provider. For manifests,

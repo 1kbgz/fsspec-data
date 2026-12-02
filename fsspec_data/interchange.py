@@ -14,6 +14,7 @@ from typing import Any, BinaryIO
 import pyarrow as pa
 import pyarrow.compute as pc
 
+from .scan_identity import ScanIdentity
 from .schema import SchemaInput, SchemaProvenance, SchemaResolverRegistry, normalize_schema, resolve_schema
 
 _rust = import_module(".fsspec_data", __package__)
@@ -89,10 +90,16 @@ class DecodedBatches:
 
 
 class DecodedBatchStream:
-    def __init__(self, schema: pa.Schema, native: Any, *, on_cancel: Callable[[], None] | None = None) -> None:
+    def __init__(self, schema: pa.Schema, native: Any, *, on_cancel: Callable[[], None] | None = None, identity: ScanIdentity | None = None) -> None:
         self.schema = schema
         self._native = native
         self._on_cancel = on_cancel
+        self._identity = identity
+
+    @property
+    def identity(self) -> ScanIdentity | None:
+        """Resolved scan identity when supplied by the source."""
+        return self._identity
 
     def __iter__(self) -> DecodedBatchStream:
         return self

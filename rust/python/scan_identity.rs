@@ -4,7 +4,7 @@ use pyo3::prelude::*;
 
 #[pyclass(name = "SourceIdentity", frozen, eq, hash)]
 #[derive(PartialEq, Eq, Hash)]
-struct PythonSourceIdentity(SourceIdentity);
+pub(super) struct PythonSourceIdentity(pub(super) SourceIdentity);
 
 #[pymethods]
 impl PythonSourceIdentity {

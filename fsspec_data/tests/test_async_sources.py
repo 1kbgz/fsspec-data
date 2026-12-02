@@ -1,6 +1,7 @@
 import asyncio
 import contextvars
 import threading
+from typing import Any, cast
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -362,5 +363,52 @@ def test_async_data_source_can_resolve_its_own_table_paths():
         async with await Catalog().scan_async("orders", columns=["b"], row_limit=1) as stream:
             assert (await anext(stream)).column(0).to_pylist() == [20]
         assert fs.paths == ["private/part.parquet"]
+
+    asyncio.run(run())
+
+
+def test_structured_requests_use_foreign_loop_and_reject_mixed_selection():
+    from fsspec_data import ScanRequest, SinkDataSource
+
+    async def run():
+        fs = AsyncFS()
+        request = ScanRequest(columns=["b"], row_offset=1, filter={"op": "in", "column": "a", "values": [2, 8, 10]})
+        source = SinkDataSource(FileDataSource(fs), {})
+        async with await source.scan_async("rows.parquet", request=request, row_limit=1) as scan:
+            assert pa.Table.from_batches([batch async for batch in scan]).to_pydict() == {"b": [28]}
+        assert fs.files[0].closed == 1
+        assert all(call[1] is asyncio.get_running_loop() for call in fs.files[0].calls)
+        with pytest.raises(ValueError, match="cannot be combined"):
+            await source.scan_async("rows.parquet", request=request, columns=["a"])
+        with pytest.raises(ValueError, match="cannot be combined"):
+            await source.scan_async("rows.parquet", request=request, row_offset=1)
+        with pytest.raises(TypeError, match="ScanRequest"):
+            await scan_parquet_async("rows.parquet", fs=fs, request=cast(Any, {}))
+        assert len(fs.files) == 1
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("deadline", [False, True])
+def test_filtered_scan_cancellation_drains_foreign_file(deadline):
+    from fsspec_data import ScanRequest
+
+    async def run():
+        fs = AsyncFS()
+        request = ScanRequest(filter={"op": "compare", "column": "a", "comparison": "ge", "value": 8})
+        scan = await scan_parquet_async(
+            "rows.parquet", fs=fs, request=request, deadline=asyncio.get_running_loop().time() + 0.2 if deadline else None
+        )
+        file = fs.files[0]
+        file.read_started.clear()
+        file.read_gate.clear()
+        pending = asyncio.create_task(anext(scan))
+        await asyncio.wait_for(file.read_started.wait(), 1)
+        if not deadline:
+            pending.cancel()
+        with pytest.raises(TimeoutError if deadline else asyncio.CancelledError):
+            await pending
+        await scan.aclose()
+        assert file.active == 0 and file.closed == 1
 
     asyncio.run(run())

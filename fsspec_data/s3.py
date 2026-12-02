@@ -11,6 +11,7 @@ from typing import Self
 
 from .async_scan import AsyncDecodedBatchStream, _open_scan, _rust, _s3_options
 from .describe import DataSource
+from .scan import ScanRequest, _request_json
 
 
 class S3ParquetSource(DataSource):
@@ -35,6 +36,7 @@ class S3ParquetSource(DataSource):
         *,
         columns: Sequence[str] | None = None,
         row_offset: int = 0,
+        request: ScanRequest | None = None,
         batch_size: int = 1024,
         row_limit: int | None = None,
         byte_limit: int | None = None,
@@ -43,6 +45,7 @@ class S3ParquetSource(DataSource):
         read_chunk_size: int = 1024 * 1024,
         deadline: float | None = None,
     ) -> AsyncDecodedBatchStream:
+        request_json = _request_json(request, columns, row_offset)
         if self._close_waiter is not None:
             raise RuntimeError("source is closed")
         if deadline is not None and not math.isfinite(deadline):
@@ -63,6 +66,7 @@ class S3ParquetSource(DataSource):
             max_batch_bytes,
             read_chunk_size,
             timeout,
+            request_json,
         )
         return await _open_scan(native, self)
 

@@ -555,3 +555,77 @@ async fn discovery_and_initialization_failures_are_typed_and_do_not_poison_reade
     assert!(scan.next().await.unwrap().is_none());
     assert_eq!(checkpoint.progress, 3);
 }
+
+#[tokio::test]
+async fn filtered_snapshots_apply_one_offset_across_parts_and_pin_identity() {
+    use fsspec_data::{ScanRequest, SourceIdentity};
+    let (_fs, _root, mut sink, reader) = setup();
+    let first = Arc::new(reader.read(Selection::Latest).unwrap());
+    sink.write_batch(3, "second", &batch(3)).unwrap();
+    sink.commit().unwrap();
+    let second = Arc::new(reader.read(Selection::Latest).unwrap());
+    let request: ScanRequest = serde_json::from_value(
+        serde_json::json!({"columns":["value","value"], "row_offset":1,
+        "filter":{"op":"in","column":"value","values":[1,4,5]}}),
+    )
+    .unwrap();
+    let options = StreamOptions {
+        row_limit: Some(1),
+        batch_size: 1,
+        byte_limit: None,
+    };
+    let source = SourceIdentity::new();
+    let identity = second
+        .scan_identity(source.clone(), &request, options)
+        .unwrap();
+    assert_eq!(
+        identity,
+        second
+            .scan_identity(source.clone(), &request, options)
+            .unwrap()
+    );
+    assert_ne!(
+        identity,
+        first
+            .scan_identity(source.clone(), &request, options)
+            .unwrap()
+    );
+    assert_ne!(
+        identity,
+        second
+            .scan_identity(SourceIdentity::new(), &request, options)
+            .unwrap()
+    );
+    let mut different = request.clone();
+    different.filter = None;
+    assert_ne!(
+        identity,
+        second.scan_identity(source, &different, options).unwrap()
+    );
+    let expected = second
+        .scan_request(request.clone(), options, CancellationToken::new())
+        .unwrap()
+        .collect_batches()
+        .unwrap();
+    assert_eq!(
+        expected[0]
+            .column(0)
+            .as_any()
+            .downcast_ref::<Int64Array>()
+            .unwrap()
+            .value(0),
+        4
+    );
+    let mut scan = second
+        .scan_request_async(
+            request,
+            options,
+            AsyncTableOptions::default(),
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(scan.next().await.unwrap().unwrap(), expected[0]);
+    assert!(scan.next().await.unwrap().is_none());
+    scan.close().await.unwrap();
+}
