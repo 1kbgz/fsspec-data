@@ -108,6 +108,9 @@ class SinkDataSource(DataSource):
             path, columns=columns, row_offset=row_offset, batch_size=batch_size, row_limit=row_limit, byte_limit=byte_limit
         )
 
+    def scan_request(self, path, request, *, batch_size=1024, row_limit=None, byte_limit=None):
+        return self.source.scan_request(path, request, batch_size=batch_size, row_limit=row_limit, byte_limit=byte_limit)
+
     async def scan_async(
         self,
         path: str,

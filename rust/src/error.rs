@@ -2,6 +2,8 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum InterchangeError {
+    #[error("invalid scan filter: {0}")]
+    InvalidFilter(String),
     #[error("unknown data format: {0}")]
     UnknownFormat(String),
     #[error("no codec is registered for format: {0}")]

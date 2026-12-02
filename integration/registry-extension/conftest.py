@@ -21,6 +21,8 @@ def extension():
     assert library.fixture_register(get_pointer(_rust._registry_v1, b"fsspec_data.registry.v1")) == 0
     library.fixture_scan.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
     library.fixture_scan.restype = ctypes.c_int64
+    library.fixture_scan_request.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+    library.fixture_scan_request.restype = ctypes.c_int64
     library.fixture_render_csv.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_void_p, ctypes.c_size_t]
     library.fixture_render_csv.restype = ctypes.c_int64
     library.fixture_write.argtypes = [ctypes.c_char_p, ctypes.c_char_p]

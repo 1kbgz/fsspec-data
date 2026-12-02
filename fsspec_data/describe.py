@@ -17,6 +17,7 @@ from fsspec import AbstractFileSystem
 
 from .async_scan import AsyncDecodedBatchStream, scan_parquet_async
 from .interchange import DEFAULT_REGISTRY, DataFormat, DecodedBatchStream, _rust
+from .scan import ScanRequest
 from .sink import DataSink, DataWriter
 
 
@@ -130,6 +131,24 @@ class DataSource:
         schema, native = _rust.project_batches(schema, iter(source), None, batch_size, row_limit, byte_limit, row_offset)
         return DecodedBatchStream(schema, native, on_cancel=getattr(source, "cancel", None))
 
+    def scan_request(
+        self,
+        path: str,
+        request: ScanRequest,
+        *,
+        batch_size: int = 1024,
+        row_limit: int | None = None,
+        byte_limit: int | None = None,
+    ) -> DecodedBatchStream:
+        """Execute the full request, using local filtering for existing backends."""
+        _rust.validate_scan_schema(self.schema(path), request._json)
+        source = self.scan_selected(path, columns=request._read_columns(), batch_size=batch_size)
+        schema = getattr(source, "schema", None)
+        if schema is None:
+            schema = self.schema(path)
+        schema, native = _rust.filter_batches(schema, iter(source), request._json, batch_size, row_limit, byte_limit)
+        return DecodedBatchStream(schema, native, on_cancel=getattr(source, "cancel", None))
+
     async def scan_async(
         self,
         path: str,
@@ -241,25 +260,7 @@ class FileDataSource(DataSource):
     ) -> DecodedBatchStream:
         format = self._table_format(path)
         if format == DataFormat.PARQUET and DEFAULT_REGISTRY.get(format).builtin:
-            condition = None
-            first_read = True
-
-            def fetch(ranges):
-                nonlocal condition, first_read
-                read_ranges = getattr(self.fs, "read_ranges", None)
-                if callable(read_ranges):
-                    result = read_ranges(path, ranges, condition=condition)
-                    if first_read:
-                        if result.validator is not None:
-                            from fsspec_rs import Match
-
-                            condition = Match(result.validator)
-                        first_read = False
-                    return result.data
-                starts, ends = zip(*ranges) if ranges else ([], [])
-                return self.fs.cat_ranges([path] * len(ranges), list(starts), list(ends), on_error="raise")
-
-            schema, native = _rust.decode_parquet_ranges(fetch, batch_size, row_limit, byte_limit, columns, row_offset)
+            schema, native = _rust.decode_parquet_ranges(self._parquet_fetch(path), batch_size, row_limit, byte_limit, columns, row_offset)
             return DecodedBatchStream(schema, native)
 
         schema = self._decode_schema(path, format)
@@ -272,6 +273,42 @@ class FileDataSource(DataSource):
             row_limit=row_limit,
             byte_limit=byte_limit,
         )
+
+    def _parquet_fetch(self, path):
+        condition = None
+        first_read = True
+
+        def fetch(ranges):
+            nonlocal condition, first_read
+            read_ranges = getattr(self.fs, "read_ranges", None)
+            if callable(read_ranges):
+                result = read_ranges(path, ranges, condition=condition)
+                if first_read:
+                    if result.validator is not None:
+                        from fsspec_rs import Match
+
+                        condition = Match(result.validator)
+                    first_read = False
+                return result.data
+            starts, ends = zip(*ranges) if ranges else ([], [])
+            return self.fs.cat_ranges([path] * len(ranges), list(starts), list(ends), on_error="raise")
+
+        return fetch
+
+    def scan_request(
+        self,
+        path: str,
+        request: ScanRequest,
+        *,
+        batch_size: int = 1024,
+        row_limit: int | None = None,
+        byte_limit: int | None = None,
+    ) -> DecodedBatchStream:
+        format = self._table_format(path)
+        if format == DataFormat.PARQUET and DEFAULT_REGISTRY.get(format).builtin:
+            schema, native = _rust.scan_parquet_ranges(self._parquet_fetch(path), request._json, batch_size, row_limit, byte_limit)
+            return DecodedBatchStream(schema, native)
+        return super().scan_request(path, request, batch_size=batch_size, row_limit=row_limit, byte_limit=byte_limit)
 
     async def scan_async(
         self,

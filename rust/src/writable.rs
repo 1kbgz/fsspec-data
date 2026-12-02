@@ -149,6 +149,17 @@ impl<S: DataSink> DataSource for SinkDataSource<S> {
         self.source
             .scan_columns(path, columns, options, cancellation)
     }
+    fn scan_request(
+        &self,
+        path: &str,
+        request: &crate::ScanRequest,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        self.source
+            .scan_request(path, request, options, cancellation)
+    }
+
     fn scan_selected(
         &self,
         path: &str,

@@ -141,6 +141,45 @@ impl ParquetCodec {
     where
         F: FnMut(&[ByteRange]) -> Result<Vec<Vec<u8>>> + Send + Unpin + 'static,
     {
+        self.decode_ranges_filtered(fetch, selection, options, cancellation, None)
+    }
+
+    /// Prune impossible row groups, then evaluate all remaining rows before limits.
+    pub fn decode_ranges_request<F>(
+        &self,
+        fetch: F,
+        request: &crate::ScanRequest,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream>
+    where
+        F: FnMut(&[ByteRange]) -> Result<Vec<Vec<u8>>> + Send + Unpin + 'static,
+    {
+        let stream = self.decode_ranges_filtered(
+            fetch,
+            &request.read_selection(),
+            StreamOptions {
+                row_limit: None,
+                byte_limit: None,
+                ..options
+            },
+            cancellation.clone(),
+            request.filter.as_ref(),
+        )?;
+        request.apply(stream, options, cancellation)
+    }
+
+    fn decode_ranges_filtered<F>(
+        &self,
+        fetch: F,
+        selection: &ScanSelection,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+        filter: Option<&crate::FilterExpr>,
+    ) -> Result<DecodedStream>
+    where
+        F: FnMut(&[ByteRange]) -> Result<Vec<Vec<u8>>> + Send + Unpin + 'static,
+    {
         if options.batch_size == 0 {
             return Err(InterchangeError::InvalidBatchSize);
         }
@@ -154,7 +193,7 @@ impl ParquetCodec {
             .expect("synchronous range reads complete without yielding")
             .map_err(interchange_error)?;
         let schema = builder.schema().clone();
-        let builder = crate::codec::select_parquet(builder, selection, options)?;
+        let builder = crate::codec::select_parquet_filtered(builder, selection, options, filter)?;
         let mut reader = builder.build().map_err(interchange_error)?;
         let schema = Arc::new(
             reader

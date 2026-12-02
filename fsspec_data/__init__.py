@@ -40,6 +40,7 @@ from .registration import (
 )
 from .renderers import DEFAULT_VIEW_RENDERERS, ViewRendererRegistry, register_view_renderer
 from .s3 import S3ParquetSource
+from .scan import ScanRequest
 from .scan_identity import ScanIdentity, SourceIdentity
 from .schema import (
     DEFAULT_SCHEMA_RESOLVERS,
@@ -125,6 +126,7 @@ __all__ = [
     "ResolvedSchema",
     "S3ParquetSource",
     "ScanIdentity",
+    "ScanRequest",
     "SchemaDocument",
     "SchemaFormat",
     "SchemaPolicy",
