@@ -15,6 +15,7 @@ Classes
 .. autoapisummary::
 
    fsspec_data.scan.ScanRequest
+   fsspec_data.scan.FilterPlan
 
 
 Module Contents
@@ -48,5 +49,28 @@ Module Contents
 
 
    .. py:method:: _read_columns() -> list[str] | None
+
+
+.. py:class:: FilterPlan(filter: collections.abc.Mapping[str, Any] | None, accepts: collections.abc.Callable[[dict[str, Any]], bool])
+
+   Partition a filter into exact backend work and a local residual.
+
+   ``accepts`` returns true only if the backend implements the entire expression
+   exactly. AND terms may be split; OR expressions are indivisible. Statistics
+   pruning is not exact acceptance. Apply residual filtering before output limits.
+
+
+   .. py:attribute:: _json
+      :type:  str
+
+
+   .. py:property:: accepted
+      :type: dict[str, Any] | None
+
+
+
+   .. py:property:: residual
+      :type: dict[str, Any] | None
+
 
 

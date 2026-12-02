@@ -21,6 +21,7 @@ Submodules
    /autoapi/fsspec_data/tests/test_converters/index
    /autoapi/fsspec_data/tests/test_describe/index
    /autoapi/fsspec_data/tests/test_encodings/index
+   /autoapi/fsspec_data/tests/test_filter_plans/index
    /autoapi/fsspec_data/tests/test_registration/index
    /autoapi/fsspec_data/tests/test_renderers/index
    /autoapi/fsspec_data/tests/test_scan_filters/index

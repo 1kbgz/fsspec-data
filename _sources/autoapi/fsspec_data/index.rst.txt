@@ -98,6 +98,7 @@ Classes
    fsspec_data.DataSourceRegistry
    fsspec_data.ViewRendererRegistry
    fsspec_data.S3ParquetSource
+   fsspec_data.FilterPlan
    fsspec_data.ScanRequest
    fsspec_data.ScanIdentity
    fsspec_data.SourceIdentity
@@ -1190,6 +1191,29 @@ Package Contents
 
    .. py:method:: __aexit__(exc_type: type[BaseException] | None, exc: BaseException | None, traceback: types.TracebackType | None) -> None
       :async:
+
+
+
+.. py:class:: FilterPlan(filter: collections.abc.Mapping[str, Any] | None, accepts: collections.abc.Callable[[dict[str, Any]], bool])
+
+   Partition a filter into exact backend work and a local residual.
+
+   ``accepts`` returns true only if the backend implements the entire expression
+   exactly. AND terms may be split; OR expressions are indivisible. Statistics
+   pruning is not exact acceptance. Apply residual filtering before output limits.
+
+
+   .. py:attribute:: _json
+      :type:  str
+
+
+   .. py:property:: accepted
+      :type: dict[str, Any] | None
+
+
+
+   .. py:property:: residual
+      :type: dict[str, Any] | None
 
 
 

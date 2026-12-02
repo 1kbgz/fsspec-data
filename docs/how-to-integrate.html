@@ -331,6 +331,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_filter_plans/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_filter_plans</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
     </a>
@@ -460,6 +465,9 @@
     <a href="#filter-a-source-before-applying-limits">Filter a source before applying limits</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
+    <a href="#split-backend-and-local-filtering">Split backend and local filtering</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#produce-encoded-output">Produce encoded output</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
@@ -549,6 +557,23 @@ validates the schema, requests required columns, and evaluates the filter locall
 Override <code class="docutils literal notranslate"><span class="pre">scan_request</span></code> only when the backend can preserve the complete request’s
 semantics. Apply residual predicates before any offset or limit; skipping impossible
 Parquet row groups alone does not satisfy the filter.</p>
+</section>
+<section id="split-backend-and-local-filtering">
+<h2>Split backend and local filtering<a class="headerlink" href="#split-backend-and-local-filtering" title="Link to this heading">¶</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">FilterPlan</span></code> when implementing a source that can execute only part of a filter:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">FilterPlan</span>
+
+<span class="n">plan</span> <span class="o">=</span> <span class="n">FilterPlan</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">filter</span><span class="p">,</span> <span class="n">backend</span><span class="o">.</span><span class="n">accepts_exact_filter</span><span class="p">)</span>
+<span class="n">backend_filter</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">accepted</span>
+<span class="n">local_filter</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">residual</span>
+</pre></div>
+</div>
+<p>Validate the original request against the source schema first. Send <code class="docutils literal notranslate"><span class="pre">backend_filter</span></code>
+to the backend and retain columns needed by <code class="docutils literal notranslate"><span class="pre">local_filter</span></code> in its output. Apply the
+local filter before the request’s row offset, final projection and output limits.
+Return <code class="docutils literal notranslate"><span class="pre">False</span></code> from <code class="docutils literal notranslate"><span class="pre">accepts_exact_filter</span></code> for an expression that can only narrow a read,
+such as a Parquet statistics check. See the
+<a class="reference internal" href="api.html#filter-acceptance-and-residuals"><span class="std std-ref">planning contract</span></a> for conjunction and disjunction rules.</p>
 </section>
 <section id="produce-encoded-output">
 <h2>Produce encoded output<a class="headerlink" href="#produce-encoded-output" title="Link to this heading">¶</a></h2>
@@ -705,6 +730,9 @@ coalescing overhead; use your deployment for latency measurements.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#filter-a-source-before-applying-limits">Filter a source before applying limits</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#split-backend-and-local-filtering">Split backend and local filtering</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#produce-encoded-output">Produce encoded output</a>

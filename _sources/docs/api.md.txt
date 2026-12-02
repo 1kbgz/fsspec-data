@@ -546,8 +546,9 @@ Default source and codec implementations evaluate filters locally. Registered co
 retain their own decoding behavior; the built-in Parquet optimization is used only while
 the built-in codec is selected. Sink-bound sources delegate structured scans to their
 wrapped source. Existing shared C ABI source handles use the generic fallback, without
-forwarding filters to the foreign backend. Async scans, manifest snapshot scans and the
-Polars adapter do not yet accept these requests.
+forwarding filters to the foreign backend. Async scans and manifest snapshot scans do not yet accept these requests.
+Consumer adapters can translate their predicates into requests without changing source
+registration.
 
 Rust exports `ScanRequest`, `FilterExpr` and `Comparison`. Requests use the same serde
 representation. `DataSource::scan_request(path, &request, options, cancellation)` executes
@@ -556,6 +557,25 @@ request, options and cancellation. `ParquetCodec::decode_ranges_request` accepts
 range callback as `decode_ranges`. `ScanRequest::validate` checks a full input schema;
 `ScanRequest::apply` performs local filtering over an unrestricted `DecodedStream`.
 Callers of `apply` must not apply row/byte limits or discard filter columns upstream.
+
+### Filter acceptance and residuals
+
+`FilterPlan(filter, accepts)` partitions a structured filter. `accepts(expression)` returns
+`True` only when the backend can evaluate the complete expression exactly. The plan's
+`accepted` and `residual` properties return copied expressions or `None`. Inputs are copied,
+and callback exceptions propagate. Planning validates expression syntax, not source field
+types; schema validation remains part of opening the scan.
+
+When the callback rejects a nonempty `and`, planning recursively partitions its children.
+An `or` is accepted or rejected as a complete expression. Empty junctions retain their
+boolean meaning. `filter=None` produces two `None` values without calling `accepts`.
+Rust provides the same operation as `FilterExpr::partition(&accepts) -> FilterPlan`.
+
+The backend applies `accepted` exactly. The consumer applies `residual` before the original
+request's offset, final projection, row limit or byte limit. Columns used by the residual
+must remain in the backend output. Statistics pruning and Kafka offset bounds are hints,
+so their predicates must remain residual unless a later exact check runs at the backend.
+A plan does not execute filters or modify a scan's limits automatically.
 
 `FileDataSource(fs, sample_size=1048576)` describes any fsspec filesystem (Rust:
 `FileDataSource::new(fs)` over an `fsspec_rs` filesystem, with a public `sample_size` field).

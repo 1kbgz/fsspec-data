@@ -331,6 +331,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_filter_plans/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_filter_plans</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_registration/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_registration</span>
     </a>
@@ -554,6 +559,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#structured-scan-requests">Structured scan requests</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#filter-acceptance-and-residuals">Filter acceptance and residuals</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#writable-source-bindings">Writable source bindings</a>
@@ -1222,8 +1230,9 @@ as completely evaluated. Page indexes and decoder-level <code class="docutils li
 retain their own decoding behavior; the built-in Parquet optimization is used only while
 the built-in codec is selected. Sink-bound sources delegate structured scans to their
 wrapped source. Existing shared C ABI source handles use the generic fallback, without
-forwarding filters to the foreign backend. Async scans, manifest snapshot scans and the
-Polars adapter do not yet accept these requests.</p>
+forwarding filters to the foreign backend. Async scans and manifest snapshot scans do not yet accept these requests.
+Consumer adapters can translate their predicates into requests without changing source
+registration.</p>
 <p>Rust exports <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code>, <code class="docutils literal notranslate"><span class="pre">FilterExpr</span></code> and <code class="docutils literal notranslate"><span class="pre">Comparison</span></code>. Requests use the same serde
 representation. <code class="docutils literal notranslate"><span class="pre">DataSource::scan_request(path,</span> <span class="pre">&amp;request,</span> <span class="pre">options,</span> <span class="pre">cancellation)</span></code> executes
 the request. <code class="docutils literal notranslate"><span class="pre">Codec::decode_reader_request</span></code> accepts a seekable reader, optional schema,
@@ -1231,6 +1240,23 @@ request, options and cancellation. <code class="docutils literal notranslate"><s
 range callback as <code class="docutils literal notranslate"><span class="pre">decode_ranges</span></code>. <code class="docutils literal notranslate"><span class="pre">ScanRequest::validate</span></code> checks a full input schema;
 <code class="docutils literal notranslate"><span class="pre">ScanRequest::apply</span></code> performs local filtering over an unrestricted <code class="docutils literal notranslate"><span class="pre">DecodedStream</span></code>.
 Callers of <code class="docutils literal notranslate"><span class="pre">apply</span></code> must not apply row/byte limits or discard filter columns upstream.</p>
+</section>
+<section id="filter-acceptance-and-residuals">
+<h3>Filter acceptance and residuals<a class="headerlink" href="#filter-acceptance-and-residuals" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">FilterPlan(filter,</span> <span class="pre">accepts)</span></code> partitions a structured filter. <code class="docutils literal notranslate"><span class="pre">accepts(expression)</span></code> returns
+<code class="docutils literal notranslate"><span class="pre">True</span></code> only when the backend can evaluate the complete expression exactly. The plan’s
+<code class="docutils literal notranslate"><span class="pre">accepted</span></code> and <code class="docutils literal notranslate"><span class="pre">residual</span></code> properties return copied expressions or <code class="docutils literal notranslate"><span class="pre">None</span></code>. Inputs are copied,
+and callback exceptions propagate. Planning validates expression syntax, not source field
+types; schema validation remains part of opening the scan.</p>
+<p>When the callback rejects a nonempty <code class="docutils literal notranslate"><span class="pre">and</span></code>, planning recursively partitions its children.
+An <code class="docutils literal notranslate"><span class="pre">or</span></code> is accepted or rejected as a complete expression. Empty junctions retain their
+boolean meaning. <code class="docutils literal notranslate"><span class="pre">filter=None</span></code> produces two <code class="docutils literal notranslate"><span class="pre">None</span></code> values without calling <code class="docutils literal notranslate"><span class="pre">accepts</span></code>.
+Rust provides the same operation as <code class="docutils literal notranslate"><span class="pre">FilterExpr::partition(&amp;accepts)</span> <span class="pre">-&gt;</span> <span class="pre">FilterPlan</span></code>.</p>
+<p>The backend applies <code class="docutils literal notranslate"><span class="pre">accepted</span></code> exactly. The consumer applies <code class="docutils literal notranslate"><span class="pre">residual</span></code> before the original
+request’s offset, final projection, row limit or byte limit. Columns used by the residual
+must remain in the backend output. Statistics pruning and Kafka offset bounds are hints,
+so their predicates must remain residual unless a later exact check runs at the backend.
+A plan does not execute filters or modify a scan’s limits automatically.</p>
 <p><code class="docutils literal notranslate"><span class="pre">FileDataSource(fs,</span> <span class="pre">sample_size=1048576)</span></code> describes any fsspec filesystem (Rust:
 <code class="docutils literal notranslate"><span class="pre">FileDataSource::new(fs)</span></code> over an <code class="docutils literal notranslate"><span class="pre">fsspec_rs</span></code> filesystem, with a public <code class="docutils literal notranslate"><span class="pre">sample_size</span></code> field).
 Directories have <code class="docutils literal notranslate"><span class="pre">CHILDREN</span></code> and <code class="docutils literal notranslate"><span class="pre">METADATA</span></code>. Files have <code class="docutils literal notranslate"><span class="pre">RAW</span></code> and <code class="docutils literal notranslate"><span class="pre">METADATA</span></code>, plus <code class="docutils literal notranslate"><span class="pre">TABLE</span></code> when
@@ -2228,6 +2254,9 @@ See the <a class="reference internal" href="view-renderers.html"><span class="st
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#structured-scan-requests">Structured scan requests</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#filter-acceptance-and-residuals">Filter acceptance and residuals</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#writable-source-bindings">Writable source bindings</a>

@@ -1,0 +1,22 @@
+fsspec_data.tests.test_filter_plans
+===================================
+
+.. py:module:: fsspec_data.tests.test_filter_plans
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_filter_plans.test_plan_splits_nested_and_but_keeps_or_intact
+   fsspec_data.tests.test_filter_plans.test_plan_preserves_empty_junctions_and_callback_errors
+
+
+Module Contents
+---------------
+
+.. py:function:: test_plan_splits_nested_and_but_keeps_or_intact()
+
+.. py:function:: test_plan_preserves_empty_junctions_and_callback_errors()
+
