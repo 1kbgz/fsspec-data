@@ -919,6 +919,32 @@ and later publications do not change snapshots already returned.
 stored bytes. `read_part(index)` returns one complete encoded part after verifying its
 size and SHA-256. It does not read other parts or decode rows.
 
+`Snapshot::with_part_cache(cache_bytes)` enables sharing of verified encoded parts between
+scans of that snapshot and its Rust clones. Python exposes the same option as
+`ManifestTable.snapshot(..., cache_bytes=0)` and `snapshot_async(..., cache_bytes=0)`.
+Zero, the default, disables caching. Separately opened snapshots have separate caches,
+even for the same generation, filesystem or root. No cache crosses a source or credential
+context. Reconfiguring a Rust snapshot creates a new cache for that snapshot.
+
+Concurrent requests for the same part use one producer. It reads the complete part and
+checks its size and SHA-256 before sharing bytes. Successful bytes can be reused without
+another storage read. Read or checksum failures are removed after their consumers finish. Each scan retains
+its own filter, projection, offset, limits and decoder. Decoded results are not shared.
+
+The byte budget includes pending reads and cached encoded buffers still used by decoders.
+Each admitted part reserves its size plus one byte for detecting excess content. A part
+larger than the budget fails before I/O. Idle entries are evicted in insertion order when
+space is needed, with at most 1,024 entries. If active buffers consume the budget, another
+part waits. An unfinished scan can retain a buffer until it advances or is dropped; an async
+scan can also release it through `aclose()`. Exhausted iterators release decoder resources.
+Decoder allocations, returned batches, copies from Rust `read_part`, metadata, temporary I/O
+chunks and transport allocations are outside this budget; it is not a process memory cap.
+
+Cancellation and deadlines apply independently to each consumer, including waits for space.
+The producer uses the initiating scan's read chunk size, with its own cancellation token
+and no consumer deadline. The final departing consumer cancels and drains an unfinished
+producer, including file close. Blocking local I/O cannot be interrupted during a read.
+
 ### Filtered snapshot scans
 
 `Snapshot::scan_request(request, stream_options, cancellation)` and
@@ -930,8 +956,9 @@ size and SHA-256. It does not read other parts or decode rows.
 Filtering runs before one matching-row offset and output limit across all listed parts.
 A filtered scan cannot skip a part using its unfiltered row count. Each fetched part is
 still read in full and verified against its manifest size and checksum before decoding.
-No manifest part ranges or decoded results are shared, and no manifest statistics pruning
-is added. Existing encoded-part limits remain in force. Async scans preserve deadlines,
+The optional snapshot cache shares verified full parts, without sharing decoded results or
+using unchecked ranges. Manifest statistics pruning is not added. Existing encoded-part
+limits remain in force. Async scans preserve deadlines,
 cancellation, demand-driven output and per-batch byte checks. Watches do not accept filters.
 
 Python snapshot streams expose `identity` on both synchronous and async scans. It includes

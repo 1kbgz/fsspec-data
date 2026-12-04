@@ -994,19 +994,24 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="ManifestTable.snapshot">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/tables/index.html#fsspec_data.ManifestTable.snapshot">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">snapshot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">generation</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TableSnapshot</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Resolve latest publication or a saved generation without directory listing."""</span>
-        <span class="k">return</span> <span class="n">TableSnapshot</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(</span><span class="n">generation</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_identity</span><span class="p">)</span></div>
+    <span class="k">def</span><span class="w"> </span><span class="nf">snapshot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">generation</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">cache_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TableSnapshot</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Resolve latest publication or a saved generation without directory listing.</span>
+
+<span class="sd">        Positive ``cache_bytes`` shares verified part bytes between this snapshot's scans.</span>
+<span class="sd">        Each part needs its size plus one byte within the budget; zero disables caching.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">TableSnapshot</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(</span><span class="n">generation</span><span class="p">,</span> <span class="n">cache_bytes</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_identity</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="ManifestTable.snapshot_async">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/tables/index.html#fsspec_data.ManifestTable.snapshot_async">[docs]</a>
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">snapshot_async</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">generation</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">deadline</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TableSnapshot</span><span class="p">:</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">snapshot_async</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">generation</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">deadline</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">cache_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TableSnapshot</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Resolve a snapshot using native async S3 reads or a local-file worker.</span>
 
 <span class="sd">        ``deadline`` uses asyncio loop time. Discovery does not read table parts.</span>
+<span class="sd">        Positive ``cache_bytes`` enables this snapshot's bounded, verified part cache.</span>
 <span class="sd">        """</span>
-        <span class="n">native</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">snapshot_async</span><span class="p">(</span><span class="n">generation</span><span class="p">,</span> <span class="n">_timeout</span><span class="p">(</span><span class="n">deadline</span><span class="p">))</span>
+        <span class="n">native</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">snapshot_async</span><span class="p">(</span><span class="n">generation</span><span class="p">,</span> <span class="n">_timeout</span><span class="p">(</span><span class="n">deadline</span><span class="p">),</span> <span class="n">cache_bytes</span><span class="p">)</span>
         <span class="c1"># Async S3 discovery constructs a new client and resolves its credentials.</span>
         <span class="k">return</span> <span class="n">TableSnapshot</span><span class="p">(</span><span class="n">native</span><span class="p">,</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">native</span><span class="o">.</span><span class="n">independent_source</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_identity</span><span class="p">)</span></div>
 
@@ -1470,8 +1475,9 @@ window.runMermaid = runMermaid;</script>
 <span class="w">        </span><span class="sd">"""Scan verified parts on demand, with I/O and decoding off the event loop.</span>
 
 <span class="sd">        A snapshot from ``snapshot_async`` uses native async S3 handles; synchronous</span>
-<span class="sd">        snapshots use their existing filesystem on a worker. One encoded part is</span>
-<span class="sd">        buffered at a time, bounded by max_part_bytes. max_batch_bytes is checked</span>
+<span class="sd">        snapshots use their existing filesystem on a worker. Each decoder buffers one</span>
+<span class="sd">        encoded part, bounded by max_part_bytes. An enabled cache may retain other parts.</span>
+<span class="sd">        max_batch_bytes is checked</span>
 <span class="sd">        after decoding; internal decoder allocations are not a process memory cap.</span>
 <span class="sd">        """</span>
         <span class="n">request_json</span> <span class="o">=</span> <span class="n">_request_json</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">)</span>
