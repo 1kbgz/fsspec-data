@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, ClassVar
 
 from .interchange import _rust
 
@@ -17,6 +17,8 @@ class ScanRequest:
     ``filter`` is a JSON-compatible expression; its field types are checked against
     the source schema when opening the scan. Inputs are copied at construction.
     """
+
+    literal_types: ClassVar[frozenset[str]] = frozenset({"date", "timestamp", "decimal"})
 
     _json: str = field(repr=False)
 
