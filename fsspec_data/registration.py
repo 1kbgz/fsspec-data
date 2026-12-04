@@ -192,6 +192,35 @@ class _NativeSource(DataSource):
         schema, stream = self._source.scan_request(path, request._json, batch_size, row_limit, byte_limit)
         return DecodedBatchStream(schema, stream)
 
+    async def scan_async(
+        self,
+        path,
+        *,
+        columns=None,
+        row_offset=0,
+        request=None,
+        batch_size=1024,
+        row_limit=None,
+        byte_limit=None,
+        max_range_bytes=64 * 1024 * 1024,
+        max_batch_bytes=64 * 1024 * 1024,
+        read_chunk_size=1024 * 1024,
+        deadline=None,
+    ):
+        import asyncio
+        import math
+
+        from .async_scan import AsyncDecodedBatchStream
+        from .scan import _request_json
+
+        if deadline is not None and not math.isfinite(deadline):
+            raise ValueError("deadline must be finite")
+        timeout = None if deadline is None else max(0.0, deadline - asyncio.get_running_loop().time())
+        schema, native = await self._source.scan_async(
+            path, _request_json(request, columns, row_offset) or "{}", batch_size, row_limit, byte_limit, max_batch_bytes, timeout
+        )
+        return AsyncDecodedBatchStream(schema, native)
+
     def open_raw(self, path):
         return self._source.open_raw(path)
 

@@ -40,8 +40,8 @@ Success payloads are JSON except raw `READ` responses, whose payload is bytes.
 Arrow streams preserve schema metadata and own their batch buffers. Source scan
 cancellation is observed between synchronous batch reads; it cannot interrupt an
 in-progress foreign callback. Errors returned while advancing an Arrow stream use the Arrow C stream error
-contract; they do not retain a structured fsspec-rs error category. This interface
-is synchronous.
+contract; they do not retain a structured fsspec-rs error category. The optional
+async source operations below preserve structured errors between batches.
 
 ## Registry and factory operations
 
@@ -234,3 +234,51 @@ returned raw readers serialize reads and seeks. Rendering completes before the
 reader is returned. No filesystem handles, Arrow objects, or arbitrary Python
 objects cross this interface. Handles retain the selected implementation across
 registry replacement. Output and error ownership follow the common rules above.
+
+## Asynchronous source scans
+
+Source factories advertise `"async_scan": 1` beside `path`. Missing or unknown
+versions use the synchronous adapter on managed blocking workers. Existing handle
+and response layouts are unchanged. Async capability version 1 requires the complete
+`ScanRequest` semantics, including typed literals and exact filtering before limits.
+An unsupported request returns an error; consumers do not retry it synchronously.
+
+| Handle       | Operation               | Arguments                                                                                   | Result                                                                                         |
+| ------------ | ----------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Source       | `SCAN_ASYNC` (100)      | `path`, `request`, `batch_size`, `row_limit`, `byte_limit`, `max_batch_bytes`, `timeout_ms` | Operation handle; taking its result returns a scan handle and Arrow schema                     |
+| Scan         | `ASYNC_NEXT` (101)      | null                                                                                        | Operation handle; result has `{"end":true}` or `{"end":false}` and a single-batch Arrow stream |
+| Scan         | `ASYNC_CLOSE` (102)     | null                                                                                        | Operation handle; completion waits for scan cleanup                                            |
+| Operation    | `ASYNC_STATE` (103)     | null                                                                                        | `{"state":0/1/2,"quiescent":bool}`; pending, ready, or taken                                   |
+| Operation    | `ASYNC_TAKE` (104)      | null                                                                                        | The owned result, once; pending or repeated takes fail                                         |
+| Operation    | `ASYNC_CANCEL` (105)    | null                                                                                        | Requests cancellation of the associated scan                                                   |
+| Operation    | `ASYNC_SUBSCRIBE` (106) | null; child notification handle                                                             | Registers one notification, including after completion                                         |
+| Operation    | `ASYNC_DRAIN` (107)     | null                                                                                        | Operation handle that completes after the original operation and its notification finish       |
+| Notification | `ASYNC_READY` (108)     | null                                                                                        | Notification only; consumer takes the result from the original operation                       |
+
+Start, state, take, cancel, subscribe, drain, and notification callbacks must return
+without blocking. Providers retain the notification handle and invoke it once on
+completion, outside the subscribing call. A notification callback may schedule work
+on a foreign event loop. Providers may run their scans on their own executor. Native
+exports reuse the fsspec-rs managed dispatcher and operation lifetime contract.
+
+`timeout_ms` is a nonnegative duration from scan submission, or null; it includes
+opening, reads, and time between requests. Each scan has independent cancellation.
+There is one outstanding batch request per scan; concurrent requests fail. A batch
+must match the opening schema and fit both `batch_size` and `max_batch_bytes`.
+The byte bound covers Arrow batch memory, checked after allocation. Provider
+allocations and batches retained by callers are outside that bound. There is no
+prefetch queue. Output row/byte limits follow the synchronous scan contract.
+
+Errors opening or advancing a scan use the structured response fields, preserving
+`error_kind` and `retry_safe`. Batch responses contain no deferred provider I/O;
+consuming their Arrow stream only transfers the returned batch. All response fields
+and release callbacks must support transfer between threads.
+
+Cancellation stops delivery. `ASYNC_CLOSE` cancels a pending read and waits for
+provider cleanup; it is idempotent. `ASYNC_DRAIN` waits for an operation, not for
+closing the scan. Releasing an operation reference does not cancel it. Releasing the
+last scan reference initiates cleanup; callers requiring completed cleanup await
+`ASYNC_CLOSE` before release. Cancellation of close or drain does not interrupt
+cleanup. A legacy blocking callback cannot be interrupted, and
+closing its adapter waits for it to return. Caller cancellation during opening
+initiates cleanup but may precede completion of a legacy callback.

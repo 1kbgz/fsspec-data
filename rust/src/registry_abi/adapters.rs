@@ -36,6 +36,7 @@ pub(super) fn open_source(
     )?;
     Ok((
         Arc::new(ForeignSource {
+            asynchronous: response.json()?.get("async_scan").and_then(Value::as_u64) == Some(1),
             handle: response.handle,
             capabilities,
         }),
@@ -67,10 +68,33 @@ impl DataSinkFactory for ForeignSinkFactory {
     }
 }
 struct ForeignSource {
+    asynchronous: bool,
     handle: Handle,
     capabilities: Option<super::scans::Capabilities>,
 }
 impl DataSource for ForeignSource {
+    fn scan_async(
+        self: Arc<Self>,
+        path: String,
+        request: ScanRequest,
+        options: SourceScanOptions,
+        cancellation: CancellationToken,
+    ) -> futures::future::BoxFuture<'static, Result<AsyncSourceStream>> {
+        if !self.asynchronous {
+            return crate::async_source::scan_sync_async(
+                self,
+                path,
+                request,
+                options,
+                cancellation,
+            );
+        }
+        Box::pin(async move {
+            super::asynchronous::foreign_open(&self.handle, path, request, options, cancellation)
+                .await
+        })
+    }
+
     fn describe(&self, path: &str) -> Result<Node> {
         parse_node(self.handle.json(DESCRIBE, json!({"path":path}))?)
     }

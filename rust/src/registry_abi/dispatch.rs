@@ -18,6 +18,9 @@ use std::{
 
 pub(super) enum Object {
     Registry,
+    AsyncOperation(super::asynchronous::Pending),
+    AsyncStream(Arc<super::asynchronous::Reader>),
+    AsyncNotify(Mutex<Option<futures::channel::oneshot::Sender<()>>>),
     ViewRenderer(Arc<dyn ViewRenderer>),
     SchemaDecoder(SchemaDecoder),
     SchemaProvider(Arc<dyn SchemaProvider>),
@@ -209,9 +212,18 @@ fn run(
             )?),
             Value::Null,
         ),
+        Object::AsyncOperation(pending) => super::asynchronous::operation(pending, op, child),
+        Object::AsyncStream(reader) => super::asynchronous::read(reader.clone(), op),
+        Object::AsyncNotify(sender) if op == ASYNC_READY => {
+            if let Some(sender) = sender.lock().unwrap().take() {
+                let _ = sender.send(());
+            }
+            Response::value(Value::Null)
+        }
         Object::Source(source) => {
             let path = text(&args, "path")?;
             match op {
+                SCAN_ASYNC => super::asynchronous::open(source.clone(), args),
                 DESCRIBE => Response::value(node_json(&source.describe(path)?)),
                 CHILDREN => Response::value(Value::Array(
                     source.children(path)?.iter().map(node_json).collect(),

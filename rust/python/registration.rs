@@ -48,6 +48,7 @@ pub(super) fn error(error: PyErr) -> InterchangeError {
             _ if error.is_instance_of::<pyo3::exceptions::PyPermissionError>(py) => {
                 ErrorKind::PermissionDenied
             }
+            _ if error.is_instance_of::<pyo3::exceptions::PyTimeoutError>(py) => ErrorKind::Timeout,
             _ if error.is_instance_of::<pyo3::exceptions::PyNotImplementedError>(py) => {
                 ErrorKind::NotSupported
             }
@@ -130,8 +131,45 @@ fn node(value: &Bound<'_, PyAny>) -> PyResult<Node> {
 fn node_json(node: Node) -> Value {
     json!({"path":node.path,"facets":node.facets.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"writable":node.writable.iter().map(|f|f.as_str()).collect::<Vec<_>>(),"native_format":node.native_format.as_ref().map(|f|f.as_str())})
 }
-struct PythonSource(Py<PyAny>);
+struct PythonSource(Py<PyAny>, Option<pyo3_async_runtimes::TaskLocals>);
 impl DataSource for PythonSource {
+    fn scan_async(
+        self: Arc<Self>,
+        path: String,
+        request: ScanRequest,
+        options: SourceScanOptions,
+        cancellation: CancellationToken,
+    ) -> futures::future::BoxFuture<'static, Result<AsyncSourceStream>> {
+        let native = Python::attach(|py| -> PyResult<bool> {
+            let base = py
+                .import("fsspec_data.describe")?
+                .getattr("DataSource")?
+                .getattr("scan_async")?;
+            Ok(!self.0.bind(py).get_type().getattr("scan_async")?.is(&base))
+        });
+        match native {
+            Ok(false) => fsspec_data::async_source::scan_sync_async(
+                self,
+                path,
+                request,
+                options,
+                cancellation,
+            ),
+            Err(e) => Box::pin(async move { Err(error(e)) }),
+            Ok(true) => Box::pin(async move {
+                super::async_source::python_scan(
+                    &self.0,
+                    self.1.clone(),
+                    path,
+                    request,
+                    options,
+                    cancellation,
+                )
+                .await
+            }),
+        }
+    }
+
     fn describe(&self, path: &str) -> Result<Node> {
         Python::attach(|py| node(&self.0.bind(py).call_method1("describe", (path,))?))
             .map_err(error)
@@ -453,13 +491,16 @@ impl Drop for PythonWriter {
     }
 }
 
-struct PythonSourceFactory(Py<PyAny>);
+struct PythonSourceFactory(Py<PyAny>, Option<pyo3_async_runtimes::TaskLocals>);
 impl DataSourceFactory for PythonSourceFactory {
     fn open(&self, url: &str, options: &FsOptions) -> Result<OpenedSource> {
         Python::attach(|py| {
             let (source, path): (Py<PyAny>, String) =
                 self.0.bind(py).call1((url, options.clone()))?.extract()?;
-            Ok((Arc::new(PythonSource(source)) as Arc<dyn DataSource>, path))
+            Ok((
+                Arc::new(PythonSource(source, self.1.clone())) as Arc<dyn DataSource>,
+                path,
+            ))
         })
         .map_err(error)
     }
@@ -478,13 +519,23 @@ impl DataSinkFactory for PythonSinkFactory {
 }
 #[pyfunction]
 fn register_data_factory(
+    py: Python<'_>,
     kind: &str,
     protocol: &str,
     factory: Py<PyAny>,
     replace: bool,
 ) -> PyResult<()> {
     match kind {
-        "source" => register_source(protocol, PythonSourceFactory(factory), replace),
+        "source" => register_source(
+            protocol,
+            PythonSourceFactory(
+                factory,
+                pyo3_async_runtimes::TaskLocals::with_running_loop(py)
+                    .and_then(|v| v.copy_context(py))
+                    .ok(),
+            ),
+            replace,
+        ),
         "sink" => register_sink(protocol, PythonSinkFactory(factory), replace),
         _ => {
             return Err(pyo3::exceptions::PyValueError::new_err(
@@ -548,6 +599,30 @@ fn open_registered_sink(py: Python<'_>, url: String, options: FsOptions) -> PyRe
 struct NativeSource(Arc<dyn DataSource>);
 #[pymethods]
 impl NativeSource {
+    #[allow(clippy::too_many_arguments)]
+    fn scan_async<'py>(
+        &self,
+        py: Python<'py>,
+        path: String,
+        request: &str,
+        batch_size: usize,
+        row_limit: Option<usize>,
+        byte_limit: Option<usize>,
+        max_batch_bytes: usize,
+        timeout: Option<f64>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        super::async_source::open(
+            py,
+            self.0.clone(),
+            path,
+            request,
+            batch_size,
+            row_limit,
+            byte_limit,
+            max_batch_bytes,
+            timeout,
+        )
+    }
     fn describe(&self, py: Python<'_>, path: String) -> PyResult<String> {
         py.detach(|| self.0.describe(&path))
             .map(|n| node_json(n).to_string())
@@ -792,6 +867,15 @@ impl NativeRaw {
     }
 }
 
+#[pyfunction]
+fn wrap_data_source(py: Python<'_>, source: Py<PyAny>) -> NativeSource {
+    NativeSource(Arc::new(PythonSource(
+        source,
+        pyo3_async_runtimes::TaskLocals::with_running_loop(py)
+            .and_then(|v| v.copy_context(py))
+            .ok(),
+    )))
+}
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     for (kind, source) in [("source", true), ("sink", false)] {
         let discover: Arc<source_registry::Discovery> = Arc::new(move |protocol| {
@@ -810,6 +894,7 @@ pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         }
     }
     m.add_function(wrap_pyfunction!(register_data_factory, m)?)?;
+    m.add_function(wrap_pyfunction!(wrap_data_source, m)?)?;
     m.add_function(wrap_pyfunction!(data_protocols, m)?)?;
     m.add_function(wrap_pyfunction!(python_data_factory, m)?)?;
     m.add_function(wrap_pyfunction!(open_registered_source, m)?)?;

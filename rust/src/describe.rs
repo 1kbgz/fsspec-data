@@ -80,6 +80,22 @@ impl Node {
 /// A backend that describes its nodes. Methods for facets a backend never offers keep
 /// their defaults, which return [`InterchangeError::FacetNotSupported`].
 pub trait DataSource: Send + Sync {
+    /// Async structured scan. Legacy providers run on managed blocking workers.
+    /// Overrides must implement the complete request before output limits and use
+    /// the supplied cancellation token and options in the returned stream.
+    fn scan_async(
+        self: std::sync::Arc<Self>,
+        path: String,
+        request: crate::ScanRequest,
+        options: crate::SourceScanOptions,
+        cancellation: CancellationToken,
+    ) -> futures::future::BoxFuture<'static, Result<crate::AsyncSourceStream>>
+    where
+        Self: 'static,
+    {
+        crate::async_source::scan_sync_async(self, path, request, options, cancellation)
+    }
+
     /// Describes the node at `path`, including paths that no listing returns.
     fn describe(&self, path: &str) -> Result<Node>;
 

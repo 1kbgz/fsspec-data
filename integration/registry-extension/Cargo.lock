@@ -647,6 +647,8 @@ dependencies = [
  "arrow",
  "fsspec_data",
  "fsspec_rs",
+ "futures",
+ "futures-timer",
  "serde_json",
 ]
 
@@ -784,6 +786,7 @@ dependencies = [
  "snap",
  "tempfile",
  "thiserror",
+ "tokio",
  "tokio-util",
  "uuid",
  "zstd",

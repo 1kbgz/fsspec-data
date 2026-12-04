@@ -49,7 +49,18 @@ struct fsspec_data_response {
     struct ArrowArrayStream stream;
 };
 
+/* Owned responses and their release callbacks must support transfer to another thread. */
 enum fsspec_data_operation {
+    /* Advertised by source factories as "async_scan":1; existing layouts are unchanged. */
+    FSSPEC_DATA_SCAN_ASYNC = 100,
+    FSSPEC_DATA_ASYNC_NEXT = 101,
+    FSSPEC_DATA_ASYNC_CLOSE = 102,
+    FSSPEC_DATA_ASYNC_STATE = 103,
+    FSSPEC_DATA_ASYNC_TAKE = 104,
+    FSSPEC_DATA_ASYNC_CANCEL = 105,
+    FSSPEC_DATA_ASYNC_SUBSCRIBE = 106,
+    FSSPEC_DATA_ASYNC_DRAIN = 107,
+    FSSPEC_DATA_ASYNC_READY = 108,
     FSSPEC_DATA_REGISTER_SOURCE = 1,
     FSSPEC_DATA_REGISTER_SINK = 2,
     FSSPEC_DATA_OPEN_SOURCE = 3,
