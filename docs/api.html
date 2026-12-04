@@ -1228,7 +1228,18 @@ prune null tests and all-null groups. Missing, deprecated, inexact or unsupporte
 keep the group; float and unsigned bounds are conservatively ignored. <code class="docutils literal notranslate"><span class="pre">and</span></code> can prune
 when any child cannot match; <code class="docutils literal notranslate"><span class="pre">or</span></code> prunes only when no child can match. Surviving rows
 always receive the full filter check. Statistics pruning is not acceptance of a filter
-as completely evaluated. Page indexes and decoder-level <code class="docutils literal notranslate"><span class="pre">RowSelection</span></code> are not used.</p>
+as completely evaluated.</p>
+<p>Filtered scans load optional page indexes and use <code class="docutils literal notranslate"><span class="pre">RowSelection</span></code> to skip pages within
+surviving groups. Page pruning supports signed-integer and boolean bounds and known null
+counts. String, float and unsigned page bounds are ignored. Missing indexes fall back to
+row-group pruning. Conjunctions intersect possible row ranges; disjunctions union them,
+including when columns have different page boundaries.</p>
+<p>The decoder reads predicate columns first and evaluates the complete filter with
+Parquet’s <code class="docutils literal notranslate"><span class="pre">RowFilter</span></code>. It then decodes output columns for matching rows. Offset indexes
+allow it to avoid fetching output pages with no matches. Filter-only columns are not
+included in output decoding. A column used by both the filter and projection may be
+decoded twice. Output offsets and limits count matching rows, and unfiltered scans do
+not load page indexes.</p>
 <p>Default source and codec implementations evaluate filters locally. Registered codecs
 retain their own decoding behavior; the built-in Parquet optimization is used only while
 the built-in codec is selected. Sink-bound sources delegate structured scans to their
@@ -1269,9 +1280,10 @@ first <code class="docutils literal notranslate"><span class="pre">sample_size</
 <code class="docutils literal notranslate"><span class="pre">type</span></code>, and without <code class="docutils literal notranslate"><span class="pre">size</span></code> for directories; values that are not JSON scalars become strings.
 Rust metadata holds <code class="docutils literal notranslate"><span class="pre">size</span></code> for files, <code class="docutils literal notranslate"><span class="pre">created</span></code> and <code class="docutils literal notranslate"><span class="pre">mtime</span></code> in seconds since the Unix epoch
 when known, and the filesystem’s extra fields as strings.</p>
-<p>Parquet scans read footer metadata by suffix, then fetch selected column chunks together
-for each selected row group. No data chunks are fetched until iteration starts. Column
-order, duplicate columns, row offsets and output limits retain their scan semantics.
+<p>Parquet scans read footer metadata by suffix, then fetch selected column chunks or pages
+for each selected row group. Filtered scans also read available page indexes. No data
+chunks are fetched until iteration starts. Column order, duplicate columns, row offsets
+and output limits retain their scan semantics.
 Coalescing may also fetch bytes in gaps between selected chunks. Output byte limits do
 not bound compressed row-group buffers.</p>
 <p>Rust file sources use <code class="docutils literal notranslate"><span class="pre">FileSystem::read_ranges</span></code>. Python file sources use the typed
@@ -1841,10 +1853,10 @@ and a source row offset. <code class="docutils literal notranslate"><span class=
 and cumulative output byte limit. Selection skips unneeded row groups and column chunks.
 Schema metadata is preserved, including for an empty column selection.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ParquetCodec::decode_async_request(file,</span> <span class="pre">request,</span> <span class="pre">options,</span> <span class="pre">cancellation).await</span></code> accepts
-<code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> by value. It skips impossible row groups using the same statistics rules as
-synchronous scans, then evaluates the complete filter before matching-row offset,
-projection and limits. Filter-only columns are fetched but excluded from output. Input
-range limits include these columns; output byte limits apply after filtering and projection.
+<code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> by value. It uses the same row-group/page pruning and predicate-first
+decoding as synchronous scans, then applies matching-row offset, projection and limits.
+Filter-only columns are fetched but excluded from output. Input range limits include
+these columns; output byte limits apply after filtering and projection.
 Cancellation and deadlines are checked while skipping batches with no matches.</p>
 <p>Additional <code class="docutils literal notranslate"><span class="pre">AsyncScanOptions</span></code> fields:</p>
 <table class="docutils align-default">
@@ -1857,7 +1869,7 @@ Cancellation and deadlines are checked while skipping batches with no matches.</
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_range_bytes</span></code></p></td>
 <td><p>64 MiB</p></td>
-<td><p>Aggregate compressed ranges requested for one row group or footer; checked before allocation or I/O. Larger requests fail with <code class="docutils literal notranslate"><span class="pre">RangeLimitExceeded</span></code>.</p></td>
+<td><p>Aggregate compressed ranges per fetch, including footer and page indexes; checked before allocation or I/O. Larger requests fail with <code class="docutils literal notranslate"><span class="pre">RangeLimitExceeded</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_batch_bytes</span></code></p></td>
 <td><p>64 MiB</p></td>

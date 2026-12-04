@@ -36,6 +36,7 @@ Functions
    fsspec_data.tests.test_scan_filters.test_parquet_pruning_preserves_scalar_semantics
    fsspec_data.tests.test_scan_filters.test_ambiguous_filter_field_cannot_be_hidden_by_projection
    fsspec_data.tests.test_scan_filters.test_batch_schema_changes_fail_instead_of_misreading_columns
+   fsspec_data.tests.test_scan_filters.test_indexed_scalar_filters_match_arrow
 
 
 Module Contents
@@ -101,4 +102,6 @@ Module Contents
 .. py:function:: test_ambiguous_filter_field_cannot_be_hidden_by_projection()
 
 .. py:function:: test_batch_schema_changes_fail_instead_of_misreading_columns(table)
+
+.. py:function:: test_indexed_scalar_filters_match_arrow(tmp_path, page_index, operation, dtype, values, literal)
 

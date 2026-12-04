@@ -540,7 +540,20 @@ prune null tests and all-null groups. Missing, deprecated, inexact or unsupporte
 keep the group; float and unsigned bounds are conservatively ignored. `and` can prune
 when any child cannot match; `or` prunes only when no child can match. Surviving rows
 always receive the full filter check. Statistics pruning is not acceptance of a filter
-as completely evaluated. Page indexes and decoder-level `RowSelection` are not used.
+as completely evaluated.
+
+Filtered scans load optional page indexes and use `RowSelection` to skip pages within
+surviving groups. Page pruning supports signed-integer and boolean bounds and known null
+counts. String, float and unsigned page bounds are ignored. Missing indexes fall back to
+row-group pruning. Conjunctions intersect possible row ranges; disjunctions union them,
+including when columns have different page boundaries.
+
+The decoder reads predicate columns first and evaluates the complete filter with
+Parquet's `RowFilter`. It then decodes output columns for matching rows. Offset indexes
+allow it to avoid fetching output pages with no matches. Filter-only columns are not
+included in output decoding. A column used by both the filter and projection may be
+decoded twice. Output offsets and limits count matching rows, and unfiltered scans do
+not load page indexes.
 
 Default source and codec implementations evaluate filters locally. Registered codecs
 retain their own decoding behavior; the built-in Parquet optimization is used only while
@@ -587,9 +600,10 @@ first `sample_size` bytes. Python metadata is the filesystem's `info()` without 
 Rust metadata holds `size` for files, `created` and `mtime` in seconds since the Unix epoch
 when known, and the filesystem's extra fields as strings.
 
-Parquet scans read footer metadata by suffix, then fetch selected column chunks together
-for each selected row group. No data chunks are fetched until iteration starts. Column
-order, duplicate columns, row offsets and output limits retain their scan semantics.
+Parquet scans read footer metadata by suffix, then fetch selected column chunks or pages
+for each selected row group. Filtered scans also read available page indexes. No data
+chunks are fetched until iteration starts. Column order, duplicate columns, row offsets
+and output limits retain their scan semantics.
 Coalescing may also fetch bytes in gaps between selected chunks. Output byte limits do
 not bound compressed row-group buffers.
 
@@ -1143,20 +1157,20 @@ and cumulative output byte limit. Selection skips unneeded row groups and column
 Schema metadata is preserved, including for an empty column selection.
 
 `ParquetCodec::decode_async_request(file, request, options, cancellation).await` accepts
-`ScanRequest` by value. It skips impossible row groups using the same statistics rules as
-synchronous scans, then evaluates the complete filter before matching-row offset,
-projection and limits. Filter-only columns are fetched but excluded from output. Input
-range limits include these columns; output byte limits apply after filtering and projection.
+`ScanRequest` by value. It uses the same row-group/page pruning and predicate-first
+decoding as synchronous scans, then applies matching-row offset, projection and limits.
+Filter-only columns are fetched but excluded from output. Input range limits include
+these columns; output byte limits apply after filtering and projection.
 Cancellation and deadlines are checked while skipping batches with no matches.
 
 Additional `AsyncScanOptions` fields:
 
-| Field             | Default | Meaning                                                                                                                                                 |
-| ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `max_range_bytes` | 64 MiB  | Aggregate compressed ranges requested for one row group or footer; checked before allocation or I/O. Larger requests fail with `RangeLimitExceeded`.    |
-| `max_batch_bytes` | 64 MiB  | Maximum projected output batch; checked after decoding with Arrow's `get_array_memory_size`. Larger batches fail with `ByteLimitExceeded`.              |
-| `read_chunk_size` | 1 MiB   | Maximum individual file read. Must fit the provider's read limit and byte budget. Native S3 reserves twice this amount for result and staging buffers.  |
-| `deadline`        | `None`  | Absolute `std::time::Instant` covering metadata loading, reads, decoding and idle time between consumer polls. Expiry returns `StreamDeadlineExceeded`. |
+| Field             | Default | Meaning                                                                                                                                                     |
+| ----------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `max_range_bytes` | 64 MiB  | Aggregate compressed ranges per fetch, including footer and page indexes; checked before allocation or I/O. Larger requests fail with `RangeLimitExceeded`. |
+| `max_batch_bytes` | 64 MiB  | Maximum projected output batch; checked after decoding with Arrow's `get_array_memory_size`. Larger batches fail with `ByteLimitExceeded`.                  |
+| `read_chunk_size` | 1 MiB   | Maximum individual file read. Must fit the provider's read limit and byte budget. Native S3 reserves twice this amount for result and staging buffers.      |
+| `deadline`        | `None`  | Absolute `std::time::Instant` covering metadata loading, reads, decoding and idle time between consumer polls. Expiry returns `StreamDeadlineExceeded`.     |
 
 Each scan uses one worker thread for Parquet metadata parsing and batch decoding. File I/O
 uses the provider's async implementation and runtime. The caller needs no Tokio runtime.
