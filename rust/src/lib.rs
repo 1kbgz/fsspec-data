@@ -38,6 +38,7 @@ pub use source_registry::{
 pub mod sink;
 mod writable;
 pub use writable::{SinkBinding, SinkDataSource, WritableDataSource};
+mod part_cache;
 mod stream;
 mod table_scan;
 pub mod watch;

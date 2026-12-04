@@ -364,6 +364,11 @@ mod native_handles {
     }
     #[tokio::test]
     async fn cancel_native_read_drains_provider_before_closing_file() {
+        for cache_bytes in [0, 1024 * 1024] {
+            cancel_native_read(cache_bytes).await;
+        }
+    }
+    async fn cancel_native_read(cache_bytes: usize) {
         let (fs, root, _sink, _reader) = setup();
         let context = AsyncContext::new(Limits::default()).unwrap();
         let state = Arc::new(State::default());
@@ -387,6 +392,7 @@ mod native_handles {
             )
             .await
             .unwrap();
+        let snapshot = snapshot.with_part_cache(cache_bytes);
         let cancel = CancellationToken::new();
         let mut scan = snapshot
             .scan_async(
@@ -628,4 +634,125 @@ async fn filtered_snapshots_apply_one_offset_across_parts_and_pin_identity() {
     assert_eq!(scan.next().await.unwrap().unwrap(), expected[0]);
     assert!(scan.next().await.unwrap().is_none());
     scan.close().await.unwrap();
+}
+
+#[tokio::test]
+async fn cached_scans_share_with_sync_and_evict_between_parts() {
+    let (_fs, _root, mut sink, reader) = setup();
+    sink.write_batch(3, "second", &batch(3)).unwrap();
+    sink.finish().unwrap();
+    let snapshot = reader.read(Selection::Latest).unwrap();
+    let capacity = snapshot
+        .manifest()
+        .parts
+        .iter()
+        .map(|p| p.size as usize + 1)
+        .max()
+        .unwrap();
+    let snapshot = Arc::new(snapshot.with_part_cache(capacity));
+    let mut limited = snapshot
+        .scan(
+            ScanSelection::default(),
+            StreamOptions {
+                row_limit: Some(1),
+                ..Default::default()
+            },
+            CancellationToken::new(),
+        )
+        .unwrap();
+    assert_eq!(limited.next().unwrap().unwrap().num_rows(), 1);
+    // Keep the exhausted iterator alive: its decoder must no longer pin the cache budget.
+    let mut scan = snapshot
+        .scan_async(
+            ScanSelection::default(),
+            StreamOptions {
+                batch_size: 1,
+                ..Default::default()
+            },
+            AsyncTableOptions::default(),
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    let run = async {
+        let mut rows = Vec::new();
+        while let Some(batch) = scan.next().await.unwrap() {
+            rows.push(batch);
+        }
+        assert_eq!(rows.iter().map(|b| b.num_rows()).sum::<usize>(), 6);
+        scan.close().await.unwrap();
+    };
+    tokio::time::timeout(Duration::from_secs(5), run)
+        .await
+        .unwrap();
+    assert!(limited.next().is_none());
+    assert_eq!(
+        snapshot
+            .scan(
+                ScanSelection::default(),
+                StreamOptions::default(),
+                CancellationToken::new()
+            )
+            .unwrap()
+            .collect_batches()
+            .unwrap()
+            .iter()
+            .map(|b| b.num_rows())
+            .sum::<usize>(),
+        6
+    );
+}
+
+#[tokio::test]
+async fn shared_cache_admission_obeys_the_waiting_scans_deadline() {
+    let (_fs, _root, mut sink, reader) = setup();
+    sink.write_batch(3, "second", &batch(3)).unwrap();
+    sink.finish().unwrap();
+    let snapshot = reader.read(Selection::Latest).unwrap();
+    let capacity = snapshot
+        .manifest()
+        .parts
+        .iter()
+        .map(|p| p.size as usize + 1)
+        .max()
+        .unwrap();
+    let snapshot = snapshot.with_part_cache(capacity);
+    let mut first = snapshot
+        .scan_async(
+            ScanSelection::default(),
+            StreamOptions {
+                batch_size: 1,
+                ..Default::default()
+            },
+            AsyncTableOptions::default(),
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(first.next().await.unwrap().unwrap().num_rows(), 1);
+    let mut waiting = snapshot
+        .scan_async(
+            ScanSelection {
+                row_offset: 3,
+                ..Default::default()
+            },
+            StreamOptions::default(),
+            AsyncTableOptions {
+                deadline: Some(Instant::now() + Duration::from_millis(100)),
+                ..Default::default()
+            },
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    let error = tokio::time::timeout(Duration::from_secs(2), waiting.next())
+        .await
+        .unwrap()
+        .unwrap_err();
+    assert!(
+        matches!(error, fsspec_data::InterchangeError::Operation(e) if e.kind()==fsspec_rs::ErrorKind::Timeout)
+    );
+    waiting.close().await.unwrap();
+    assert_eq!(first.next().await.unwrap().unwrap().num_rows(), 1);
+    first.close().await.unwrap();
 }

@@ -20,7 +20,8 @@ use crate::{
     SharedFileSystem, StreamOptions,
 };
 
-/// One encoded part is retained at a time, bounded by `ReadLimits::max_part_bytes`.
+/// Each decoder retains one encoded part, bounded by `ReadLimits::max_part_bytes`.
+/// An enabled snapshot cache may retain additional parts within its own byte budget.
 /// Output is demand-driven with one outstanding batch. Decoder allocations and batches
 /// retained by the caller are outside these limits.
 #[derive(Clone, Copy, Debug)]
@@ -111,6 +112,23 @@ pub(crate) struct ReadSource {
     control: Option<Control>,
 }
 impl ReadSource {
+    pub(crate) fn check(&self) -> Result<(), OperationError> {
+        self.control.as_ref().map_or(Ok(()), Control::check)
+    }
+    pub(crate) fn cancellable(&self, cancel: CancellationToken) -> Self {
+        let mut source = self.clone();
+        let options = self
+            .control
+            .as_ref()
+            .map_or(AsyncTableOptions::default(), |c| c.options);
+        source.control = Some(Control { cancel, options });
+        source
+    }
+    pub(crate) fn independent(&self, cancel: CancellationToken) -> Self {
+        let mut source = self.cancellable(cancel);
+        source.control.as_mut().unwrap().options.deadline = None;
+        source
+    }
     pub(crate) fn sync(fs: SharedFileSystem) -> Self {
         Self {
             backend: Backend::Sync(fs),
@@ -143,6 +161,7 @@ impl ReadSource {
                         break;
                     }
                     let start = bytes.len();
+                    bytes.reserve_exact(count);
                     bytes.resize(start + count, 0);
                     let read = file.read(&mut bytes[start..]).map_err(FsError::from)?;
                     bytes.truncate(start + read);
@@ -172,6 +191,7 @@ impl ReadSource {
                         if chunk.is_empty() {
                             break;
                         }
+                        bytes.reserve_exact(chunk.len());
                         bytes.extend_from_slice(&chunk);
                     }
                     control.check()?;

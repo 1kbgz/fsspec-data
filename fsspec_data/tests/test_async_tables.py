@@ -281,3 +281,38 @@ def test_async_s3_snapshots_isolate_new_client_identities(s3_store):  # noqa: F8
                 assert pa.Table.from_batches([b async for b in other]).column("a").to_pylist() == list(range(5))
 
     asyncio.run(run())
+
+
+def test_cached_native_s3_parts_are_shared_with_independent_scans(s3_store):  # noqa: F811
+    from fsspec_data import ScanRequest
+
+    table, state, _ = s3_store
+    publish(table)
+    before = state["part_gets"]
+
+    async def run():
+        snapshot = await table.snapshot_async(cache_bytes=1024 * 1024)
+        assert state["part_gets"] == before
+        async with await snapshot.scan_async() as first:
+            assert sum(b.num_rows for b in [b async for b in first]) == 5
+        fetched = state["part_gets"]
+        assert fetched > before
+        request = ScanRequest(columns=["b", "b"], row_offset=1, filter={"op": "compare", "column": "a", "comparison": "ge", "value": 2})
+        async with await snapshot.scan_async(request=request, row_limit=1) as second:
+            result = pa.Table.from_batches([b async for b in second])
+            assert result.column(0).to_pylist() == ["3"]
+            assert result.column(1).to_pylist() == ["3"]
+        assert sum(b.num_rows for b in snapshot.scan(columns=[], row_limit=2)) == 2
+        assert state["part_gets"] == fetched
+        other = await table.snapshot_async(cache_bytes=1024 * 1024)
+        async with await other.scan_async() as scan:
+            assert sum(b.num_rows for b in [b async for b in scan]) == 5
+        assert state["part_gets"] > fetched
+        tiny = await table.snapshot_async(cache_bytes=1)
+        fetched = state["part_gets"]
+        async with await tiny.scan_async() as scan:
+            with pytest.raises(ValueError, match="cache budget"):
+                await anext(scan)
+        assert state["part_gets"] == fetched
+
+    asyncio.run(run())

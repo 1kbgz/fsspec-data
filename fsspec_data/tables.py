@@ -99,16 +99,21 @@ class ManifestTable:
 
         self._identity = SourceIdentity()
 
-    def snapshot(self, generation: int | None = None) -> TableSnapshot:
-        """Resolve latest publication or a saved generation without directory listing."""
-        return TableSnapshot(self._native.snapshot(generation), self._identity)
+    def snapshot(self, generation: int | None = None, *, cache_bytes: int = 0) -> TableSnapshot:
+        """Resolve latest publication or a saved generation without directory listing.
 
-    async def snapshot_async(self, generation: int | None = None, *, deadline: float | None = None) -> TableSnapshot:
+        Positive ``cache_bytes`` shares verified part bytes between this snapshot's scans.
+        Each part needs its size plus one byte within the budget; zero disables caching.
+        """
+        return TableSnapshot(self._native.snapshot(generation, cache_bytes), self._identity)
+
+    async def snapshot_async(self, generation: int | None = None, *, deadline: float | None = None, cache_bytes: int = 0) -> TableSnapshot:
         """Resolve a snapshot using native async S3 reads or a local-file worker.
 
         ``deadline`` uses asyncio loop time. Discovery does not read table parts.
+        Positive ``cache_bytes`` enables this snapshot's bounded, verified part cache.
         """
-        native = await self._native.snapshot_async(generation, _timeout(deadline))
+        native = await self._native.snapshot_async(generation, _timeout(deadline), cache_bytes)
         # Async S3 discovery constructs a new client and resolves its credentials.
         return TableSnapshot(native, None if native.independent_source else self._identity)
 
@@ -467,8 +472,9 @@ class TableSnapshot:
         """Scan verified parts on demand, with I/O and decoding off the event loop.
 
         A snapshot from ``snapshot_async`` uses native async S3 handles; synchronous
-        snapshots use their existing filesystem on a worker. One encoded part is
-        buffered at a time, bounded by max_part_bytes. max_batch_bytes is checked
+        snapshots use their existing filesystem on a worker. Each decoder buffers one
+        encoded part, bounded by max_part_bytes. An enabled cache may retain other parts.
+        max_batch_bytes is checked
         after decoding; internal decoder allocations are not a process memory cap.
         """
         request_json = _request_json(request, columns, row_offset)

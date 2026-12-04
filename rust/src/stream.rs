@@ -106,6 +106,12 @@ impl DecodedStream {
         self.cancellation.clone()
     }
 
+    fn finish(&mut self) {
+        self.finished = true;
+        self.pending = None;
+        self.source = Box::new(std::iter::empty());
+    }
+
     pub fn collect_batches(self) -> Result<Vec<RecordBatch>> {
         self.collect()
     }
@@ -119,7 +125,7 @@ impl Iterator for DecodedStream {
             return None;
         }
         if self.cancellation.is_cancelled() {
-            self.finished = true;
+            self.finish();
             return Some(Err(InterchangeError::StreamCancelled));
         }
         if self
@@ -127,21 +133,25 @@ impl Iterator for DecodedStream {
             .row_limit
             .is_some_and(|limit| self.emitted_rows >= limit)
         {
-            self.finished = true;
+            self.finish();
             return None;
         }
 
         let (batch, offset) = loop {
             if self.cancellation.is_cancelled() {
-                self.finished = true;
+                self.finish();
                 return Some(Err(InterchangeError::StreamCancelled));
             }
             let mut pending = match self.pending.take() {
                 Some(pending) => pending,
-                None => match self.source.next()? {
-                    Ok(batch) => (batch, 0),
-                    Err(error) => {
-                        self.finished = true;
+                None => match self.source.next() {
+                    None => {
+                        self.finish();
+                        return None;
+                    }
+                    Some(Ok(batch)) => (batch, 0),
+                    Some(Err(error)) => {
+                        self.finish();
                         return Some(Err(error));
                     }
                 },
@@ -161,7 +171,7 @@ impl Iterator for DecodedStream {
             .unwrap_or(usize::MAX);
         let length = available.min(self.options.batch_size).min(row_remaining);
         if length == 0 {
-            self.finished = true;
+            self.finish();
             return None;
         }
         if length < available {
@@ -176,7 +186,7 @@ impl Iterator for DecodedStream {
         let attempted = self.emitted_bytes.saturating_add(batch_bytes);
         if let Some(limit) = self.options.byte_limit {
             if attempted > limit {
-                self.finished = true;
+                self.finish();
                 return Some(Err(InterchangeError::ByteLimitExceeded {
                     limit,
                     attempted,
@@ -185,6 +195,13 @@ impl Iterator for DecodedStream {
         }
         self.emitted_rows += output.num_rows();
         self.emitted_bytes = attempted;
+        if self
+            .options
+            .row_limit
+            .is_some_and(|limit| self.emitted_rows >= limit)
+        {
+            self.finish();
+        }
         Some(Ok(output))
     }
 }
