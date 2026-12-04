@@ -183,7 +183,7 @@ fn run(
                 let options = serde_json::from_value(args["options"].clone())?;
                 if op == OPEN_SOURCE {
                     let (source, path) = DEFAULT_SOURCES.open(url, &options)?;
-                    object_response(Object::Source(source), json!({"path":path}))
+                    super::scans::source_response(source, path)
                 } else {
                     object_response(
                         Object::Sink(DEFAULT_SINKS.open(url, &options)?),
@@ -200,7 +200,7 @@ fn run(
                 text(&args, "url")?,
                 &serde_json::from_value(args["options"].clone())?,
             )?;
-            object_response(Object::Source(source), json!({"path":path}))
+            super::scans::source_response(source, path)
         }
         Object::SinkFactory(factory) if op == CREATE => object_response(
             Object::Sink(factory.open(
@@ -221,22 +221,22 @@ fn run(
                     schema: FFI_ArrowSchema::try_from(source.schema(path)?.as_ref())?,
                     ..Response::default()
                 }),
-                SCAN => {
+                SCAN | SCAN_REQUEST => {
                     let options = StreamOptions {
                         batch_size: serde_json::from_value(args["batch_size"].clone())?,
                         row_limit: serde_json::from_value(args["row_limit"].clone())?,
                         byte_limit: serde_json::from_value(args["byte_limit"].clone())?,
                     };
-                    let selection = ScanSelection {
-                        columns: serde_json::from_value(args["columns"].clone())?,
-                        row_offset: serde_json::from_value(args["row_offset"].clone())?,
+                    let stream = if op == SCAN_REQUEST {
+                        let request: ScanRequest = serde_json::from_value(args["request"].clone())?;
+                        source.scan_request(path, &request, options, CancellationToken::new())?
+                    } else {
+                        let selection = ScanSelection {
+                            columns: serde_json::from_value(args["columns"].clone())?,
+                            row_offset: serde_json::from_value(args["row_offset"].clone())?,
+                        };
+                        source.scan_selected(path, &selection, options, CancellationToken::new())?
                     };
-                    let stream = source.scan_selected(
-                        path,
-                        &selection,
-                        options,
-                        CancellationToken::new(),
-                    )?;
                     Ok(Response {
                         stream: FFI_ArrowArrayStream::new(Box::new(Batches(stream))),
                         ..Response::default()

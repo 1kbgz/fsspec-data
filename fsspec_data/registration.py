@@ -188,6 +188,10 @@ class _NativeSource(DataSource):
         schema, stream = self._source.scan(path, columns, row_offset, batch_size, row_limit, byte_limit)
         return DecodedBatchStream(schema, stream)
 
+    def scan_request(self, path, request, *, batch_size=1024, row_limit=None, byte_limit=None):
+        schema, stream = self._source.scan_request(path, request._json, batch_size, row_limit, byte_limit)
+        return DecodedBatchStream(schema, stream)
+
     def open_raw(self, path):
         return self._source.open_raw(path)
 

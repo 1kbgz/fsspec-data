@@ -581,8 +581,10 @@ not load page indexes.
 Default source and codec implementations evaluate filters locally. Registered codecs
 retain their own decoding behavior; the built-in Parquet optimization is used only while
 the built-in codec is selected. Sink-bound sources delegate structured scans to their
-wrapped source. Existing shared C ABI source handles use the generic fallback, without
-forwarding filters to the foreign backend. Async Parquet and manifest snapshot scans
+wrapped source. Shared C ABI source handles negotiate structured-scan support and forward
+supported filters. Older providers retain exact host-side filtering; unsupported typed
+terms remain residual before offset and limits. See the
+[C ABI contract](data-registry-c-abi.md#structured-scan-negotiation). Async Parquet and manifest snapshot scans
 accept the same requests through the APIs below.
 Consumer adapters can translate their predicates into requests without changing source
 registration.

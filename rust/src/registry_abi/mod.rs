@@ -10,6 +10,7 @@ mod codecs;
 mod dispatch;
 mod extensions;
 mod renderers;
+mod scans;
 #[cfg(test)]
 mod tests;
 
@@ -69,6 +70,7 @@ pub mod operation {
     pub const SCHEMA: u32 = 23;
     pub const SCAN: u32 = 24;
     pub const OPEN_RAW: u32 = 25;
+    pub const SCAN_REQUEST: u32 = 26;
     pub const OPEN_WRITER: u32 = 30;
     pub const WRITER_STATE: u32 = 40;
     pub const WRITE_BATCH: u32 = 41;
