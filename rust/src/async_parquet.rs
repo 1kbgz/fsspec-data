@@ -339,7 +339,10 @@ impl ParquetCodec {
                             control: control.clone(),
                         };
                         let builder = control
-                            .wait(ParquetRecordBatchStreamBuilder::new(reader))
+                            .wait(ParquetRecordBatchStreamBuilder::new_with_options(
+                                reader,
+                                crate::parquet_filter::reader_options(request.filter.as_ref()),
+                            ))
                             .await?
                             .map_err(crate::parquet_ranges::interchange_error)?;
                         let metadata = builder.schema().metadata().clone();
@@ -348,7 +351,11 @@ impl ParquetCodec {
                             request.validate(builder.schema())?;
                         }
                         let selection = if filtered {
-                            request.read_selection()
+                            ScanRequest {
+                                filter: None,
+                                ..request.clone()
+                            }
+                            .read_selection()
                         } else {
                             ScanSelection {
                                 columns: request.columns.clone(),
@@ -369,17 +376,13 @@ impl ParquetCodec {
                             &selection,
                             input_options,
                             request.filter.as_ref(),
+                            control.cancellation.clone(),
                         )?;
                         let mut reader = builder
                             .build()
                             .map_err(crate::parquet_ranges::interchange_error)?;
                         let schema =
                             Arc::new(reader.schema().as_ref().clone().with_metadata(metadata));
-                        let filter = request
-                            .filter
-                            .as_ref()
-                            .map(|f| f.prepare(&schema))
-                            .transpose()?;
                         let indices = request
                             .columns
                             .as_ref()
@@ -408,15 +411,9 @@ impl ParquetCodec {
                                 let Some(batch) = control.wait(reader.next()).await? else {
                                     break None;
                                 };
-                                let mut batch = batch
+                                let batch = batch
                                     .map_err(crate::parquet_ranges::interchange_error)?
                                     .with_schema(schema.clone())?;
-                                if let Some(filter) = &filter {
-                                    batch = arrow::compute::filter_record_batch(
-                                        &batch,
-                                        &filter.evaluate(&batch)?,
-                                    )?;
-                                }
                                 control.check()?;
                                 let skipped = offset.min(batch.num_rows());
                                 offset -= skipped;

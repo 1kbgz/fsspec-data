@@ -155,9 +155,13 @@ impl ParquetCodec {
     where
         F: FnMut(&[ByteRange]) -> Result<Vec<Vec<u8>>> + Send + Unpin + 'static,
     {
+        let output = crate::ScanRequest {
+            filter: None,
+            ..request.clone()
+        };
         let stream = self.decode_ranges_filtered(
             fetch,
-            &request.read_selection(),
+            &output.read_selection(),
             StreamOptions {
                 row_limit: None,
                 byte_limit: None,
@@ -166,7 +170,7 @@ impl ParquetCodec {
             cancellation.clone(),
             request.filter.as_ref(),
         )?;
-        request.apply(stream, options, cancellation)
+        output.apply(stream, options, cancellation)
     }
 
     fn decode_ranges_filtered<F>(
@@ -188,12 +192,21 @@ impl ParquetCodec {
             cancellation: cancellation.clone(),
         };
         // Parquet only yields for reader I/O; our callbacks complete synchronously.
-        let builder = ParquetRecordBatchStreamBuilder::new(reader)
-            .now_or_never()
-            .expect("synchronous range reads complete without yielding")
-            .map_err(interchange_error)?;
+        let builder = ParquetRecordBatchStreamBuilder::new_with_options(
+            reader,
+            crate::parquet_filter::reader_options(filter),
+        )
+        .now_or_never()
+        .expect("synchronous range reads complete without yielding")
+        .map_err(interchange_error)?;
         let schema = builder.schema().clone();
-        let builder = crate::codec::select_parquet_filtered(builder, selection, options, filter)?;
+        let builder = crate::codec::select_parquet_filtered(
+            builder,
+            selection,
+            options,
+            filter,
+            cancellation.clone(),
+        )?;
         let mut reader = builder.build().map_err(interchange_error)?;
         let schema = Arc::new(
             reader
@@ -203,12 +216,16 @@ impl ParquetCodec {
                 .with_metadata(schema.metadata().clone()),
         );
         let batch_schema = schema.clone();
+        let batch_cancellation = cancellation.clone();
         let batches = std::iter::from_fn(move || {
             reader
                 .next()
                 .now_or_never()
                 .expect("synchronous range reads complete without yielding")
                 .map(|batch| {
+                    if batch_cancellation.is_cancelled() {
+                        return Err(InterchangeError::StreamCancelled);
+                    }
                     Ok(batch
                         .map_err(interchange_error)?
                         .with_schema(batch_schema.clone())?)

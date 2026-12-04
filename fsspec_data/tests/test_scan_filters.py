@@ -272,3 +272,31 @@ def test_batch_schema_changes_fail_instead_of_misreading_columns(table):
 
     with pytest.raises(ValueError, match="schema changed"):
         collect(Changing(table), ScanRequest(filter=comparison("n", "eq", 1)))
+
+
+@pytest.mark.parametrize("page_index", [False, True])
+@pytest.mark.parametrize("operation", ["eq", "ne", "lt", "le", "gt", "ge"])
+@pytest.mark.parametrize(
+    "dtype,values,literal",
+    [
+        (pa.int8(), [-128, None, 127], 127),
+        (pa.int16(), [-32768, None, 32767], 32767),
+        (pa.int32(), [-(2**31), None, 2**31 - 1], 2**31 - 1),
+        (pa.uint32(), [0, None, 2**32 - 1], 2**32 - 1),
+        (pa.uint64(), [0, None, 2**64 - 1], 2**64 - 1),
+        (pa.float64(), [math.nan, -0.0, 0.0, None, -math.inf, math.inf], 0.0),
+        (pa.string(), ["a" * 100, None, "é" * 100], "é" * 100),
+    ],
+)
+def test_indexed_scalar_filters_match_arrow(tmp_path, page_index, operation, dtype, values, literal):
+    values = [value for value in values for _ in range(30)]
+    table = pa.table({"value": pa.array(values, type=dtype), "row": range(len(values))})
+    path = tmp_path / "indexed.parquet"
+    pq.write_table(table, path, write_page_index=page_index, write_batch_size=10, data_page_size=32, use_dictionary=False)
+    source = FileDataSource(fsspec.filesystem("file"))
+    request = ScanRequest(filter=comparison("value", operation, literal), columns=["row", "row"], row_offset=1)
+    stream = source.scan_request(str(path), request, batch_size=7, row_limit=43)
+    actual = pa.Table.from_batches(list(stream), schema=stream.schema)
+    kernel = {"eq": "equal", "ne": "not_equal", "lt": "less", "le": "less_equal", "gt": "greater", "ge": "greater_equal"}[operation]
+    expected = table.filter(pc.call_function(kernel, [table["value"], pa.scalar(literal, type=dtype)])).slice(1, 43).select(["row", "row"])
+    assert actual.equals(expected)

@@ -247,6 +247,8 @@ async with await scan_parquet_async(
 
 Put columns and offsets in the request, leaving output limits and execution budgets on
 the scan call. The offset skips ten matching rows. Parquet scans fetch filter columns and
-skip row groups whose statistics prove there are no matches. For repeated scans with
-shared raw reads, pass the same request to a configured `S3ParquetSource.scan_async`.
+skip row groups and indexed pages whose statistics prove there are no matches.
+They evaluate predicate columns before decoding output columns for matching rows. For
+repeated scans with shared raw reads, pass the same request to a configured
+`S3ParquetSource.scan_async`.
 Use the async context manager to drain pending reads when stopping early.

@@ -684,3 +684,83 @@ fn filtered_scan_validates_empty_output_and_obeys_budgets_and_cancellation() {
         until(|| state.closed.load(Ordering::SeqCst)).await;
     });
 }
+
+#[test]
+fn indexed_async_filters_match_local_evaluation() {
+    block_on(async {
+        for page_index in [false, true] {
+            let (bytes, batch) = crate::filter_tests::paged_data(page_index);
+            for expression in [
+                serde_json::json!({"op":"and","filters":[]}),
+                serde_json::json!({"op":"or","filters":[]}),
+                serde_json::json!({"op":"is_null","column":"n"}),
+                serde_json::json!({"op":"and","filters":[
+                    {"op":"compare","column":"flag","comparison":"eq","value":true},
+                    {"op":"compare","column":"n","comparison":"ge","value":150}
+                ]}),
+                serde_json::json!({"op":"or","filters":[
+                    {"op":"compare","column":"flag","comparison":"eq","value":false},
+                    {"op":"in","column":"n","values":[90,199,290]}
+                ]}),
+            ] {
+                for columns in [
+                    None,
+                    Some(vec!["label".into(), "label".into()]),
+                    Some(vec![]),
+                ] {
+                    let request = ScanRequest {
+                        columns,
+                        row_offset: 7,
+                        filter: Some(serde_json::from_value(expression.clone()).unwrap()),
+                    };
+                    let options = StreamOptions {
+                        batch_size: 11,
+                        row_limit: Some(120),
+                        byte_limit: None,
+                    };
+                    let input = crate::DecodedStream::new(
+                        batch.schema(),
+                        Box::new(vec![Ok(batch.clone())].into_iter()),
+                        StreamOptions::default(),
+                        CancellationToken::new(),
+                    )
+                    .unwrap();
+                    let expected = request
+                        .apply(input, options, CancellationToken::new())
+                        .unwrap();
+                    let schema = expected.schema.clone();
+                    let expected = arrow::compute::concat_batches(
+                        &schema,
+                        expected.collect_batches().unwrap().iter(),
+                    )
+                    .unwrap();
+                    let file = File {
+                        bytes: bytes.clone(),
+                        position: 0,
+                        state: Arc::default(),
+                    };
+                    let mut stream = ParquetCodec
+                        .decode_async_request(
+                            file,
+                            request,
+                            AsyncScanOptions {
+                                stream: options,
+                                ..Default::default()
+                            },
+                            CancellationToken::new(),
+                        )
+                        .await
+                        .unwrap();
+                    assert_eq!(stream.schema, schema);
+                    let mut actual = Vec::new();
+                    while let Some(batch) = stream.next().await {
+                        actual.push(batch.unwrap());
+                    }
+                    let actual = arrow::compute::concat_batches(&schema, actual.iter()).unwrap();
+                    assert_eq!(actual, expected, "page_index={page_index} {expression}");
+                    stream.close().await.unwrap();
+                }
+            }
+        }
+    });
+}
