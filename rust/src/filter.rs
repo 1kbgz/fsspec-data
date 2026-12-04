@@ -221,6 +221,9 @@ pub(crate) fn column_index(schema: &Schema, column: &str) -> Result<usize> {
 }
 
 fn literal(value: &Value, data_type: &DataType) -> Result<ArrayRef> {
+    if value.is_object() {
+        return crate::filter_literal::typed_literal(value, data_type);
+    }
     let array: ArrayRef = match data_type {
         DataType::Boolean => Arc::new(BooleanArray::from(vec![value
             .as_bool()

@@ -864,3 +864,85 @@ fn cancellation_during_predicate_reads_keeps_its_error_kind() {
         Err(crate::InterchangeError::StreamCancelled)
     ));
 }
+
+pub(crate) fn typed_filter_batches() -> Vec<(RecordBatch, serde_json::Value)> {
+    use arrow::array::{ArrayRef, Date32Array, Decimal128Array, TimestampNanosecondArray};
+    let cases: Vec<(ArrayRef, serde_json::Value)> = vec![
+        (
+            Arc::new(Date32Array::from(vec![Some(-1), None, Some(0), Some(1)])),
+            json!({"type":"date","value":"1970-01-01"}),
+        ),
+        (
+            Arc::new(
+                TimestampNanosecondArray::from(vec![Some(-1), None, Some(0), Some(1)])
+                    .with_timezone("UTC"),
+            ),
+            json!({"type":"timestamp","value":0,"unit":"ns","timezone":"UTC"}),
+        ),
+        (
+            Arc::new(
+                Decimal128Array::from(vec![Some(-1), None, Some(0), Some(1)])
+                    .with_precision_and_scale(10, 2)
+                    .unwrap(),
+            ),
+            json!({"type":"decimal","value":"0.00"}),
+        ),
+    ];
+    cases
+        .into_iter()
+        .map(|(values, literal)| {
+            (
+                RecordBatch::try_from_iter(vec![
+                    ("value", values),
+                    (
+                        "row",
+                        Arc::new(Int64Array::from(vec![0, 1, 2, 3])) as ArrayRef,
+                    ),
+                ])
+                .unwrap(),
+                literal,
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn typed_filters_work_in_seekable_parquet_with_page_indexes() {
+    for (batch, literal) in typed_filter_batches() {
+        let mut bytes = Vec::new();
+        let properties = WriterProperties::builder()
+            .set_statistics_enabled(EnabledStatistics::Page)
+            .set_data_page_row_count_limit(1)
+            .set_write_batch_size(1)
+            .build();
+        let mut writer =
+            ArrowWriter::try_new(&mut bytes, batch.schema(), Some(properties)).unwrap();
+        writer.write(&batch).unwrap();
+        writer.close().unwrap();
+        let request: ScanRequest =
+            serde_json::from_value(json!({"columns":["row"],"row_offset":1,"filter":{
+                "op":"compare","column":"value","comparison":"ge","value":literal
+            }}))
+            .unwrap();
+        let stream = ParquetCodec
+            .decode_reader_request(
+                Box::new(Cursor::new(bytes)),
+                None,
+                &request,
+                StreamOptions::default(),
+                CancellationToken::new(),
+            )
+            .unwrap();
+        let result = stream.collect_batches().unwrap();
+        assert_eq!(result.len(), 1);
+        assert_eq!(
+            result[0]
+                .column(0)
+                .as_any()
+                .downcast_ref::<Int64Array>()
+                .unwrap()
+                .values(),
+            &[3]
+        );
+    }
+}

@@ -300,3 +300,78 @@ def test_indexed_scalar_filters_match_arrow(tmp_path, page_index, operation, dty
     kernel = {"eq": "equal", "ne": "not_equal", "lt": "less", "le": "less_equal", "gt": "greater", "ge": "greater_equal"}[operation]
     expected = table.filter(pc.call_function(kernel, [table["value"], pa.scalar(literal, type=dtype)])).slice(1, 43).select(["row", "row"])
     assert actual.equals(expected)
+
+
+def typed_cases():
+    from datetime import date
+    from decimal import Decimal
+
+    cases: list[tuple[pa.DataType, list[object], dict[str, object], object]] = [
+        (dtype, [date(1969, 12, 31), None, date(1970, 1, 1), date(1970, 1, 2)], {"type": "date", "value": "1970-01-01"}, date(1970, 1, 1))
+        for dtype in (pa.date32(), pa.date64())
+    ]
+    for unit in ["s", "ms", "us", "ns"]:
+        for tz in [None, "UTC", "America/New_York"]:
+            cases.append((pa.timestamp(unit, tz=tz), [-1, None, 0, 1], {"type": "timestamp", "value": 0, "unit": unit, "timezone": tz}, 0))
+    for dtype in [pa.decimal32(7, 2), pa.decimal64(16, 4), pa.decimal128(38, 10), pa.decimal256(60, 20)]:
+        cases.append((dtype, [Decimal("-1.2"), None, Decimal(0), Decimal("1.2")], {"type": "decimal", "value": "0.000"}, Decimal(0)))
+    return cases
+
+
+@pytest.mark.parametrize("dtype,values,literal,scalar", typed_cases())
+@pytest.mark.parametrize("source_kind", ["generic", "parquet"])
+def test_typed_filters_match_arrow(tmp_path, dtype, values, literal, scalar, source_kind):
+    table = pa.table({"value": pa.array(values * 3, type=dtype), "row": range(12)})
+    source = TableSource(table)
+    path = "rows"
+    if source_kind == "parquet":
+        path = str(tmp_path / "typed.parquet")
+        pq.write_table(table, path, row_group_size=4, write_page_index=True, write_batch_size=1, data_page_size=16)
+        source = FileDataSource(fsspec.filesystem("file"))
+        if pa.types.is_timestamp(dtype):
+            # Parquet normalizes second timestamps; bind literals to the decoded schema.
+            literal = {**literal, "timezone": source.schema(path).field("value").type.tz}
+    for operation, kernel in {"eq": "equal", "ne": "not_equal", "lt": "less", "le": "less_equal", "gt": "greater", "ge": "greater_equal"}.items():
+        expression = comparison("value", operation, literal)
+        request = ScanRequest(filter=expression, columns=["row", "row"], row_offset=1)
+        stream = source.scan_request(path, request, batch_size=2, row_limit=3)
+        actual = pa.Table.from_batches(list(stream), schema=stream.schema)
+        expected = table.filter(pc.call_function(kernel, [table["value"], pa.scalar(scalar, type=dtype)])).slice(1, 3).select(["row", "row"])
+        assert actual.equals(expected)
+    expression = {"op": "or", "filters": [{"op": "in", "column": "value", "values": [literal]}, {"op": "is_null", "column": "value"}]}
+    stream = source.scan_request(path, ScanRequest(filter=expression, columns=["row"]))
+    assert pa.Table.from_batches(list(stream), schema=stream.schema).to_pydict() == {"row": [1, 2, 5, 6, 9, 10]}
+
+
+@pytest.mark.parametrize(
+    "dtype,literal",
+    [
+        (pa.date32(), {"type": "date", "value": "2026-02-30"}),
+        (pa.timestamp("us"), {"type": "timestamp", "value": 1, "unit": "ns"}),
+        (pa.timestamp("ns"), {"type": "timestamp", "value": 2**63 - 1, "unit": "s"}),
+        (pa.timestamp("us", tz="UTC"), {"type": "timestamp", "value": 0, "unit": "us"}),
+        (pa.timestamp("us"), {"type": "timestamp", "value": 0, "unit": "us", "timezone": "UTC"}),
+        (pa.timestamp("us", tz="UTC"), {"type": "timestamp", "value": 0, "unit": "us", "timezone": "Etc/UTC"}),
+        (pa.decimal128(4, 2), {"type": "decimal", "value": "100.00"}),
+        (pa.decimal128(4, 2), {"type": "decimal", "value": "1.001"}),
+        (pa.decimal128(4, 2), {"type": "decimal", "value": "1e-2"}),
+        (pa.decimal128(4, 2), {"type": "decimal", "value": 1.2}),
+        (pa.string(), {"type": "decimal", "value": "1.2"}),
+    ],
+)
+def test_typed_literals_reject_loss_and_type_mismatches(dtype, literal):
+    source = TableSource(pa.table({"value": pa.array([], type=dtype)}))
+    with pytest.raises(ValueError):
+        source.scan_request("rows", ScanRequest(filter=comparison("value", "eq", literal)), row_limit=0)
+
+
+def test_typed_decimal_negative_scale_and_timestamp_exact_rescaling():
+    from decimal import Decimal
+
+    table = pa.table({"value": pa.array([Decimal(1200), Decimal(1300)], type=pa.decimal128(2, -2))})
+    result = collect(TableSource(table), ScanRequest(filter=comparison("value", "eq", {"type": "decimal", "value": "1200.00"})))
+    assert result.column(0).to_pylist() == [Decimal(1200)]
+    table = pa.table({"value": pa.array([-1, 0, 1], type=pa.timestamp("ms"))})
+    result = collect(TableSource(table), ScanRequest(filter=comparison("value", "eq", {"type": "timestamp", "value": -1000, "unit": "us"})))
+    assert result.column(0).cast(pa.int64()).to_pylist() == [-1]
+    assert ScanRequest.literal_types == {"date", "timestamp", "decimal"}

@@ -764,3 +764,53 @@ fn indexed_async_filters_match_local_evaluation() {
         }
     });
 }
+
+#[test]
+fn typed_async_predicates_preserve_nanoseconds_and_decimal_scale() {
+    block_on(async {
+        for (batch, literal) in crate::filter_tests::typed_filter_batches() {
+            let mut bytes = Vec::new();
+            let properties = WriterProperties::builder()
+                .set_statistics_enabled(parquet::file::properties::EnabledStatistics::Page)
+                .set_write_batch_size(1)
+                .set_data_page_row_count_limit(1)
+                .build();
+            let mut writer =
+                ArrowWriter::try_new(&mut bytes, batch.schema(), Some(properties)).unwrap();
+            writer.write(&batch).unwrap();
+            writer.close().unwrap();
+            let file = File {
+                bytes,
+                position: 0,
+                state: Arc::default(),
+            };
+            let request: ScanRequest = serde_json::from_value(
+                serde_json::json!({"columns":["row"],"row_offset":1,"filter":{
+                    "op":"compare","column":"value","comparison":"ge","value":literal
+                }}),
+            )
+            .unwrap();
+            let mut stream = ParquetCodec
+                .decode_async_request(
+                    file,
+                    request,
+                    AsyncScanOptions::default(),
+                    CancellationToken::new(),
+                )
+                .await
+                .unwrap();
+            let batch = stream.next().await.unwrap().unwrap();
+            assert_eq!(
+                batch
+                    .column(0)
+                    .as_any()
+                    .downcast_ref::<arrow::array::Int64Array>()
+                    .unwrap()
+                    .values(),
+                &[3]
+            );
+            assert!(stream.next().await.is_none());
+            stream.close().await.unwrap();
+        }
+    });
+}
