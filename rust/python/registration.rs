@@ -220,6 +220,47 @@ impl DataSource for PythonSource {
             cancellation,
         )
     }
+    fn scan_request(
+        &self,
+        path: &str,
+        request: &ScanRequest,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        if cancellation.is_cancelled() {
+            return Err(InterchangeError::StreamCancelled);
+        }
+        let (schema, iterator) = Python::attach(|py| {
+            let fields = PyDict::new(py);
+            fields.set_item("columns", &request.columns)?;
+            fields.set_item("row_offset", request.row_offset)?;
+            fields.set_item("filter", py_json(py, &json!(request.filter))?)?;
+            let request = py
+                .import("fsspec_data")?
+                .getattr("ScanRequest")?
+                .call((), Some(&fields))?;
+            let kwargs = PyDict::new(py);
+            kwargs.set_item("batch_size", options.batch_size)?;
+            kwargs.set_item("row_limit", options.row_limit)?;
+            kwargs.set_item("byte_limit", options.byte_limit)?;
+            let stream =
+                self.0
+                    .bind(py)
+                    .call_method("scan_request", (path, request), Some(&kwargs))?;
+            let schema = stream
+                .getattr("schema")?
+                .extract::<PyArrowType<Schema>>()?
+                .0;
+            Ok::<_, PyErr>((Arc::new(schema), stream.try_iter()?.into_any().unbind()))
+        })
+        .map_err(error)?;
+        DecodedStream::new(
+            schema,
+            Box::new(PythonBatches(iterator)),
+            options,
+            cancellation,
+        )
+    }
     fn open_raw(&self, path: &str) -> Result<Box<dyn CodecReader>> {
         Python::attach(|py| {
             self.0
@@ -558,6 +599,36 @@ impl NativeSource {
             (
                 PyArrowType(s.schema.as_ref().clone()),
                 NativeBatchStream::new(s),
+            )
+        })
+        .map_err(py_error)
+    }
+    fn scan_request(
+        &self,
+        py: Python<'_>,
+        path: String,
+        request: &str,
+        batch_size: usize,
+        row_limit: Option<usize>,
+        byte_limit: Option<usize>,
+    ) -> PyResult<(PyArrowType<Schema>, NativeBatchStream)> {
+        let request = super::filters::scan_request(Some(request), None, 0)?;
+        py.detach(|| {
+            self.0.scan_request(
+                &path,
+                &request,
+                StreamOptions {
+                    batch_size,
+                    row_limit,
+                    byte_limit,
+                },
+                CancellationToken::new(),
+            )
+        })
+        .map(|stream| {
+            (
+                PyArrowType(stream.schema.as_ref().clone()),
+                NativeBatchStream::new(stream),
             )
         })
         .map_err(py_error)

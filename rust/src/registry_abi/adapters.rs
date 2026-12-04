@@ -4,10 +4,9 @@ use crate::{
     *,
 };
 use arrow::{
-    array::{Array, RecordBatch, RecordBatchReader, StructArray},
+    array::{Array, RecordBatch, StructArray},
     datatypes::{Schema, SchemaRef},
     ffi::to_ffi,
-    ffi_stream::RecordBatchStreamReader,
 };
 use std::{
     io::{self, Read, Seek, SeekFrom},
@@ -28,7 +27,20 @@ pub(super) fn open_source(
         .and_then(Value::as_str)
         .ok_or_else(|| invalid("source factory omitted path"))?
         .to_owned();
-    Ok((Arc::new(ForeignSource(response.handle)), path))
+    let capabilities = super::scans::Capabilities::parse(
+        response
+            .json()?
+            .get("scan_request")
+            .cloned()
+            .unwrap_or(Value::Null),
+    )?;
+    Ok((
+        Arc::new(ForeignSource {
+            handle: response.handle,
+            capabilities,
+        }),
+        path,
+    ))
 }
 pub(super) fn open_sink(
     registry: &Handle,
@@ -54,19 +66,22 @@ impl DataSinkFactory for ForeignSinkFactory {
         open_sink(&self.0, CREATE, url, options)
     }
 }
-struct ForeignSource(Handle);
+struct ForeignSource {
+    handle: Handle,
+    capabilities: Option<super::scans::Capabilities>,
+}
 impl DataSource for ForeignSource {
     fn describe(&self, path: &str) -> Result<Node> {
-        parse_node(self.0.json(DESCRIBE, json!({"path":path}))?)
+        parse_node(self.handle.json(DESCRIBE, json!({"path":path}))?)
     }
     fn children(&self, path: &str) -> Result<Vec<Node>> {
         let nodes: Vec<Value> =
-            serde_json::from_value(self.0.json(CHILDREN, json!({"path":path}))?)?;
+            serde_json::from_value(self.handle.json(CHILDREN, json!({"path":path}))?)?;
         nodes.into_iter().map(parse_node).collect()
     }
     fn schema(&self, path: &str) -> Result<SchemaRef> {
         let response = self
-            .0
+            .handle
             .call(SCHEMA, json!({"path":path}), None, None, None)?;
         if response.schema.release().is_none() {
             return Err(invalid("provider omitted Arrow schema"));
@@ -75,7 +90,7 @@ impl DataSource for ForeignSource {
     }
     fn metadata(&self, path: &str) -> Result<Metadata> {
         Ok(serde_json::from_value(
-            self.0.json(METADATA, json!({"path":path}))?,
+            self.handle.json(METADATA, json!({"path":path}))?,
         )?)
     }
     fn scan(
@@ -113,18 +128,81 @@ impl DataSource for ForeignSource {
         if cancellation.is_cancelled() {
             return Err(InterchangeError::StreamCancelled);
         }
-        let response = self.0.call(SCAN,json!({"path":path,"columns":selection.columns,"row_offset":selection.row_offset,"batch_size":options.batch_size,"row_limit":options.row_limit,"byte_limit":options.byte_limit}),None,None,None)?;
-        let reader = RecordBatchStreamReader::try_new(response.stream)?;
-        DecodedStream::new(
-            reader.schema(),
-            Box::new(reader.map(|r| r.map_err(Into::into))),
-            options,
-            cancellation,
-        )
+        let response = self.handle.call(SCAN,json!({"path":path,"columns":selection.columns,"row_offset":selection.row_offset,"batch_size":options.batch_size,"row_limit":options.row_limit,"byte_limit":options.byte_limit}),None,None,None)?;
+        super::scans::stream(response, options, cancellation)
+    }
+    fn scan_request(
+        &self,
+        path: &str,
+        request: &ScanRequest,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        if cancellation.is_cancelled() {
+            return Err(InterchangeError::StreamCancelled);
+        }
+        request.validate(self.schema(path)?.as_ref())?;
+        let capabilities = self.capabilities.as_ref().filter(|c| c.version == 1);
+        let plan = request.filter.as_ref().map(|filter| {
+            filter.partition(&|filter| capabilities.is_some_and(|c| c.accepts(filter)))
+        });
+        let accepted = plan.as_ref().and_then(|p| p.accepted.clone());
+        let residual = plan.and_then(|p| p.residual);
+        if capabilities.is_none() || (request.filter.is_some() && accepted.is_none()) {
+            let stream = self.scan_selected(
+                path,
+                &request.read_selection(),
+                StreamOptions {
+                    row_limit: None,
+                    byte_limit: None,
+                    ..options
+                },
+                cancellation.clone(),
+            )?;
+            return request.apply(stream, options, cancellation);
+        }
+        let local = ScanRequest {
+            filter: residual,
+            ..request.clone()
+        };
+        let (remote, remote_options) = if local.filter.is_some() {
+            (
+                ScanRequest {
+                    columns: local.read_selection().columns,
+                    row_offset: 0,
+                    filter: accepted,
+                },
+                StreamOptions {
+                    row_limit: None,
+                    byte_limit: None,
+                    ..options
+                },
+            )
+        } else {
+            (request.clone(), options)
+        };
+        if cancellation.is_cancelled() {
+            return Err(InterchangeError::StreamCancelled);
+        }
+        let response = self.handle.call(
+            SCAN_REQUEST,
+            json!({"path":path,"request":remote,
+            "batch_size":remote_options.batch_size,"row_limit":remote_options.row_limit,
+            "byte_limit":remote_options.byte_limit}),
+            None,
+            None,
+            None,
+        )?;
+        let stream = super::scans::stream(response, remote_options, cancellation.clone())?;
+        if local.filter.is_some() {
+            local.apply(stream, options, cancellation)
+        } else {
+            Ok(stream)
+        }
     }
     fn open_raw(&self, path: &str) -> Result<Box<dyn CodecReader>> {
         let response = self
-            .0
+            .handle
             .call(OPEN_RAW, json!({"path":path}), None, None, None)?;
         response.handle.validate()?;
         Ok(Box::new(ForeignRaw(response.handle)))
@@ -320,3 +398,7 @@ impl DataWriter for ForeignWriter {
         )
     }
 }
+
+#[cfg(test)]
+#[path = "scan_tests.rs"]
+mod scan_tests;

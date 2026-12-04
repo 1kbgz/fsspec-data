@@ -62,20 +62,65 @@ receive the original URL. Discovery and factories run outside registry locks.
 
 All source calls include `path`.
 
-| Operation  | Additional arguments                                             | Success output        |
-| ---------- | ---------------------------------------------------------------- | --------------------- |
-| `DESCRIBE` | None                                                             | Node object           |
-| `CHILDREN` | None                                                             | Array of node objects |
-| `METADATA` | None                                                             | JSON metadata object  |
-| `SCHEMA`   | None                                                             | Arrow schema          |
-| `SCAN`     | `columns`, `row_offset`, `batch_size`, `row_limit`, `byte_limit` | Arrow stream          |
-| `OPEN_RAW` | None                                                             | Raw-file handle       |
+| Operation           | Additional arguments                                             | Success output        |
+| ------------------- | ---------------------------------------------------------------- | --------------------- |
+| `DESCRIBE`          | None                                                             | Node object           |
+| `CHILDREN`          | None                                                             | Array of node objects |
+| `METADATA`          | None                                                             | JSON metadata object  |
+| `SCHEMA`            | None                                                             | Arrow schema          |
+| `SCAN`              | `columns`, `row_offset`, `batch_size`, `row_limit`, `byte_limit` | Arrow stream          |
+| `SCAN_REQUEST` (26) | `request`, `batch_size`, `row_limit`, `byte_limit`               | Arrow stream          |
+| `OPEN_RAW`          | None                                                             | Raw-file handle       |
 
 A node has `path`, `facets`, `writable`, and nullable `native_format`. Facet names
 are `children`, `table`, `raw`, and `metadata`; writable facets are a subset of
 facets. Formats use fsspec-data's codec names. Scan columns and row/byte limits
 accept null; `row_offset` is nonnegative and `batch_size` is positive. Selection
 precedes output limits. Empty schemas retain their row counts.
+
+### Structured scan negotiation
+
+`OPEN_SOURCE` and source-factory `CREATE` responses may include optional capability
+metadata beside `path`:
+
+```json
+{"path": "orders", "scan_request": {"version": 1, "literal_types": ["date", "timestamp", "decimal"]}}
+```
+
+This metadata does not change the version 1 handle layout. Absent or null `scan_request`
+and unknown capability versions select the existing `SCAN` operation with host-side
+filtering. Malformed version 1 metadata is an error. Missing `literal_types` means no
+typed literals; unknown literal tags do not enable features in the consumer.
+
+Capability version 1 promises exact structured filtering with the
+[ScanRequest semantics](api.md#structured-scan-requests), including null/NaN behavior.
+`SCAN_REQUEST` takes the complete request under `request`: `columns`, `row_offset`,
+and `filter`. The batch size and row/byte limits are separate arguments. The provider
+applies the full filter, then matching-row offset, projection and output limits. It
+must retain duplicate/empty projections and validate invalid requests even for zero
+output. It may split pushdown internally with `FilterPlan`, but must evaluate its
+residual before offset and limits. Statistics pruning alone is not exact execution.
+
+The Rust adapter partitions filters using the advertised typed-literal support. It
+forwards supported AND terms and retains unsupported terms locally. An OR expression
+is forwarded only if all its terms are supported. When a residual remains, the remote
+request includes its required columns, has zero offset and no row/byte output limits.
+The host applies the residual before the original offset, projection and limits.
+If no term can be forwarded, it uses `SCAN` and evaluates the complete filter locally.
+
+No capability probes or scan retries occur. An advertised operation that fails remains
+an error; it is not retried through local filtering. Opening errors preserve kind and
+retry flags. Errors while advancing the stream retain the Arrow C stream limitations
+above. Cancellation is checked before opening a scan and between batch reads; it cannot
+interrupt a synchronous foreign callback. Dropping the stream releases its provider
+resources through the Arrow release callback.
+
+Current Rust exporters advertise these capabilities and dispatch to
+`DataSource::scan_request`. The default trait implementation provides exact local
+filtering. Python registered providers receive their `ScanRequest` object through their
+`scan_request` override or inherited implementation. Python consumers of native sources
+use the same C bridge. Re-exporting an older source remains valid because the intervening
+host implements the local fallback.
 
 ## Sink and writer operations
 

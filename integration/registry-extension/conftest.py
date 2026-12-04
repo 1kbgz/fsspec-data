@@ -40,3 +40,23 @@ def extension():
     library.fixture_renderer_view.argtypes = [ctypes.c_char_p, ctypes.c_void_p, ctypes.c_size_t]
     library.fixture_renderer_view.restype = ctypes.c_int64
     return library
+
+
+@pytest.fixture(scope="session")
+def legacy_extension(extension):
+    target = pathlib.Path(os.environ.get("CARGO_TARGET_DIR", pathlib.Path(__file__).parents[2] / "target"))
+    name = (
+        "legacy_data_registry_fixture.dll"
+        if sys.platform == "win32"
+        else "liblegacy_data_registry_fixture" + (".dylib" if sys.platform == "darwin" else ".so")
+    )
+    library = ctypes.CDLL(str(target / "debug" / name))
+    get_pointer = ctypes.pythonapi.PyCapsule_GetPointer
+    get_pointer.argtypes = [ctypes.py_object, ctypes.c_char_p]
+    get_pointer.restype = ctypes.c_void_p
+    library.legacy_register.argtypes = [ctypes.c_void_p]
+    library.legacy_register.restype = ctypes.c_int
+    assert library.legacy_register(get_pointer(_rust._registry_v1, b"fsspec_data.registry.v1")) == 0
+    library.legacy_scan.argtypes = [ctypes.c_char_p]
+    library.legacy_scan.restype = ctypes.c_int64
+    return library

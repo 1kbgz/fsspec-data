@@ -91,9 +91,11 @@ jobs:
         shell: bash
         run: |
           cargo build --manifest-path integration/registry-extension/Cargo.toml --locked
+          cargo build --manifest-path integration/legacy-registry-extension/Cargo.toml --locked
           python -m pytest integration/registry-extension/test_registry.py \
             integration/registry-extension/test_codecs.py \
-            integration/registry-extension/test_extensions.py -q -o addopts=''
+            integration/registry-extension/test_extensions.py -q -o addopts='' \
+            --cov=fsspec_data --cov-append --cov-report=xml
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target
         if: matrix.target == 'native'
