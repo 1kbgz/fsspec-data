@@ -601,3 +601,266 @@ fn generic_and_sink_bound_sources_filter_before_limits() {
         "e"
     );
 }
+
+pub(crate) fn paged_data(page_index: bool) -> (Vec<u8>, RecordBatch) {
+    let batch = RecordBatch::try_from_iter(vec![
+        (
+            "n",
+            Arc::new(Int64Array::from_iter((0..300).map(|n| {
+                if n % 100 < 20 {
+                    None
+                } else {
+                    Some(n)
+                }
+            }))) as _,
+        ),
+        (
+            "label",
+            Arc::new(StringArray::from_iter_values(
+                (0..300).map(|n| format!("{n:04}{}", "x".repeat(128))),
+            )) as _,
+        ),
+        (
+            "flag",
+            Arc::new(arrow::array::BooleanArray::from_iter(
+                (0..300).map(|n| Some(n % 100 >= 50)),
+            )) as _,
+        ),
+    ])
+    .unwrap();
+    let properties = WriterProperties::builder()
+        .set_max_row_group_row_count(Some(100))
+        .set_write_batch_size(1)
+        .set_data_page_row_count_limit(10)
+        .set_column_data_page_row_count_limit("flag".into(), 17)
+        .set_dictionary_enabled(false)
+        .set_statistics_enabled(if page_index {
+            EnabledStatistics::Page
+        } else {
+            EnabledStatistics::Chunk
+        })
+        .build();
+    let mut bytes = Vec::new();
+    let mut writer = ArrowWriter::try_new(&mut bytes, batch.schema(), Some(properties)).unwrap();
+    writer.write(&batch).unwrap();
+    writer.close().unwrap();
+    (bytes, batch)
+}
+
+#[test]
+fn page_selections_preserve_matches_across_different_column_boundaries() {
+    for page_index in [false, true] {
+        let (bytes, batch) = paged_data(page_index);
+        let builder = ParquetRecordBatchReaderBuilder::try_new_with_options(
+            Bytes::from(bytes),
+            parquet::arrow::arrow_reader::ArrowReaderOptions::new()
+                .with_page_index_policy(parquet::file::metadata::PageIndexPolicy::Optional),
+        )
+        .unwrap();
+        let mut expressions = vec![
+            json!({"op":"and","filters":[]}),
+            json!({"op":"or","filters":[]}),
+            json!({"op":"is_null","column":"n"}),
+            json!({"op":"is_not_null","column":"n"}),
+            json!({"op":"in","column":"n","values":[29,90,140,250]}),
+            json!({"op":"in","column":"n","values":[]}),
+            json!({"op":"compare","column":"flag","comparison":"eq","value":true}),
+        ];
+        for op in ["eq", "ne", "lt", "le", "gt", "ge"] {
+            for value in [0, 29, 30, 49, 50, 99, 100, 199, 250, 299, 300] {
+                let comparison = json!({"op":"compare","column":"n","comparison":op,"value":value});
+                expressions.push(comparison.clone());
+                for junction in ["and", "or"] {
+                    expressions.push(json!({"op":junction,"filters":[
+                        {"op":"compare","column":"flag","comparison":"eq","value":true}, comparison
+                    ]}));
+                }
+            }
+        }
+        let mut skipped = 0;
+        for expression in expressions {
+            let filter: crate::FilterExpr = serde_json::from_value(expression).unwrap();
+            let prepared = filter.prepare(&batch.schema()).unwrap();
+            for group in 0..3 {
+                let matches = prepared.evaluate(&batch.slice(group * 100, 100)).unwrap();
+                let selection =
+                    crate::parquet_filter::select_pages(&prepared, builder.metadata(), group);
+                let mut offset = 0;
+                for selector in Vec::<parquet::arrow::arrow_reader::RowSelector>::from(selection) {
+                    if selector.skip {
+                        skipped += selector.row_count;
+                        for row in offset..offset + selector.row_count {
+                            use arrow::array::Array;
+                            assert!(
+                                matches.is_null(row) || !matches.value(row),
+                                "{filter:?} group={group} row={row}"
+                            );
+                        }
+                    }
+                    offset += selector.row_count;
+                }
+                assert_eq!(offset, 100);
+            }
+        }
+        assert!(skipped > 0);
+    }
+}
+
+#[test]
+fn range_scan_skips_pages_and_filters_before_output_decoding() {
+    // String page bounds are not used: this also proves RowFilter skips output pages
+    // after evaluating values, independently of statistics-based page selection.
+    for expression in [
+        json!({"op":"compare","column":"n","comparison":"ge","value":290}),
+        json!({"op":"compare","column":"label","comparison":"ge","value":"0290"}),
+    ] {
+        let (bytes, _) = paged_data(true);
+        let metadata = ParquetRecordBatchReaderBuilder::try_new_with_options(
+            Bytes::from(bytes.clone()),
+            parquet::arrow::arrow_reader::ArrowReaderOptions::new()
+                .with_page_index_policy(parquet::file::metadata::PageIndexPolicy::Optional),
+        )
+        .unwrap()
+        .metadata()
+        .clone();
+        let reads = Arc::new(Mutex::new(Vec::new()));
+        let recorded = reads.clone();
+        let length = bytes.len() as i64;
+        let request: ScanRequest = serde_json::from_value(json!({
+            "filter":expression, "columns":["flag"], "row_offset":2
+        }))
+        .unwrap();
+        let stream = ParquetCodec
+            .decode_ranges_request(
+                move |ranges| {
+                    Ok(ranges
+                        .iter()
+                        .map(|r| {
+                            let start = r.start.unwrap_or(0);
+                            let start = if start < 0 { length + start } else { start };
+                            let end = r.end.unwrap_or(length);
+                            recorded.lock().unwrap().push((start, end));
+                            bytes[start as usize..end as usize].to_vec()
+                        })
+                        .collect())
+                },
+                &request,
+                StreamOptions {
+                    row_limit: Some(3),
+                    ..Default::default()
+                },
+                CancellationToken::new(),
+            )
+            .unwrap();
+        assert_eq!(
+            stream
+                .collect_batches()
+                .unwrap()
+                .iter()
+                .map(|b| b.num_rows())
+                .sum::<usize>(),
+            3
+        );
+        let indexes = metadata.page_index_for_row_group(2);
+        let pages = indexes.offset_index(2).unwrap().page_locations();
+        assert!(pages.len() > 1);
+        let reads = reads.lock().unwrap();
+        for page in pages.iter().filter(|p| p.first_row_index < 68) {
+            let end = page.offset + i64::from(page.compressed_page_size);
+            assert!(
+                !reads.iter().any(|&(a, b)| a < end && b > page.offset),
+                "read excluded output page {page:?}: {reads:?}"
+            );
+        }
+        if expression["column"] == "n" {
+            for page in &indexes.offset_index(0).unwrap().page_locations()[..9] {
+                let end = page.offset + i64::from(page.compressed_page_size);
+                assert!(
+                    !reads.iter().any(|&(a, b)| a < end && b > page.offset),
+                    "read excluded predicate page {page:?}: {reads:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn cancellation_during_predicate_reads_keeps_its_error_kind() {
+    use std::io::{Read, Seek, SeekFrom};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    struct Reader {
+        bytes: Cursor<Vec<u8>>,
+        armed: Arc<AtomicBool>,
+        cancellation: CancellationToken,
+    }
+    impl Read for Reader {
+        fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+            if self.armed.load(Ordering::SeqCst) {
+                self.cancellation.cancel();
+            }
+            self.bytes.read(buffer)
+        }
+    }
+    impl Seek for Reader {
+        fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
+            self.bytes.seek(position)
+        }
+    }
+    let (bytes, _) = paged_data(true);
+    let armed = Arc::new(AtomicBool::new(false));
+    let cancellation = CancellationToken::new();
+    let reader = Reader {
+        bytes: Cursor::new(bytes),
+        armed: armed.clone(),
+        cancellation: cancellation.clone(),
+    };
+    let request: ScanRequest = serde_json::from_value(json!({"filter":{
+        "op":"compare", "column":"n", "comparison":"ge", "value":50
+    }}))
+    .unwrap();
+    let mut stream = ParquetCodec
+        .decode_reader_request(
+            Box::new(reader),
+            None,
+            &request,
+            StreamOptions::default(),
+            cancellation,
+        )
+        .unwrap();
+    armed.store(true, Ordering::SeqCst);
+    assert!(matches!(
+        stream.next().unwrap(),
+        Err(crate::InterchangeError::StreamCancelled)
+    ));
+    let (bytes, _) = paged_data(true);
+    let armed = Arc::new(AtomicBool::new(false));
+    let fetching = armed.clone();
+    let cancellation = CancellationToken::new();
+    let token = cancellation.clone();
+    let length = bytes.len() as i64;
+    let mut stream = ParquetCodec
+        .decode_ranges_request(
+            move |ranges| {
+                if fetching.load(Ordering::SeqCst) {
+                    token.cancel();
+                }
+                Ok(ranges
+                    .iter()
+                    .map(|r| {
+                        let start = r.start.unwrap_or(0);
+                        let start = if start < 0 { length + start } else { start };
+                        bytes[start as usize..r.end.unwrap_or(length) as usize].to_vec()
+                    })
+                    .collect())
+            },
+            &request,
+            StreamOptions::default(),
+            cancellation,
+        )
+        .unwrap();
+    armed.store(true, Ordering::SeqCst);
+    assert!(matches!(
+        stream.next().unwrap(),
+        Err(crate::InterchangeError::StreamCancelled)
+    ));
+}

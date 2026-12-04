@@ -271,7 +271,7 @@ fn literal(value: &Value, data_type: &DataType) -> Result<ArrayRef> {
 }
 
 impl FilterExpr {
-    fn columns(&self, columns: &mut Vec<String>) {
+    pub(crate) fn columns(&self, columns: &mut Vec<String>) {
         match self {
             Self::And { filters } | Self::Or { filters } => {
                 for filter in filters {
@@ -437,40 +437,47 @@ impl PreparedFilter {
 
     /// Statistics only prove absence. All surviving rows need evaluate().
     pub(crate) fn may_match(&self, group: &RowGroupMetaData) -> bool {
+        self.may_match_statistics(group.num_rows() as u64, &|column| statistics(group, column))
+    }
+
+    pub(crate) fn may_match_statistics<'a>(
+        &self,
+        rows: u64,
+        statistics: &impl Fn(&str) -> Option<&'a Statistics>,
+    ) -> bool {
         match self {
             Self::Junction { and, filters } => {
                 if *and {
-                    filters.iter().all(|f| f.may_match(group))
+                    filters
+                        .iter()
+                        .all(|f| f.may_match_statistics(rows, statistics))
                 } else {
-                    filters.iter().any(|f| f.may_match(group))
+                    filters
+                        .iter()
+                        .any(|f| f.may_match_statistics(rows, statistics))
                 }
             }
             Self::Null {
                 column, is_null, ..
-            } => {
-                let Some(stats) = statistics(group, column) else {
-                    return true;
-                };
-                match stats.null_count_opt() {
-                    Some(count) if count <= group.num_rows() as u64 => {
-                        if *is_null {
-                            count != 0
-                        } else {
-                            count != group.num_rows() as u64
-                        }
+            } => match statistics(column).and_then(Statistics::null_count_opt) {
+                Some(count) if count <= rows => {
+                    if *is_null {
+                        count != 0
+                    } else {
+                        count != rows
                     }
-                    _ => true,
                 }
-            }
+                _ => true,
+            },
             Self::Compare {
                 column,
                 comparison,
                 value,
                 ..
-            } => may_compare(group, column, *comparison, value),
+            } => may_compare(statistics(column), rows, *comparison, value),
             Self::In { column, values, .. } => values
                 .iter()
-                .any(|value| may_compare(group, column, Comparison::Eq, value)),
+                .any(|value| may_compare(statistics(column), rows, Comparison::Eq, value)),
         }
     }
 }
@@ -512,11 +519,11 @@ fn bounds(stats: &Statistics, data_type: &DataType) -> Option<(ArrayRef, ArrayRe
     Some((min, max))
 }
 
-fn may_compare(group: &RowGroupMetaData, column: &str, op: Comparison, value: &ArrayRef) -> bool {
-    let Some(stats) = statistics(group, column) else {
+fn may_compare(stats: Option<&Statistics>, rows: u64, op: Comparison, value: &ArrayRef) -> bool {
+    let Some(stats) = stats else {
         return true;
     };
-    if stats.null_count_opt() == Some(group.num_rows() as u64) {
+    if stats.null_count_opt() == Some(rows) {
         return false;
     }
     let Some((min, max)) = bounds(stats, value.data_type()) else {

@@ -491,15 +491,25 @@ fn decode_parquet_reader(
         return Err(InterchangeError::InvalidBatchSize);
     }
     let reader = SeekableChunkReader::new(reader)?;
-    let builder = ParquetRecordBatchReaderBuilder::try_new(reader)?;
+    let builder = ParquetRecordBatchReaderBuilder::try_new_with_options(
+        reader,
+        crate::parquet_filter::reader_options(filter),
+    )?;
     let metadata = builder.schema().metadata().clone();
-    let builder = select_parquet_filtered(builder, selection, options, filter)?;
+    let builder =
+        select_parquet_filtered(builder, selection, options, filter, cancellation.clone())?;
     let reader = builder.build()?;
     let schema = Arc::new(reader.schema().as_ref().clone().with_metadata(metadata));
     let batch_schema = schema.clone();
+    let batch_cancellation = cancellation.clone();
     let stream = DecodedStream::new(
         schema,
-        Box::new(reader.map(move |batch| Ok(batch?.with_schema(batch_schema.clone())?))),
+        Box::new(reader.map(move |batch| {
+            if batch_cancellation.is_cancelled() {
+                return Err(InterchangeError::StreamCancelled);
+            }
+            Ok(batch?.with_schema(batch_schema.clone())?)
+        })),
         StreamOptions {
             byte_limit: None,
             ..options
@@ -522,6 +532,7 @@ pub(crate) fn select_parquet_filtered<T>(
     selection: &ScanSelection,
     options: StreamOptions,
     filter: Option<&crate::FilterExpr>,
+    cancellation: CancellationToken,
 ) -> Result<ArrowReaderBuilder<T>> {
     if filter.is_some() {
         if let Some(columns) = &selection.columns {
@@ -530,22 +541,32 @@ pub(crate) fn select_parquet_filtered<T>(
             }
         }
     }
-    let filter = filter.map(|f| f.prepare(builder.schema())).transpose()?;
-    let groups = filter.map(|filter| {
-        builder
-            .metadata()
-            .row_groups()
-            .iter()
-            .enumerate()
-            .filter(|(_, group)| filter.may_match(group))
-            .map(|(index, _)| index)
-            .collect::<Vec<_>>()
-    });
-    let builder = select_parquet(builder, selection, options)?;
-    Ok(match groups {
-        Some(groups) => builder.with_row_groups(groups),
-        None => builder,
-    })
+    let Some(filter) = filter else {
+        return select_parquet(builder, selection, options);
+    };
+    let prepared = filter.prepare(builder.schema())?;
+    let groups = builder
+        .metadata()
+        .row_groups()
+        .iter()
+        .enumerate()
+        .filter(|(_, group)| prepared.may_match(group))
+        .map(|(index, _)| index)
+        .collect::<Vec<_>>();
+    let rows = groups
+        .iter()
+        .map(|&index| crate::parquet_filter::select_pages(&prepared, builder.metadata(), index))
+        .collect();
+    let predicate = crate::parquet_filter::row_filter(
+        filter,
+        builder.schema(),
+        builder.parquet_schema(),
+        cancellation,
+    )?;
+    Ok(select_parquet(builder, selection, options)?
+        .with_row_groups(groups)
+        .with_row_selection(rows)
+        .with_row_filter(predicate))
 }
 
 impl Codec for ParquetCodec {
@@ -645,9 +666,13 @@ impl Codec for ParquetCodec {
         options: StreamOptions,
         cancellation: CancellationToken,
     ) -> Result<DecodedStream> {
+        let output = crate::ScanRequest {
+            filter: None,
+            ..request.clone()
+        };
         let stream = decode_parquet_reader(
             reader,
-            &request.read_selection(),
+            &output.read_selection(),
             StreamOptions {
                 row_limit: None,
                 byte_limit: None,
@@ -656,7 +681,7 @@ impl Codec for ParquetCodec {
             cancellation.clone(),
             request.filter.as_ref(),
         )?;
-        request.apply(stream, options, cancellation)
+        output.apply(stream, options, cancellation)
     }
 
     fn start_writer<'a>(

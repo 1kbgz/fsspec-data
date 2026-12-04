@@ -16,6 +16,7 @@ mod error;
 mod fingerprint;
 mod json_schema;
 pub mod manifest;
+mod parquet_filter;
 #[cfg(test)]
 mod parquet_range_tests;
 mod parquet_ranges;
