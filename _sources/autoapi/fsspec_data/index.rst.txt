@@ -1237,6 +1237,10 @@ Package Contents
    the source schema when opening the scan. Inputs are copied at construction.
 
 
+   .. py:attribute:: literal_types
+      :type:  ClassVar[frozenset[str]]
+
+
    .. py:attribute:: _json
       :type:  str
 

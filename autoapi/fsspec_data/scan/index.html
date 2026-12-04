@@ -468,6 +468,9 @@
     <a href="#fsspec_data.scan.ScanRequest">ScanRequest</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.scan.ScanRequest.literal_types">ScanRequest.literal_types</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.scan.ScanRequest._json">ScanRequest._json</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -551,6 +554,11 @@
 <dd><p>Filter rows, skip matching rows, then project and apply output limits.</p>
 <p><code class="docutils literal notranslate"><span class="pre">filter</span></code> is a JSON-compatible expression; its field types are checked against
 the source schema when opening the scan. Inputs are copied at construction.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.scan.ScanRequest.literal_types">
+<span class="sig-name descname"><span class="pre">literal_types</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">frozenset</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data.scan.ScanRequest.literal_types" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.scan.ScanRequest._json">
 <span class="sig-name descname"><span class="pre">_json</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.scan.ScanRequest._json" title="Link to this definition">¶</a></dt>
@@ -654,6 +662,9 @@ pruning is not exact acceptance. Apply residual filtering before output limits.<
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.scan.ScanRequest">ScanRequest</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.scan.ScanRequest.literal_types">ScanRequest.literal_types</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.scan.ScanRequest._json">ScanRequest._json</a>

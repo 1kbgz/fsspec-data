@@ -539,6 +539,18 @@
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_scan_filters.test_indexed_scalar_filters_match_arrow">test_indexed_scalar_filters_match_arrow()</a>
   </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_scan_filters.typed_cases">typed_cases()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_scan_filters.test_typed_filters_match_arrow">test_typed_filters_match_arrow()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_scan_filters.test_typed_literals_reject_loss_and_type_mismatches">test_typed_literals_reject_loss_and_type_mismatches()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_scan_filters.test_typed_decimal_negative_scale_and_timestamp_exact_rescaling">test_typed_decimal_negative_scale_and_timestamp_exact_rescaling()</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -637,6 +649,18 @@
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_indexed_scalar_filters_match_arrow" title="fsspec_data.tests.test_scan_filters.test_indexed_scalar_filters_match_arrow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_indexed_scalar_filters_match_arrow</span></code></a>(tmp_path, ...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.typed_cases" title="fsspec_data.tests.test_scan_filters.typed_cases"><code class="xref py py-obj docutils literal notranslate"><span class="pre">typed_cases</span></code></a>()</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_typed_filters_match_arrow" title="fsspec_data.tests.test_scan_filters.test_typed_filters_match_arrow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_typed_filters_match_arrow</span></code></a>(tmp_path, dtype, ...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_typed_literals_reject_loss_and_type_mismatches" title="fsspec_data.tests.test_scan_filters.test_typed_literals_reject_loss_and_type_mismatches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_typed_literals_reject_loss_and_type_mismatches</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_typed_decimal_negative_scale_and_timestamp_exact_rescaling" title="fsspec_data.tests.test_scan_filters.test_typed_decimal_negative_scale_and_timestamp_exact_rescaling"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_typed_decimal_negative_scale_and_timestamp_exact_rescaling</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -772,6 +796,26 @@ their defaults, which raise <code class="docutils literal notranslate"><span cla
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_scan_filters.</span></span><span class="sig-name descname"><span class="pre">test_indexed_scalar_filters_match_arrow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">page_index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">operation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dtype</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">literal</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_scan_filters.test_indexed_scalar_filters_match_arrow" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_scan_filters.typed_cases">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_scan_filters.</span></span><span class="sig-name descname"><span class="pre">typed_cases</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_scan_filters.typed_cases" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_scan_filters.test_typed_filters_match_arrow">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_scan_filters.</span></span><span class="sig-name descname"><span class="pre">test_typed_filters_match_arrow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dtype</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">literal</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scalar</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_kind</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_scan_filters.test_typed_filters_match_arrow" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_scan_filters.test_typed_literals_reject_loss_and_type_mismatches">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_scan_filters.</span></span><span class="sig-name descname"><span class="pre">test_typed_literals_reject_loss_and_type_mismatches</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dtype</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">literal</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_scan_filters.test_typed_literals_reject_loss_and_type_mismatches" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_scan_filters.test_typed_decimal_negative_scale_and_timestamp_exact_rescaling">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_scan_filters.</span></span><span class="sig-name descname"><span class="pre">test_typed_decimal_negative_scale_and_timestamp_exact_rescaling</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_scan_filters.test_typed_decimal_negative_scale_and_timestamp_exact_rescaling" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 </section>
 </section>
 
@@ -891,6 +935,18 @@ their defaults, which raise <code class="docutils literal notranslate"><span cla
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_scan_filters.test_indexed_scalar_filters_match_arrow">test_indexed_scalar_filters_match_arrow()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_scan_filters.typed_cases">typed_cases()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_scan_filters.test_typed_filters_match_arrow">test_typed_filters_match_arrow()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_scan_filters.test_typed_literals_reject_loss_and_type_mismatches">test_typed_literals_reject_loss_and_type_mismatches()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_scan_filters.test_typed_decimal_negative_scale_and_timestamp_exact_rescaling">test_typed_decimal_negative_scale_and_timestamp_exact_rescaling()</a>
   </li>
 </ul>
 

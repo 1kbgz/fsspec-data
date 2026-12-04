@@ -482,6 +482,9 @@
   <li class="fd-toc-item" data-depth="1">
     <a href="#filter-an-asynchronous-scan">Filter an asynchronous scan</a>
   </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#filter-timestamp-and-decimal-columns">Filter timestamp and decimal columns</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -714,6 +717,35 @@ They evaluate predicate columns before decoding output columns for matching rows
 repeated scans with shared raw reads, pass the same request to a configured
 <code class="docutils literal notranslate"><span class="pre">S3ParquetSource.scan_async</span></code>.
 Use the async context manager to drain pending reads when stopping early.</p>
+<section id="filter-timestamp-and-decimal-columns">
+<h3>Filter timestamp and decimal columns<a class="headerlink" href="#filter-timestamp-and-decimal-columns" title="Link to this heading">¶</a></h3>
+<p>Use typed literals to preserve nanoseconds and decimal digits. Read the column types from
+<code class="docutils literal notranslate"><span class="pre">source.schema(path)</span></code> so the timestamp timezone matches the decoded schema:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span>
+
+<span class="n">request</span> <span class="o">=</span> <span class="n">ScanRequest</span><span class="p">(</span>
+    <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"order_id"</span><span class="p">],</span>
+    <span class="nb">filter</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"op"</span><span class="p">:</span> <span class="s2">"and"</span><span class="p">,</span>
+        <span class="s2">"filters"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="p">{</span>
+                <span class="s2">"op"</span><span class="p">:</span> <span class="s2">"compare"</span><span class="p">,</span>
+                <span class="s2">"column"</span><span class="p">:</span> <span class="s2">"created_at"</span><span class="p">,</span>
+                <span class="s2">"comparison"</span><span class="p">:</span> <span class="s2">"ge"</span><span class="p">,</span>
+                <span class="s2">"value"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"timestamp"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="mi">1796342400000000000</span><span class="p">,</span> <span class="s2">"unit"</span><span class="p">:</span> <span class="s2">"ns"</span><span class="p">,</span> <span class="s2">"timezone"</span><span class="p">:</span> <span class="s2">"UTC"</span><span class="p">},</span>
+            <span class="p">},</span>
+            <span class="p">{</span><span class="s2">"op"</span><span class="p">:</span> <span class="s2">"compare"</span><span class="p">,</span> <span class="s2">"column"</span><span class="p">:</span> <span class="s2">"amount"</span><span class="p">,</span> <span class="s2">"comparison"</span><span class="p">:</span> <span class="s2">"ge"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"decimal"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"100.00"</span><span class="p">}},</span>
+        <span class="p">],</span>
+    <span class="p">},</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">scan_request</span><span class="p">(</span><span class="s2">"orders.parquet"</span><span class="p">,</span> <span class="n">request</span><span class="p">):</span>
+    <span class="n">consume</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>This example requires a UTC timestamp column and a decimal <code class="docutils literal notranslate"><span class="pre">amount</span></code> column. Conversion to
+the column’s unit or scale must be exact. See <a class="reference internal" href="api.html#structured-scan-requests"><span class="std std-ref">typed literal rules</span></a>
+for supported types and validation.</p>
+</section>
 </section>
 </section>
 
@@ -776,6 +808,9 @@ Use the async context manager to drain pending reads when stopping early.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#filter-an-asynchronous-scan">Filter an asynchronous scan</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#filter-timestamp-and-decimal-columns">Filter timestamp and decimal columns</a>
   </li>
 </ul>
 

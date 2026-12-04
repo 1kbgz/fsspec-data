@@ -252,3 +252,34 @@ They evaluate predicate columns before decoding output columns for matching rows
 repeated scans with shared raw reads, pass the same request to a configured
 `S3ParquetSource.scan_async`.
 Use the async context manager to drain pending reads when stopping early.
+
+### Filter timestamp and decimal columns
+
+Use typed literals to preserve nanoseconds and decimal digits. Read the column types from
+`source.schema(path)` so the timestamp timezone matches the decoded schema:
+
+```python
+from fsspec_data import ScanRequest
+
+request = ScanRequest(
+    columns=["order_id"],
+    filter={
+        "op": "and",
+        "filters": [
+            {
+                "op": "compare",
+                "column": "created_at",
+                "comparison": "ge",
+                "value": {"type": "timestamp", "value": 1796342400000000000, "unit": "ns", "timezone": "UTC"},
+            },
+            {"op": "compare", "column": "amount", "comparison": "ge", "value": {"type": "decimal", "value": "100.00"}},
+        ],
+    },
+)
+for batch in source.scan_request("orders.parquet", request):
+    consume(batch)
+```
+
+This example requires a UTC timestamp column and a decimal `amount` column. Conversion to
+the column's unit or scale must be exact. See [typed literal rules](api.md#structured-scan-requests)
+for supported types and validation.

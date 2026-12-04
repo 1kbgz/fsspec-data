@@ -529,10 +529,33 @@ There is no string-to-number or boolean-to-integer coercion. Integer literals us
 float64 must be within ±2^53. Float64 follows ordinary IEEE comparisons: signed zeros
 are equal, NaN compares unequal to finite values, and ordered NaN comparisons are false.
 NaN/infinite literals are rejected. Strings use binary ordering without locale collation.
-Float32, temporal, decimal, binary, dictionary and nested comparisons are not yet supported;
-null tests work on these types. Unsupported expressions/types and missing or ambiguous
+Dates, timestamps and decimals use typed JSON literals described below.
+Float32, time-of-day, duration, interval, binary, dictionary and nested comparisons are not
+yet supported; null tests work on these types. Unsupported expressions/types and missing or ambiguous
 filter fields raise `ValueError` before iteration, including for an empty output limit.
 Source errors propagate, and schema changes between batches fail the scan.
+
+Typed literals are JSON objects in the `value` of a comparison or the `values` of `in`:
+
+| Column type                                     | Literal example                                                                     | Rules                                                                                                                                                           |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date32 / Date64                                 | `{"type": "date", "value": "2026-12-04"}`                                           | Valid calendar date in `YYYY-MM-DD` form. Date64 literals represent midnight.                                                                                   |
+| Timestamp                                       | `{"type": "timestamp", "value": 1796342400000000, "unit": "us", "timezone": "UTC"}` | Signed 64-bit epoch ticks. Unit is `s`, `ms`, `us` or `ns`. The timezone label must equal the column's label; omit it or use `null` for a timezone-free column. |
+| Decimal32 / Decimal64 / Decimal128 / Decimal256 | `{"type": "decimal", "value": "12.3400"}`                                           | Fixed-point string with an optional sign. No exponent, whitespace, NaN, infinity or JSON floating-point value.                                                  |
+
+Timestamp units may differ when rescaling is exact and fits the column's range. There is
+no wall-clock parsing or timezone conversion. Bind literals to the source's decoded schema;
+Parquet may normalize timestamp units and timezone metadata when reading a file.
+Decimal literals must fit the column's precision and scale without rounding, including
+negative scales. Extra trailing zeros are accepted. Typed literals are not coerced into
+strings or numeric columns. Invalid literals fail when opening the scan, even with a zero
+row limit.
+
+`ScanRequest.literal_types` is a frozen set of supported typed-literal tags: `date`,
+`timestamp` and `decimal`. Adapters can check this attribute before using typed literals
+with older installations. Rust accepts the same JSON through `FilterExpr` serde values.
+Temporal and decimal min/max statistics are conservatively ignored; Parquet still applies
+the complete predicate before decoding output columns, and known null counts can prune.
 
 Native Parquet file scans use row-group statistics to skip groups that cannot match.
 Signed-integer, boolean and exact UTF-8 bounds support pruning. Known null counts can

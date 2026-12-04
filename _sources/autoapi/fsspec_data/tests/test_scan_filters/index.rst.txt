@@ -37,6 +37,10 @@ Functions
    fsspec_data.tests.test_scan_filters.test_ambiguous_filter_field_cannot_be_hidden_by_projection
    fsspec_data.tests.test_scan_filters.test_batch_schema_changes_fail_instead_of_misreading_columns
    fsspec_data.tests.test_scan_filters.test_indexed_scalar_filters_match_arrow
+   fsspec_data.tests.test_scan_filters.typed_cases
+   fsspec_data.tests.test_scan_filters.test_typed_filters_match_arrow
+   fsspec_data.tests.test_scan_filters.test_typed_literals_reject_loss_and_type_mismatches
+   fsspec_data.tests.test_scan_filters.test_typed_decimal_negative_scale_and_timestamp_exact_rescaling
 
 
 Module Contents
@@ -104,4 +108,12 @@ Module Contents
 .. py:function:: test_batch_schema_changes_fail_instead_of_misreading_columns(table)
 
 .. py:function:: test_indexed_scalar_filters_match_arrow(tmp_path, page_index, operation, dtype, values, literal)
+
+.. py:function:: typed_cases()
+
+.. py:function:: test_typed_filters_match_arrow(tmp_path, dtype, values, literal, scalar, source_kind)
+
+.. py:function:: test_typed_literals_reject_loss_and_type_mismatches(dtype, literal)
+
+.. py:function:: test_typed_decimal_negative_scale_and_timestamp_exact_rescaling()
 
