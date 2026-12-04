@@ -219,7 +219,7 @@ def test_invalid_writer_limits(tmp_path, options):
 @pytest.fixture
 def s3_store():
     objects = {}
-    state = {"hide_manifest": False, "lose_ack": False, "deny_marker": False, "defer_manifest": False}
+    state = {"hide_manifest": False, "lose_ack": False, "deny_marker": False, "defer_manifest": False, "part_gets": 0}
     lock = threading.Lock()
 
     class Handler(BaseHTTPRequestHandler):
@@ -252,6 +252,8 @@ def s3_store():
             assert not urlparse(self.path).query, "table access must not list directories"
             with lock:
                 body = objects.get(key)
+                if self.command == "GET" and key.endswith(".parquet"):
+                    state["part_gets"] += 1
                 hidden = key.endswith("/manifest.json") and state["hide_manifest"]
             status = 403 if hidden else 404 if body is None else 200
             start, end = 0, len(body or b"")
@@ -418,3 +420,20 @@ def test_watch_positions_include_s3_bucket_endpoint_and_exclude_credentials(s3_s
     assert resumed.position == saved
     assert "test-access-key" not in saved.to_json() and "test-secret-key" not in saved.to_json()
     assert list(resumed) == []
+
+
+def test_snapshot_cache_is_opt_in_and_retains_verified_bytes(tmp_path):
+    table = ManifestTable(tmp_path)
+    with table.open_writer(batch().schema) as writer:
+        writer.write_batch(batch(), expected_position=0, key="first")
+    cached = table.snapshot(cache_bytes=1024 * 1024)
+    fresh = table.snapshot(cache_bytes=1024 * 1024)
+    assert values(cached)["a"] == list(range(5))
+    part = tmp_path / cached.metadata["parts"][0]["key"]
+    part.write_bytes(b"bad")
+    assert values(cached)["a"] == list(range(5))
+    for snapshot in [fresh, table.snapshot()]:
+        with pytest.raises(OSError, match="mismatch"):
+            values(snapshot)
+    with pytest.raises((ValueError, OverflowError)):
+        table.snapshot(cache_bytes=-1)

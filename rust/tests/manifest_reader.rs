@@ -702,3 +702,109 @@ fn local_snapshot_reads_a_real_parquet_part() {
     assert_eq!(batches.next().unwrap().unwrap(), batch);
     assert!(batches.next().is_none());
 }
+
+#[test]
+fn cached_parts_verify_before_sharing_and_isolate_snapshots() {
+    let fs = Arc::new(TestFs::default());
+    let m = create();
+    fs.put(&m);
+    let key = format!("table/{}", m.parts[0].key);
+    let cached = fs.read(Selection::Latest).unwrap().with_part_cache(6);
+    for bad in [b"firs".as_slice(), b"first-extra", b"other"] {
+        fs.objects.lock().unwrap().insert(key.clone(), bad.to_vec());
+        assert_kind(cached.read_part(0), ErrorKind::Corrupt);
+    }
+    fs.objects
+        .lock()
+        .unwrap()
+        .insert(key.clone(), b"first".to_vec());
+    let before = fs.opened.lock().unwrap().len();
+    assert_eq!(cached.read_part(0).unwrap(), b"first");
+    assert_eq!(cached.clone().read_part(0).unwrap(), b"first");
+    assert_eq!(fs.opened.lock().unwrap().len(), before + 1);
+    // A later open revalidates storage even when the selected generation is unchanged.
+    let fresh = fs.read(Selection::Latest).unwrap().with_part_cache(6);
+    fs.objects
+        .lock()
+        .unwrap()
+        .insert(key.clone(), b"other".to_vec());
+    assert_eq!(cached.read_part(0).unwrap(), b"first");
+    assert_kind(fresh.read_part(0), ErrorKind::Corrupt);
+    let other = Arc::new(TestFs::default());
+    other.put(&m);
+    assert_kind(
+        other
+            .read(Selection::Latest)
+            .unwrap()
+            .with_part_cache(6)
+            .read_part(0),
+        ErrorKind::Corrupt,
+    );
+    assert_kind(cached.read_part(99), ErrorKind::Invalid);
+    let tiny = cached.clone().with_part_cache(5);
+    let before = fs.opened.lock().unwrap().len();
+    assert_kind(tiny.read_part(0), ErrorKind::Invalid);
+    assert_eq!(fs.opened.lock().unwrap().len(), before);
+    assert_kind(cached.with_part_cache(0).read_part(0), ErrorKind::Corrupt);
+}
+
+#[test]
+fn cached_scans_share_bytes_but_keep_filters_and_positions_separate() {
+    use fsspec_data::{CancellationToken, ScanRequest, StreamOptions};
+    let fs = Arc::new(TestFs::default());
+    let batch = RecordBatch::try_new(
+        Arc::new(schema()),
+        vec![Arc::new(Int64Array::from(vec![1, 2, 3, 4]))],
+    )
+    .unwrap();
+    let mut encoded = Vec::new();
+    let mut writer = ArrowWriter::try_new(&mut encoded, batch.schema(), None).unwrap();
+    writer.write(&batch).unwrap();
+    writer.close().unwrap();
+    let mut m = create();
+    m.num_rows = 4;
+    m.progress = 4;
+    m.parts[0] = part(0, 0, &encoded);
+    m.parts[0].num_rows = 4;
+    m.parts[0].progress.end = 4;
+    m.receipts[0].progress.end = 4;
+    fs.put(&m);
+    fs.objects
+        .lock()
+        .unwrap()
+        .insert(format!("table/{}", m.parts[0].key), encoded.clone());
+    let snapshot = Arc::new(
+        fs.read(Selection::Latest)
+            .unwrap()
+            .with_part_cache(encoded.len() + 1),
+    );
+    let before = fs.opened.lock().unwrap().len();
+    let scans = [1, 2]
+        .into_iter()
+        .map(|limit| {
+            let snapshot = snapshot.clone();
+            std::thread::spawn(move || {
+                let request: ScanRequest = serde_json::from_value(serde_json::json!({
+                    "columns":["value","value"], "row_offset":1,
+                    "filter":{"op":"compare","column":"value","comparison":"gt","value":limit}
+                }))
+                .unwrap();
+                let batches = snapshot
+                    .scan_request(request, StreamOptions::default(), CancellationToken::new())
+                    .unwrap()
+                    .collect_batches()
+                    .unwrap();
+                assert_eq!(batches[0].num_columns(), 2);
+                batches.iter().map(|b| b.num_rows()).sum::<usize>()
+            })
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        scans
+            .into_iter()
+            .map(|t| t.join().unwrap())
+            .collect::<Vec<_>>(),
+        [2, 1]
+    );
+    assert_eq!(fs.opened.lock().unwrap().len(), before + 1);
+}

@@ -23,6 +23,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::io::Read;
+use std::sync::Arc;
 
 use arrow_schema::Schema;
 use fsspec_rs::{ErrorKind, FsError, OpenMode, OperationError};
@@ -584,6 +585,7 @@ impl ManifestReader {
             limits: self.limits,
             manifest: loaded.manifest,
             checksum: loaded.checksum,
+            part_cache: None,
         })
     }
 }
@@ -596,6 +598,7 @@ pub struct Snapshot {
     limits: ReadLimits,
     manifest: Manifest,
     checksum: Checksum,
+    part_cache: Option<Arc<crate::part_cache::PartCache>>,
 }
 
 impl Snapshot {
@@ -644,8 +647,19 @@ impl Snapshot {
         self.checksum
     }
 
-    /// Read and verify one full encoded part; does not decode rows or fetch other parts.
-    pub fn read_part(&self, index: usize) -> Result<Vec<u8>> {
+    /// Enable sharing between scans of this snapshot and its clones. Zero disables caching.
+    /// The budget includes pending reads and encoded bytes retained by decoders. Each part
+    /// needs its encoded size plus one verification byte; larger parts fail before I/O.
+    pub fn with_part_cache(mut self, cache_bytes: usize) -> Self {
+        self.part_cache = (cache_bytes > 0).then(|| crate::part_cache::PartCache::new(cache_bytes));
+        self
+    }
+
+    pub(crate) fn read_part_bytes(
+        &self,
+        index: usize,
+        source: &crate::async_tables::ReadSource,
+    ) -> Result<bytes::Bytes> {
         let part = self
             .manifest
             .parts
@@ -657,22 +671,60 @@ impl Snapshot {
                 "part exceeds configured read limit",
             ));
         }
-        let bytes = self
-            .fs
-            .read(&join(&self.root, &part.key), part.size as usize)
-            .map_err(|e| {
-                if e.kind() == ErrorKind::NotFound {
-                    error(ErrorKind::Corrupt, "manifest references a missing part")
-                } else {
-                    e
-                }
-            })?;
-        check(
-            bytes.len() as u64 == part.size && Checksum::of(&bytes) == part.sha256,
-            "part size or SHA-256 mismatch",
-        )?;
-        Ok(bytes)
+        match &self.part_cache {
+            Some(cache) => {
+                let part = part.clone();
+                let path = join(&self.root, &part.key);
+                cache.read(index, part.size as usize, source, move |source| {
+                    read_verified_part(&source, &path, &part)
+                })
+            }
+            None => self.load_part(index, source).map(bytes::Bytes::from),
+        }
     }
+
+    /// Read and verify one full encoded part; does not decode rows or fetch other parts.
+    pub fn read_part(&self, index: usize) -> Result<Vec<u8>> {
+        if self.part_cache.is_none() {
+            return self.load_part(index, &self.fs);
+        }
+        self.read_part_bytes(index, &self.fs)
+            .map(|bytes| bytes.to_vec())
+    }
+
+    fn load_part(&self, index: usize, source: &crate::async_tables::ReadSource) -> Result<Vec<u8>> {
+        let part = self
+            .manifest
+            .parts
+            .get(index)
+            .ok_or_else(|| error(ErrorKind::Invalid, "part index out of range"))?;
+        if part.size > self.limits.max_part_bytes as u64 {
+            return Err(error(
+                ErrorKind::Invalid,
+                "part exceeds configured read limit",
+            ));
+        }
+        read_verified_part(source, &join(&self.root, &part.key), part)
+    }
+}
+
+fn read_verified_part(
+    source: &crate::async_tables::ReadSource,
+    path: &str,
+    part: &Part,
+) -> Result<Vec<u8>> {
+    let bytes = source.read(path, part.size as usize).map_err(|e| {
+        if e.kind() == ErrorKind::NotFound {
+            error(ErrorKind::Corrupt, "manifest references a missing part")
+        } else {
+            e
+        }
+    })?;
+    check(
+        bytes.len() as u64 == part.size && Checksum::of(&bytes) == part.sha256,
+        "part size or SHA-256 mismatch",
+    )?;
+    Ok(bytes)
 }
 
 #[derive(Clone)]

@@ -5,7 +5,6 @@ use crate::{
 };
 use arrow::array::RecordBatch;
 use arrow::datatypes::Schema;
-use bytes::Bytes;
 use fsspec_rs::{ErrorKind, OperationError};
 use parquet::arrow::arrow_reader::{ParquetRecordBatchReader, ParquetRecordBatchReaderBuilder};
 use std::sync::Arc;
@@ -79,6 +78,7 @@ impl Snapshot {
         }
         let source = PartBatches {
             snapshot: self.clone(),
+            source: self.fs.cancellable(cancellation.clone()),
             index,
             reader: None,
             batch_size: options.batch_size,
@@ -91,6 +91,7 @@ impl Snapshot {
 
 struct PartBatches {
     snapshot: Arc<Snapshot>,
+    source: crate::async_tables::ReadSource,
     index: usize,
     reader: Option<ParquetRecordBatchReader>,
     batch_size: usize,
@@ -122,9 +123,8 @@ impl Iterator for PartBatches {
                         retry_safe: false,
                     }));
                 }
-                let bytes = self.snapshot.read_part(self.index)?;
-                let builder = ParquetRecordBatchReaderBuilder::try_new(Bytes::from(bytes))
-                    .map_err(corrupt)?;
+                let bytes = self.snapshot.read_part_bytes(self.index, &self.source)?;
+                let builder = ParquetRecordBatchReaderBuilder::try_new(bytes).map_err(corrupt)?;
                 if builder.schema().as_ref() != &self.snapshot.manifest().schema
                     || builder.metadata().file_metadata().num_rows() as u64 != part.num_rows
                 {

@@ -134,7 +134,13 @@ impl NativeManifestTable {
         })
     }
 
-    fn snapshot(&self, py: Python<'_>, generation: Option<u64>) -> PyResult<NativeTableSnapshot> {
+    #[pyo3(signature = (generation=None, cache_bytes=0))]
+    fn snapshot(
+        &self,
+        py: Python<'_>,
+        generation: Option<u64>,
+        cache_bytes: usize,
+    ) -> PyResult<NativeTableSnapshot> {
         py.detach(|| {
             let snapshot = ManifestReader::new(self.fs.clone(), &self.root, self.limits)
                 .and_then(|reader| {
@@ -149,7 +155,7 @@ impl NativeManifestTable {
                 }));
             }
             Ok(NativeTableSnapshot {
-                snapshot: Arc::new(snapshot),
+                snapshot: Arc::new(snapshot.with_part_cache(cache_bytes)),
                 resources: None,
             })
         })
@@ -179,16 +185,19 @@ impl NativeManifestTable {
         })
     }
 
+    #[pyo3(signature = (generation=None, timeout=None, cache_bytes=0))]
     fn snapshot_async<'py>(
         &self,
         py: Python<'py>,
         generation: Option<u64>,
         timeout: Option<f64>,
+        cache_bytes: usize,
     ) -> PyResult<Bound<'py, PyAny>> {
         super::async_tables::snapshot(
             self,
             py,
             generation,
+            cache_bytes,
             super::async_tables::options(64 * 1024 * 1024, 1024 * 1024, timeout)?,
         )
     }

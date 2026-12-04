@@ -79,6 +79,7 @@ pub(super) fn snapshot<'py>(
     table: &NativeManifestTable,
     py: Python<'py>,
     generation: Option<u64>,
+    cache_bytes: usize,
     options: AsyncTableOptions,
 ) -> PyResult<Bound<'py, PyAny>> {
     let (reader, resources) = reader(table)?;
@@ -102,7 +103,7 @@ pub(super) fn snapshot<'py>(
         }
         guard.0 = None;
         Ok(NativeTableSnapshot {
-            snapshot: Arc::new(snapshot),
+            snapshot: Arc::new(snapshot.with_part_cache(cache_bytes)),
             resources,
         })
     })
