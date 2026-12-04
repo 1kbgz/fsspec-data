@@ -554,21 +554,28 @@ row limit.
 `ScanRequest.literal_types` is a frozen set of supported typed-literal tags: `date`,
 `timestamp` and `decimal`. Adapters can check this attribute before using typed literals
 with older installations. Rust accepts the same JSON through `FilterExpr` serde values.
-Temporal and decimal min/max statistics are conservatively ignored; Parquet still applies
-the complete predicate before decoding output columns, and known null counts can prune.
 
 Native Parquet file scans use row-group statistics to skip groups that cannot match.
-Signed-integer, boolean and exact UTF-8 bounds support pruning. Known null counts can
-prune null tests and all-null groups. Missing, deprecated, inexact or unsupported bounds
+Signed-integer, boolean, exact UTF-8, date, timestamp and decimal bounds support pruning.
+Temporal bounds must match the decoded units: DATE days convert to Date64 milliseconds,
+while annotated INT64 timestamps require the same unit as the decoded column. Unannotated
+INT64 Date64 columns use milliseconds. INT96 and timestamp unit mismatches keep their rows.
+Decimal bounds require matching precision and scale, valid signed values, and exact bounds.
+INT32, INT64, BYTE_ARRAY and FIXED_LEN_BYTE_ARRAY decimal storage follow the
+[Parquet logical type encoding](https://github.com/apache/parquet-format/blob/master/LogicalTypes.md#decimal).
+Decimal byte bounds longer than 32 bytes are ignored. Known null counts can prune null tests
+and all-null groups. Missing, deprecated, inexact or unsupported bounds
 keep the group; float and unsigned bounds are conservatively ignored. `and` can prune
 when any child cannot match; `or` prunes only when no child can match. Surviving rows
 always receive the full filter check. Statistics pruning is not acceptance of a filter
 as completely evaluated.
 
 Filtered scans load optional page indexes and use `RowSelection` to skip pages within
-surviving groups. Page pruning supports signed-integer and boolean bounds and known null
-counts. String, float and unsigned page bounds are ignored. Missing indexes fall back to
-row-group pruning. Conjunctions intersect possible row ranges; disjunctions union them,
+surviving groups. Page pruning supports signed-integer, boolean, date, timestamp and decimal
+bounds, plus known null counts. Decimal pages support INT32, INT64 and full-width
+FIXED_LEN_BYTE_ARRAY bounds. Variable-length decimal page bounds are ignored because page
+indexes cannot certify their exactness. String, float and unsigned page bounds are ignored.
+Missing indexes fall back to row-group pruning. Conjunctions intersect possible row ranges; disjunctions union them,
 including when columns have different page boundaries.
 
 The decoder reads predicate columns first and evaluates the complete filter with

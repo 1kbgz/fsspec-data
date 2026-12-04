@@ -1255,20 +1255,27 @@ strings or numeric columns. Invalid literals fail when opening the scan, even wi
 row limit.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ScanRequest.literal_types</span></code> is a frozen set of supported typed-literal tags: <code class="docutils literal notranslate"><span class="pre">date</span></code>,
 <code class="docutils literal notranslate"><span class="pre">timestamp</span></code> and <code class="docutils literal notranslate"><span class="pre">decimal</span></code>. Adapters can check this attribute before using typed literals
-with older installations. Rust accepts the same JSON through <code class="docutils literal notranslate"><span class="pre">FilterExpr</span></code> serde values.
-Temporal and decimal min/max statistics are conservatively ignored; Parquet still applies
-the complete predicate before decoding output columns, and known null counts can prune.</p>
+with older installations. Rust accepts the same JSON through <code class="docutils literal notranslate"><span class="pre">FilterExpr</span></code> serde values.</p>
 <p>Native Parquet file scans use row-group statistics to skip groups that cannot match.
-Signed-integer, boolean and exact UTF-8 bounds support pruning. Known null counts can
-prune null tests and all-null groups. Missing, deprecated, inexact or unsupported bounds
+Signed-integer, boolean, exact UTF-8, date, timestamp and decimal bounds support pruning.
+Temporal bounds must match the decoded units: DATE days convert to Date64 milliseconds,
+while annotated INT64 timestamps require the same unit as the decoded column. Unannotated
+INT64 Date64 columns use milliseconds. INT96 and timestamp unit mismatches keep their rows.
+Decimal bounds require matching precision and scale, valid signed values, and exact bounds.
+INT32, INT64, BYTE_ARRAY and FIXED_LEN_BYTE_ARRAY decimal storage follow the
+<a class="reference external" href="https://github.com/apache/parquet-format/blob/master/LogicalTypes.md#decimal">Parquet logical type encoding</a>.
+Decimal byte bounds longer than 32 bytes are ignored. Known null counts can prune null tests
+and all-null groups. Missing, deprecated, inexact or unsupported bounds
 keep the group; float and unsigned bounds are conservatively ignored. <code class="docutils literal notranslate"><span class="pre">and</span></code> can prune
 when any child cannot match; <code class="docutils literal notranslate"><span class="pre">or</span></code> prunes only when no child can match. Surviving rows
 always receive the full filter check. Statistics pruning is not acceptance of a filter
 as completely evaluated.</p>
 <p>Filtered scans load optional page indexes and use <code class="docutils literal notranslate"><span class="pre">RowSelection</span></code> to skip pages within
-surviving groups. Page pruning supports signed-integer and boolean bounds and known null
-counts. String, float and unsigned page bounds are ignored. Missing indexes fall back to
-row-group pruning. Conjunctions intersect possible row ranges; disjunctions union them,
+surviving groups. Page pruning supports signed-integer, boolean, date, timestamp and decimal
+bounds, plus known null counts. Decimal pages support INT32, INT64 and full-width
+FIXED_LEN_BYTE_ARRAY bounds. Variable-length decimal page bounds are ignored because page
+indexes cannot certify their exactness. String, float and unsigned page bounds are ignored.
+Missing indexes fall back to row-group pruning. Conjunctions intersect possible row ranges; disjunctions union them,
 including when columns have different page boundaries.</p>
 <p>The decoder reads predicate columns first and evaluates the complete filter with
 Parquet’s <code class="docutils literal notranslate"><span class="pre">RowFilter</span></code>. It then decodes output columns for matching rows. Offset indexes
