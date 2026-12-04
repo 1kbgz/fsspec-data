@@ -465,6 +465,9 @@
   <li class="fd-toc-item" data-depth="1">
     <a href="#source-operations">Source operations</a>
   </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#structured-scan-negotiation">Structured scan negotiation</a>
+  </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#sink-and-writer-operations">Sink and writer operations</a>
   </li>
@@ -606,7 +609,11 @@ receive the original URL. Discovery and factories run outside registry locks.</p
 <td><p><code class="docutils literal notranslate"><span class="pre">columns</span></code>, <code class="docutils literal notranslate"><span class="pre">row_offset</span></code>, <code class="docutils literal notranslate"><span class="pre">batch_size</span></code>, <code class="docutils literal notranslate"><span class="pre">row_limit</span></code>, <code class="docutils literal notranslate"><span class="pre">byte_limit</span></code></p></td>
 <td><p>Arrow stream</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">OPEN_RAW</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SCAN_REQUEST</span></code> (26)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">request</span></code>, <code class="docutils literal notranslate"><span class="pre">batch_size</span></code>, <code class="docutils literal notranslate"><span class="pre">row_limit</span></code>, <code class="docutils literal notranslate"><span class="pre">byte_limit</span></code></p></td>
+<td><p>Arrow stream</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">OPEN_RAW</span></code></p></td>
 <td><p>None</p></td>
 <td><p>Raw-file handle</p></td>
 </tr>
@@ -617,6 +624,44 @@ are <code class="docutils literal notranslate"><span class="pre">children</span>
 facets. Formats use fsspec-data’s codec names. Scan columns and row/byte limits
 accept null; <code class="docutils literal notranslate"><span class="pre">row_offset</span></code> is nonnegative and <code class="docutils literal notranslate"><span class="pre">batch_size</span></code> is positive. Selection
 precedes output limits. Empty schemas retain their row counts.</p>
+<section id="structured-scan-negotiation">
+<h3>Structured scan negotiation<a class="headerlink" href="#structured-scan-negotiation" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">OPEN_SOURCE</span></code> and source-factory <code class="docutils literal notranslate"><span class="pre">CREATE</span></code> responses may include optional capability
+metadata beside <code class="docutils literal notranslate"><span class="pre">path</span></code>:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"orders"</span><span class="p">,</span><span class="w"> </span><span class="nt">"scan_request"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"literal_types"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"date"</span><span class="p">,</span><span class="w"> </span><span class="s2">"timestamp"</span><span class="p">,</span><span class="w"> </span><span class="s2">"decimal"</span><span class="p">]}}</span>
+</pre></div>
+</div>
+<p>This metadata does not change the version 1 handle layout. Absent or null <code class="docutils literal notranslate"><span class="pre">scan_request</span></code>
+and unknown capability versions select the existing <code class="docutils literal notranslate"><span class="pre">SCAN</span></code> operation with host-side
+filtering. Malformed version 1 metadata is an error. Missing <code class="docutils literal notranslate"><span class="pre">literal_types</span></code> means no
+typed literals; unknown literal tags do not enable features in the consumer.</p>
+<p>Capability version 1 promises exact structured filtering with the
+<a class="reference internal" href="api.html#structured-scan-requests"><span class="std std-ref">ScanRequest semantics</span></a>, including null/NaN behavior.
+<code class="docutils literal notranslate"><span class="pre">SCAN_REQUEST</span></code> takes the complete request under <code class="docutils literal notranslate"><span class="pre">request</span></code>: <code class="docutils literal notranslate"><span class="pre">columns</span></code>, <code class="docutils literal notranslate"><span class="pre">row_offset</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">filter</span></code>. The batch size and row/byte limits are separate arguments. The provider
+applies the full filter, then matching-row offset, projection and output limits. It
+must retain duplicate/empty projections and validate invalid requests even for zero
+output. It may split pushdown internally with <code class="docutils literal notranslate"><span class="pre">FilterPlan</span></code>, but must evaluate its
+residual before offset and limits. Statistics pruning alone is not exact execution.</p>
+<p>The Rust adapter partitions filters using the advertised typed-literal support. It
+forwards supported AND terms and retains unsupported terms locally. An OR expression
+is forwarded only if all its terms are supported. When a residual remains, the remote
+request includes its required columns, has zero offset and no row/byte output limits.
+The host applies the residual before the original offset, projection and limits.
+If no term can be forwarded, it uses <code class="docutils literal notranslate"><span class="pre">SCAN</span></code> and evaluates the complete filter locally.</p>
+<p>No capability probes or scan retries occur. An advertised operation that fails remains
+an error; it is not retried through local filtering. Opening errors preserve kind and
+retry flags. Errors while advancing the stream retain the Arrow C stream limitations
+above. Cancellation is checked before opening a scan and between batch reads; it cannot
+interrupt a synchronous foreign callback. Dropping the stream releases its provider
+resources through the Arrow release callback.</p>
+<p>Current Rust exporters advertise these capabilities and dispatch to
+<code class="docutils literal notranslate"><span class="pre">DataSource::scan_request</span></code>. The default trait implementation provides exact local
+filtering. Python registered providers receive their <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> object through their
+<code class="docutils literal notranslate"><span class="pre">scan_request</span></code> override or inherited implementation. Python consumers of native sources
+use the same C bridge. Re-exporting an older source remains valid because the intervening
+host implements the local fallback.</p>
+</section>
 </section>
 <section id="sink-and-writer-operations">
 <h2>Sink and writer operations<a class="headerlink" href="#sink-and-writer-operations" title="Link to this heading">¶</a></h2>
@@ -924,6 +969,9 @@ registry replacement. Output and error ownership follow the common rules above.<
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#source-operations">Source operations</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#structured-scan-negotiation">Structured scan negotiation</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#sink-and-writer-operations">Sink and writer operations</a>

@@ -203,6 +203,12 @@ Module Contents
 
 
 
+   .. py:method:: scan_request(path, request, *, batch_size=1024, row_limit=None, byte_limit=None)
+
+      Execute the full request, using local filtering for existing backends.
+
+
+
    .. py:method:: open_raw(path)
 
 
