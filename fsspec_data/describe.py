@@ -164,8 +164,20 @@ class DataSource:
         read_chunk_size: int = 1024 * 1024,
         deadline: float | None = None,
     ) -> AsyncDecodedBatchStream:
-        """Scan asynchronously with selection and limits; requires backend support."""
-        raise NotImplementedError("this data source does not support asynchronous scans")
+        """Scan without blocking the caller; synchronous providers use worker threads."""
+        from .registration import _NativeSource
+
+        return await _NativeSource(_rust.wrap_data_source(self)).scan_async(
+            path,
+            columns=columns,
+            row_offset=row_offset,
+            request=request,
+            batch_size=batch_size,
+            row_limit=row_limit,
+            byte_limit=byte_limit,
+            max_batch_bytes=max_batch_bytes,
+            deadline=deadline,
+        )
 
     def invalidate_cache(self, path: str | None = None) -> None:
         """Refresh cached descriptions or reads after publication, if this source caches."""

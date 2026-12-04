@@ -1,3 +1,5 @@
+pub mod async_source;
+pub use async_source::{AsyncBatchReader, AsyncSourceStream, SourceScanOptions};
 mod async_parquet;
 pub mod async_tables;
 mod avro;

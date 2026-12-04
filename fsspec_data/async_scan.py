@@ -214,3 +214,63 @@ async def _open_scan(native: Any, owner: Any = None) -> AsyncDecodedBatchStream:
         with suppress(Exception, asyncio.CancelledError):
             await asyncio.shield(native.close())
         raise
+
+
+class _AsyncSourceProvider:
+    """Schedule provider calls and cleanup on the provider's asyncio loop."""
+
+    def __init__(self, source, path, request, batch_size, row_limit, byte_limit, max_batch_bytes, timeout):
+        import json
+
+        self.source = source
+        self.path = path
+        self.options = {
+            "request": ScanRequest(**json.loads(request)),
+            "batch_size": batch_size,
+            "row_limit": row_limit,
+            "byte_limit": byte_limit,
+            "max_batch_bytes": max_batch_bytes,
+        }
+        self.timeout = timeout
+        self.stream = None
+        self.pending = set()
+        self.closed = False
+        self.close_task = None
+
+    async def _open(self):
+        task = asyncio.current_task()
+        self.pending.add(task)
+        try:
+            if self.closed:
+                raise asyncio.CancelledError
+            deadline = None if self.timeout is None else asyncio.get_running_loop().time() + self.timeout
+            async with asyncio.timeout_at(deadline):
+                self.stream = await self.source.scan_async(self.path, **self.options, deadline=deadline)
+            return self.stream.schema
+        finally:
+            self.pending.discard(task)
+
+    async def _next(self):
+        task = asyncio.current_task()
+        self.pending.add(task)
+        try:
+            if self.closed:
+                raise asyncio.CancelledError
+            return await anext(self.stream, None)
+        finally:
+            self.pending.discard(task)
+
+    async def _close(self):
+        if self.close_task is None:
+            self.closed = True
+            self.close_task = asyncio.create_task(self._finish_close())
+        await asyncio.shield(self.close_task)
+
+    async def _finish_close(self):
+        pending = list(self.pending)
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
+        if self.stream is not None:
+            await self.stream.aclose()
+        self.stream = self.source = None

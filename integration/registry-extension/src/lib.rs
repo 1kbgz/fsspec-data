@@ -16,6 +16,13 @@ pub unsafe extern "C" fn fixture_register(registry: *const Handle) -> i32 {
         assert!(DEFAULT_SOURCES.protocols().is_empty());
         install_shared_registry(&*registry)?;
         register_codec(FixtureCodec, false)?;
+        register_source(
+            "async-fixture",
+            |_: &str, _: &FsOptions| {
+                Ok((Arc::new(AsyncFixture) as Arc<dyn DataSource>, "rows".into()))
+            },
+            false,
+        )?;
         register_extensions()?;
         register_view_renderer(
             "metadata",
@@ -394,4 +401,88 @@ pub unsafe extern "C" fn fixture_scan_request(url: *const c_char, request: *cons
         eprintln!("{error}");
         -1
     })
+}
+
+struct AsyncFixture;
+impl DataSource for AsyncFixture {
+    fn describe(&self, path: &str) -> Result<Node> {
+        Ok(Node::new(path, [Facet::Table]))
+    }
+    fn scan_async(
+        self: Arc<Self>,
+        path: String,
+        request: ScanRequest,
+        options: SourceScanOptions,
+        cancellation: CancellationToken,
+    ) -> futures::future::BoxFuture<'static, Result<AsyncSourceStream>> {
+        Box::pin(async move {
+            futures_timer::Delay::new(std::time::Duration::from_millis(5)).await;
+            let batch = RecordBatch::try_from_iter([(
+                "value",
+                Arc::new(Int64Array::from(vec![1, 2, 3])) as _,
+            )])?;
+            let source = DecodedStream::new(
+                batch.schema(),
+                Box::new(vec![Ok(batch)].into_iter()),
+                StreamOptions::default(),
+                cancellation.clone(),
+            )?;
+            let source = request.apply(source, options.stream, cancellation.clone())?;
+            AsyncSourceStream::new(
+                source.schema.clone(),
+                Box::new(AsyncFixtureReader(source, path == "error")),
+                options,
+                cancellation,
+            )
+        })
+    }
+}
+struct AsyncFixtureReader(DecodedStream, bool);
+impl AsyncBatchReader for AsyncFixtureReader {
+    fn next(&mut self) -> futures::future::BoxFuture<'_, Result<Option<RecordBatch>>> {
+        Box::pin(async move {
+            futures_timer::Delay::new(std::time::Duration::from_millis(5)).await;
+            if self.1 {
+                return Err(fsspec_rs::OperationError::Detailed {
+                    kind: fsspec_rs::ErrorKind::Unavailable,
+                    message: "fixture unavailable".into(),
+                    retry_safe: true,
+                }
+                .into());
+            }
+            self.0.next().transpose()
+        })
+    }
+    fn close(&mut self) -> futures::future::BoxFuture<'_, Result<()>> {
+        Box::pin(async { Ok(()) })
+    }
+}
+#[no_mangle]
+pub unsafe extern "C" fn fixture_scan_async(url: *const c_char) -> i64 {
+    let result = (|| {
+        let (source, path) = open_source(CStr::from_ptr(url).to_str().unwrap(), &FsOptions::new())?;
+        futures::executor::block_on(async move {
+            let mut stream = source
+                .scan_async(
+                    path,
+                    ScanRequest::default(),
+                    SourceScanOptions::default(),
+                    CancellationToken::new(),
+                )
+                .await?;
+            let mut rows = 0;
+            while let Some(batch) = stream.next().await? {
+                rows += batch.num_rows() as i64;
+            }
+            stream.close().await?;
+            Ok::<_, InterchangeError>(rows)
+        })
+    })();
+    match result {
+        Ok(rows) => rows,
+        Err(e) => {
+            eprintln!("{e}");
+            -1
+        }
+    }
 }

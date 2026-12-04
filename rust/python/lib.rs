@@ -1,5 +1,6 @@
 mod async_file;
 mod async_parquet;
+mod async_source;
 mod async_tables;
 mod codecs;
 mod extensions;

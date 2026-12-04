@@ -6,6 +6,7 @@
 //! module through the supplied callbacks. Providers must support concurrent calls;
 //! individual writers and raw files serialize their operations.
 mod adapters;
+mod asynchronous;
 mod codecs;
 mod dispatch;
 mod extensions;
@@ -30,6 +31,15 @@ use std::{
 pub const ABI_VERSION: u32 = 1;
 /// Operation numbers are scoped by handle kind. Unknown operations fail.
 pub mod operation {
+    pub const SCAN_ASYNC: u32 = 100;
+    pub const ASYNC_NEXT: u32 = 101;
+    pub const ASYNC_CLOSE: u32 = 102;
+    pub const ASYNC_STATE: u32 = 103;
+    pub const ASYNC_TAKE: u32 = 104;
+    pub const ASYNC_CANCEL: u32 = 105;
+    pub const ASYNC_SUBSCRIBE: u32 = 106;
+    pub const ASYNC_DRAIN: u32 = 107;
+    pub const ASYNC_READY: u32 = 108;
     pub const REGISTER_VIEW_RENDERER: u32 = 90;
     pub const GET_VIEW_RENDERER: u32 = 91;
     pub const VIEW_RENDERERS: u32 = 92;
@@ -254,6 +264,9 @@ pub struct Response {
     schema: FFI_ArrowSchema,
     stream: FFI_ArrowArrayStream,
 }
+// ABI responses own their resources; provider release callbacks must support transfer
+// to another thread, as required for thread-safe registry handles.
+unsafe impl Send for Response {}
 impl Default for Response {
     fn default() -> Self {
         Self {

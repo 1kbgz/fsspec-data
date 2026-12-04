@@ -110,6 +110,7 @@ fn source(capabilities: Value, fail: bool) -> (ForeignSource, Calls, Arc<AtomicU
     })));
     (
         ForeignSource {
+            asynchronous: false,
             handle,
             capabilities: scans::Capabilities::parse(capabilities).unwrap(),
         },

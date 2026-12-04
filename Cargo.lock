@@ -788,6 +788,7 @@ dependencies = [
  "snap",
  "tempfile",
  "thiserror",
+ "tokio",
  "tokio-util",
  "uuid",
  "zstd",

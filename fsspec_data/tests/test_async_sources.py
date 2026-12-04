@@ -8,7 +8,9 @@ import pyarrow.parquet as pq
 import pytest
 from fsspec import AbstractFileSystem
 
-from fsspec_data import DataSource, FileDataSource, scan_parquet_async
+from fsspec_data import DataSource, FileDataSource, ScanRequest, scan_parquet_async
+from fsspec_data.interchange import _rust
+from fsspec_data.registration import _NativeSource
 
 TENANT = contextvars.ContextVar("async_source_tenant", default="unset")
 
@@ -334,9 +336,9 @@ def test_aclose_provider_error_is_preserved_without_repeating_close():
     asyncio.run(run())
 
 
-def test_unsupported_sources_do_not_fall_back_to_sync_calls():
+def test_unsupported_facets_and_file_scans_raise():
     async def run():
-        with pytest.raises(NotImplementedError, match="data source"):
+        with pytest.raises(NotImplementedError, match="table facet"):
             await DataSource().scan_async("orders")
         sync_fs = AbstractFileSystem()
         with pytest.raises(NotImplementedError, match="open_async"):
@@ -410,5 +412,75 @@ def test_filtered_scan_cancellation_drains_foreign_file(deadline):
             await pending
         await scan.aclose()
         assert file.active == 0 and file.closed == 1
+
+    asyncio.run(run())
+
+
+class SyncRows(DataSource):
+    def schema(self, path):
+        return pa.schema([("value", pa.int64())])
+
+    def scan(self, path, **options):
+        return pa.RecordBatchReader.from_batches(self.schema(path), [pa.record_batch({"value": [1, 2, 3]})])
+
+
+def test_default_async_scan_keeps_filter_projection_and_limits():
+    async def run():
+        request = ScanRequest(columns=[], row_offset=1, filter={"op": "compare", "column": "value", "comparison": "gt", "value": 1})
+        async with await SyncRows().scan_async("rows", request=request, row_limit=1) as stream:
+            batches = [batch async for batch in stream]
+        assert len(batches) == 1
+        assert batches[0].num_rows == 1
+        assert batches[0].num_columns == 0
+
+    asyncio.run(run())
+
+
+def test_default_scan_does_not_block_asyncio():
+    started = threading.Event()
+    released = threading.Event()
+
+    class Slow(SyncRows):
+        def scan(self, path, **options):
+            started.set()
+            assert released.wait(5), "caller event loop was blocked by synchronous scan"
+            return super().scan(path, **options)
+
+    async def run():
+        opening = asyncio.create_task(Slow().scan_async("rows"))
+        assert await asyncio.to_thread(started.wait, 5)
+        released.set()
+        async with await opening as stream:
+            assert [batch.num_rows async for batch in stream] == [3]
+
+    asyncio.run(run())
+
+
+def test_async_scan_rejects_oversized_batches_and_invalid_limits():
+    async def run():
+        with pytest.raises(ValueError):
+            await SyncRows().scan_async("rows", max_batch_bytes=0)
+        with pytest.raises(ValueError, match="byte limit"):
+            async with await SyncRows().scan_async("rows", max_batch_bytes=1) as stream:
+                await anext(stream)
+
+    asyncio.run(run())
+
+
+def test_async_provider_open_deadline_cancels_its_coroutine():
+    async def run():
+        stopped = asyncio.Event()
+
+        class Source(DataSource):
+            async def scan_async(self, path, **options):
+                try:
+                    await asyncio.Event().wait()
+                finally:
+                    stopped.set()
+
+        source = _NativeSource(_rust.wrap_data_source(Source()))
+        with pytest.raises(TimeoutError):
+            await source.scan_async("rows", deadline=asyncio.get_running_loop().time() + 0.01)
+        assert stopped.is_set()
 
     asyncio.run(run())
