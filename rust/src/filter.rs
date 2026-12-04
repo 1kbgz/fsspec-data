@@ -14,6 +14,7 @@ use arrow::datatypes::{DataType, Schema};
 use arrow::error::ArrowError;
 use parquet::file::metadata::RowGroupMetaData;
 use parquet::file::statistics::Statistics;
+use parquet::schema::types::ColumnDescriptor;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -446,7 +447,7 @@ impl PreparedFilter {
     pub(crate) fn may_match_statistics<'a>(
         &self,
         rows: u64,
-        statistics: &impl Fn(&str) -> Option<&'a Statistics>,
+        statistics: &impl Fn(&str) -> Option<(&'a Statistics, &'a ColumnDescriptor)>,
     ) -> bool {
         match self {
             Self::Junction { and, filters } => {
@@ -462,7 +463,7 @@ impl PreparedFilter {
             }
             Self::Null {
                 column, is_null, ..
-            } => match statistics(column).and_then(Statistics::null_count_opt) {
+            } => match statistics(column).and_then(|(s, _)| s.null_count_opt()) {
                 Some(count) if count <= rows => {
                     if *is_null {
                         count != 0
@@ -485,51 +486,70 @@ impl PreparedFilter {
     }
 }
 
-fn statistics<'a>(group: &'a RowGroupMetaData, name: &str) -> Option<&'a Statistics> {
-    group
-        .columns()
-        .iter()
-        .find(|c| c.column_descr().path().parts() == [name])?
-        .statistics()
+fn statistics<'a>(
+    group: &'a RowGroupMetaData,
+    name: &str,
+) -> Option<(&'a Statistics, &'a ColumnDescriptor)> {
+    let column = group.columns().iter().find(|c| {
+        c.column_descr().path().parts() == [name] && c.column_descr().max_rep_level() == 0
+    })?;
+    Some((column.statistics()?, column.column_descr()))
 }
 
-fn bounds(stats: &Statistics, data_type: &DataType) -> Option<(ArrayRef, ArrayRef)> {
+fn bounds(
+    stats: &Statistics,
+    descriptor: &ColumnDescriptor,
+    data_type: &DataType,
+) -> Option<(ArrayRef, ArrayRef)> {
     if stats.is_min_max_deprecated() || !stats.min_is_exact() || !stats.max_is_exact() {
         return None;
     }
-    let (min, max) = match (data_type, stats) {
-        (DataType::Int8 | DataType::Int16 | DataType::Int32, Statistics::Int32(s)) => {
-            (Value::from(*s.min_opt()?), Value::from(*s.max_opt()?))
-        }
-        (DataType::Int64, Statistics::Int64(s)) => {
-            (Value::from(*s.min_opt()?), Value::from(*s.max_opt()?))
-        }
-        (DataType::Boolean, Statistics::Boolean(s)) => {
-            (Value::from(*s.min_opt()?), Value::from(*s.max_opt()?))
-        }
-        (DataType::Utf8 | DataType::LargeUtf8 | DataType::Utf8View, Statistics::ByteArray(s)) => (
-            Value::from(std::str::from_utf8(s.min_opt()?.data()).ok()?),
-            Value::from(std::str::from_utf8(s.max_opt()?.data()).ok()?),
-        ),
-        // Float statistics do not describe NaNs; unsigned values have signed physical storage.
-        _ => return None,
+    let (min, max) = if data_type.is_temporal() || data_type.is_decimal() {
+        crate::filter_statistics::typed_bounds(stats, descriptor, data_type)?
+    } else {
+        let (min, max) = match (data_type, stats) {
+            (DataType::Int8 | DataType::Int16 | DataType::Int32, Statistics::Int32(s)) => {
+                (Value::from(*s.min_opt()?), Value::from(*s.max_opt()?))
+            }
+            (DataType::Int64, Statistics::Int64(s)) => {
+                (Value::from(*s.min_opt()?), Value::from(*s.max_opt()?))
+            }
+            (DataType::Boolean, Statistics::Boolean(s)) => {
+                (Value::from(*s.min_opt()?), Value::from(*s.max_opt()?))
+            }
+            (
+                DataType::Utf8 | DataType::LargeUtf8 | DataType::Utf8View,
+                Statistics::ByteArray(s),
+            ) => (
+                Value::from(std::str::from_utf8(s.min_opt()?.data()).ok()?),
+                Value::from(std::str::from_utf8(s.max_opt()?.data()).ok()?),
+            ),
+            // Float statistics do not describe NaNs; unsigned values have signed physical storage.
+            _ => return None,
+        };
+        let min = literal(&min, data_type).ok()?;
+        let max = literal(&max, data_type).ok()?;
+        (min, max)
     };
-    let min = literal(&min, data_type).ok()?;
-    let max = literal(&max, data_type).ok()?;
     if !cmp::lt_eq(&min.as_ref(), &max.as_ref()).ok()?.value(0) {
         return None;
     }
     Some((min, max))
 }
 
-fn may_compare(stats: Option<&Statistics>, rows: u64, op: Comparison, value: &ArrayRef) -> bool {
-    let Some(stats) = stats else {
+fn may_compare(
+    stats: Option<(&Statistics, &ColumnDescriptor)>,
+    rows: u64,
+    op: Comparison,
+    value: &ArrayRef,
+) -> bool {
+    let Some((stats, descriptor)) = stats else {
         return true;
     };
     if stats.null_count_opt() == Some(rows) {
         return false;
     }
-    let Some((min, max)) = bounds(stats, value.data_type()) else {
+    let Some((min, max)) = bounds(stats, descriptor, value.data_type()) else {
         return true;
     };
     let check = |bound: &ArrayRef, op| {

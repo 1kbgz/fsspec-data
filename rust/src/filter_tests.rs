@@ -946,3 +946,193 @@ fn typed_filters_work_in_seekable_parquet_with_page_indexes() {
         );
     }
 }
+
+pub(crate) fn typed_statistics_data() -> (Vec<u8>, RecordBatch, Vec<serde_json::Value>) {
+    use arrow::array::{ArrayRef, Date32Array, Decimal256Array};
+    use arrow::datatypes::{i256, DataType, TimeUnit};
+    let mut fields = Vec::new();
+    let mut literals = Vec::new();
+    for dtype in [
+        DataType::Date32,
+        DataType::Date64,
+        DataType::Timestamp(TimeUnit::Millisecond, None),
+        DataType::Timestamp(TimeUnit::Microsecond, Some("UTC".into())),
+        DataType::Timestamp(TimeUnit::Nanosecond, None),
+        DataType::Decimal32(7, 2),
+        DataType::Decimal64(14, 2),
+        DataType::Decimal128(30, 2),
+        DataType::Decimal256(60, 2),
+    ] {
+        let values = (-150..150).map(|n| if n == -150 { None } else { Some(n) });
+        let (array, literal): (ArrayRef, _) = match &dtype {
+            DataType::Date32 | DataType::Date64 => (
+                Arc::new(Date32Array::from_iter(values)),
+                json!({"type":"date","value":"1970-05-21"}),
+            ),
+            DataType::Timestamp(unit, timezone) => (
+                Arc::new(Int64Array::from_iter(values.map(|v| v.map(i64::from)))),
+                json!({"type":"timestamp","value":140,"timezone":timezone,"unit":match unit {
+                    TimeUnit::Millisecond => "ms", TimeUnit::Microsecond => "us", _ => "ns"
+                }}),
+            ),
+            _ => (
+                Arc::new(
+                    Decimal256Array::from_iter(values.map(|v| v.map(i256::from)))
+                        .with_precision_and_scale(60, 2)
+                        .unwrap(),
+                ),
+                json!({"type":"decimal","value":"1.40"}),
+            ),
+        };
+        let array = arrow::compute::cast(array.as_ref(), &dtype).unwrap();
+        fields.push((format!("c{}", fields.len()), array));
+        literals.push(literal);
+    }
+    fields.push(("row".into(), Arc::new(Int64Array::from_iter_values(0..300))));
+    let batch = RecordBatch::try_from_iter(fields).unwrap();
+    let mut bytes = Vec::new();
+    let properties = WriterProperties::builder()
+        .set_max_row_group_row_count(Some(100))
+        .set_write_batch_size(1)
+        .set_data_page_row_count_limit(10)
+        .set_dictionary_enabled(false)
+        .set_statistics_enabled(EnabledStatistics::Page)
+        .build();
+    let mut writer = ArrowWriter::try_new(&mut bytes, batch.schema(), Some(properties)).unwrap();
+    writer.write(&batch).unwrap();
+    writer.close().unwrap();
+    (bytes, batch, literals)
+}
+
+#[test]
+fn temporal_decimal_statistics_skip_groups_and_pages_without_losing_matches() {
+    use arrow::array::Array;
+    let (bytes, batch, literals) = typed_statistics_data();
+    let builder = ParquetRecordBatchReaderBuilder::try_new_with_options(
+        Bytes::from(bytes),
+        crate::parquet_filter::reader_options(Some(&crate::FilterExpr::And { filters: vec![] })),
+    )
+    .unwrap();
+    for (column, literal) in literals.into_iter().enumerate() {
+        for op in ["eq", "ne", "lt", "le", "gt", "ge"] {
+            let filter: crate::FilterExpr = serde_json::from_value(json!({
+                "op":"compare","column":format!("c{column}"),"comparison":op,"value":literal
+            }))
+            .unwrap();
+            let prepared = filter.prepare(builder.schema()).unwrap();
+            for group in 0..3 {
+                let matches = prepared.evaluate(&batch.slice(group * 100, 100)).unwrap();
+                if !prepared.may_match(builder.metadata().row_group(group)) {
+                    assert_eq!(matches.true_count(), 0, "{filter:?} group={group}");
+                }
+                let selection =
+                    crate::parquet_filter::select_pages(&prepared, builder.metadata(), group);
+                let selectors = Vec::<parquet::arrow::arrow_reader::RowSelector>::from(selection);
+                let mut offset = 0;
+                for selector in &selectors {
+                    if selector.skip {
+                        for row in offset..offset + selector.row_count {
+                            assert!(
+                                matches.is_null(row) || !matches.value(row),
+                                "{filter:?} row={row}"
+                            );
+                        }
+                    }
+                    offset += selector.row_count;
+                }
+                assert_eq!(offset, 100);
+                if op == "ge" {
+                    assert_eq!(
+                        prepared.may_match(builder.metadata().row_group(group)),
+                        group == 2,
+                        "{filter:?}"
+                    );
+                    let skipped: usize = selectors
+                        .iter()
+                        .filter(|s| s.skip)
+                        .map(|s| s.row_count)
+                        .sum();
+                    assert_eq!(skipped, if group == 2 { 90 } else { 100 }, "{filter:?}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn typed_range_scans_do_not_fetch_excluded_predicate_pages() {
+    let (bytes, _, literals) = typed_statistics_data();
+    let builder = ParquetRecordBatchReaderBuilder::try_new_with_options(
+        Bytes::from(bytes.clone()),
+        crate::parquet_filter::reader_options(Some(&crate::FilterExpr::And { filters: vec![] })),
+    )
+    .unwrap();
+    for (column, literal) in literals.into_iter().enumerate() {
+        let reads = Arc::new(Mutex::new(Vec::new()));
+        let recorded = reads.clone();
+        let data = bytes.clone();
+        let length = data.len() as i64;
+        let request: ScanRequest = serde_json::from_value(json!({
+            "columns":["row","row"], "row_offset":2,
+            "filter":{"op":"compare","column":format!("c{column}"),"comparison":"ge","value":literal}
+        })).unwrap();
+        let options = StreamOptions {
+            row_limit: Some(3),
+            ..Default::default()
+        };
+        let output = ParquetCodec
+            .decode_ranges_request(
+                move |ranges| {
+                    Ok(ranges
+                        .iter()
+                        .map(|r| {
+                            let start = r.start.unwrap_or(0);
+                            let start = if start < 0 { length + start } else { start };
+                            let end = r.end.unwrap_or(length);
+                            recorded.lock().unwrap().push((start, end));
+                            data[start as usize..end as usize].to_vec()
+                        })
+                        .collect())
+                },
+                &request,
+                options,
+                CancellationToken::new(),
+            )
+            .unwrap()
+            .collect_batches()
+            .unwrap();
+        let expected = request
+            .apply(
+                ParquetCodec
+                    .decode_reader(
+                        Box::new(Cursor::new(bytes.clone())),
+                        None,
+                        StreamOptions::default(),
+                        CancellationToken::new(),
+                    )
+                    .unwrap(),
+                options,
+                CancellationToken::new(),
+            )
+            .unwrap()
+            .collect_batches()
+            .unwrap();
+        assert_eq!(
+            arrow::compute::concat_batches(&output[0].schema(), output.iter()).unwrap(),
+            arrow::compute::concat_batches(&expected[0].schema(), expected.iter()).unwrap()
+        );
+        assert_eq!(output.iter().map(|b| b.num_rows()).sum::<usize>(), 3);
+        let reads = reads.lock().unwrap();
+        for group in 0..3 {
+            let indexes = builder.metadata().page_index_for_row_group(group);
+            let pages = indexes.offset_index(column).unwrap().page_locations();
+            for page in pages.iter().filter(|p| group < 2 || p.first_row_index < 90) {
+                let end = page.offset + i64::from(page.compressed_page_size);
+                assert!(
+                    !reads.iter().any(|&(a, b)| a < end && b > page.offset),
+                    "column={column} group={group} page={page:?} reads={reads:?}"
+                );
+            }
+        }
+    }
+}

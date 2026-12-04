@@ -814,3 +814,44 @@ fn typed_async_predicates_preserve_nanoseconds_and_decimal_scale() {
         }
     });
 }
+
+#[test]
+fn temporal_decimal_pruning_matches_async_scan_results() {
+    block_on(async {
+        let (bytes, _, literals) = crate::filter_tests::typed_statistics_data();
+        for (column, literal) in literals.into_iter().enumerate() {
+            let file = File {
+                bytes: bytes.clone(),
+                position: 0,
+                state: Arc::default(),
+            };
+            let request: ScanRequest = serde_json::from_value(serde_json::json!({
+                "columns":["row"], "row_offset":2,
+                "filter":{"op":"compare","column":format!("c{column}"),"comparison":"ge","value":literal}
+            })).unwrap();
+            let mut stream = ParquetCodec
+                .decode_async_request(
+                    file,
+                    request,
+                    AsyncScanOptions::default(),
+                    CancellationToken::new(),
+                )
+                .await
+                .unwrap();
+            let mut rows = Vec::new();
+            while let Some(batch) = stream.next().await {
+                let batch = batch.unwrap();
+                rows.extend_from_slice(
+                    batch
+                        .column(0)
+                        .as_any()
+                        .downcast_ref::<arrow::array::Int64Array>()
+                        .unwrap()
+                        .values(),
+                );
+            }
+            assert_eq!(rows, (292..300).collect::<Vec<i64>>(), "column={column}");
+            stream.close().await.unwrap();
+        }
+    });
+}

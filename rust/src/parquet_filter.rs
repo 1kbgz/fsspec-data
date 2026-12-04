@@ -114,7 +114,9 @@ pub(crate) fn select_pages(
                 .map_or(group.num_rows(), |p| p.first_row_index);
             let count = (end - location.first_row_index) as usize;
             let statistics = page_statistics(stats, page, count as u64);
-            if filter.may_match_statistics(count as u64, &|_| Some(&statistics)) {
+            if filter.may_match_statistics(count as u64, &|_| {
+                Some((&statistics, group.column(index).column_descr()))
+            }) {
                 RowSelector::select(count)
             } else {
                 RowSelector::skip(count)
@@ -150,6 +152,13 @@ fn page_statistics(index: &ColumnIndexMetaData, page: usize, rows: u64) -> Stati
         ColumnIndexMetaData::INT64(s) => Statistics::int64(
             s.min_value(page).copied(),
             s.max_value(page).copied(),
+            None,
+            nulls,
+            false,
+        ),
+        ColumnIndexMetaData::FIXED_LEN_BYTE_ARRAY(s) => Statistics::fixed_len_byte_array(
+            s.min_value(page).map(|bytes| bytes.to_vec().into()),
+            s.max_value(page).map(|bytes| bytes.to_vec().into()),
             None,
             nulls,
             false,
