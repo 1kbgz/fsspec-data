@@ -585,3 +585,37 @@ pub unsafe extern "C" fn fixture_watch(url: *const c_char) -> i64 {
         -1
     })
 }
+
+#[no_mangle]
+pub unsafe extern "C" fn fixture_watch_async(url: *const c_char) -> i64 {
+    let result = futures::executor::block_on(async {
+        let (source, path) = open_source(CStr::from_ptr(url).to_str().unwrap(), &FsOptions::new())?;
+        let mut stream = AsyncWatchStream::open(
+            source,
+            path,
+            WatchRequest {
+                batch_size: 1,
+                idle_timeout_ms: Some(500),
+                ..Default::default()
+            },
+            None,
+            CancellationToken::new(),
+        )
+        .await?;
+        let mut rows = 0;
+        let result = async {
+            while let Some(item) = stream.next().await? {
+                rows += item.batch.num_rows() as i64;
+            }
+            assert!(stream.end_reason().is_some());
+            Ok::<_, InterchangeError>(rows)
+        }
+        .await;
+        stream.close().await?;
+        result
+    });
+    result.unwrap_or_else(|e| {
+        eprintln!("{e}");
+        -1
+    })
+}

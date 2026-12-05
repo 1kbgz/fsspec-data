@@ -20,6 +20,7 @@ pub(super) enum Object {
     Registry,
     Watch(Box<super::watches::Reader>),
     AsyncOperation(super::asynchronous::Pending),
+    AsyncWatch(Arc<super::async_watches::Reader>),
     AsyncStream(Arc<super::asynchronous::Reader>),
     AsyncNotify(Mutex<Option<futures::channel::oneshot::Sender<()>>>),
     ViewRenderer(Arc<dyn ViewRenderer>),
@@ -214,6 +215,7 @@ fn run(
             Value::Null,
         ),
         Object::AsyncOperation(pending) => super::asynchronous::operation(pending, op, child),
+        Object::AsyncWatch(reader) => super::async_watches::read(reader.clone(), op),
         Object::AsyncStream(reader) => super::asynchronous::read(reader.clone(), op),
         Object::AsyncNotify(sender) if op == ASYNC_READY => {
             if let Some(sender) = sender.lock().unwrap().take() {
@@ -225,6 +227,7 @@ fn run(
         Object::Source(source) => {
             let path = text(&args, "path")?;
             match op {
+                WATCH_ASYNC => super::async_watches::open(source.clone(), args),
                 WATCH => super::watches::open(source.as_ref(), path, &args),
                 ARRAY_INFO => {
                     let info = source.array_info(path)?;

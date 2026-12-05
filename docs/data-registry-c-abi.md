@@ -305,3 +305,5 @@ last scan reference initiates cleanup; callers requiring completed cleanup await
 cleanup. A legacy blocking callback cannot be interrupted, and
 closing its adapter waits for it to return. Caller cancellation during opening
 initiates cleanup but may precede completion of a legacy callback.
+
+Asynchronous watches use the same operation handles. See the [source watch reference](source-watches.md#c-abi) for capability negotiation and cursor responses.

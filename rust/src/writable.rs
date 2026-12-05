@@ -129,6 +129,18 @@ impl<S: DataSink> DataSource for SinkDataSource<S> {
         self.source.read_array(path, selection, options)
     }
 
+    fn watch_async(
+        self: Arc<Self>,
+        path: String,
+        request: crate::WatchRequest,
+        deadline: Option<std::time::Instant>,
+        cancellation: CancellationToken,
+    ) -> futures::future::BoxFuture<'static, Result<crate::AsyncWatchStream>> {
+        self.source
+            .clone()
+            .watch_async(path, request, deadline, cancellation)
+    }
+
     fn watch(
         &self,
         path: &str,

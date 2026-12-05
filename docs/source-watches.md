@@ -53,13 +53,50 @@ Errors terminate the stream and preserve its last delivered position. The common
 
 `cancel()` is thread-safe and does not wait for a pending read. `close()` requests cancellation, waits for the current call's lock, and releases the reader. Cancellation is checked again after a blocking read, before delivery. A synchronous provider must check cancellation between bounded I/O calls; an uninterruptible storage call can delay close.
 
-This common interface is synchronous. Existing `ManifestTable.watch_async()` remains available. A provider-neutral async watch interface, array/event cursor mapping, and filesystem notification fallbacks are separate work.
+`source.watch_async(path, request=WatchRequest(...), deadline=None)` returns an
+`AsyncSourceWatcher` with the same batches, positions, schema and end reasons. It
+supports `async for`, `async with`, `cancel()` and `await aclose()`. `deadline` is
+an absolute time from `asyncio.get_running_loop().time()`, covering opening, reads
+and time between requests. Expiration raises `TimeoutError`. Explicit cancellation
+ends with `CANCELLED`; cancelling the awaiting Python task raises
+`asyncio.CancelledError`. Neither advances the last delivered position.
+
+```python
+async with await source.watch_async("orders", request=WatchRequest(start=saved)) as watcher:
+    async for item in watcher:
+        await process(item.batch)
+        save_checkpoint(item.position.to_json())
+```
+
+Async watches request one batch at a time, with no prefetch. Concurrent `anext`
+calls fail. Cancellation stops delivery promptly; `aclose()` waits for provider
+cleanup, including outstanding blocking calls. Dropping a watcher initiates
+cleanup without waiting. A cancelled close can be awaited again to finish cleanup.
+The batch byte limit excludes provider allocations and batches retained by callers.
+
+Array/event cursor mapping and filesystem notification fallbacks are not included.
 
 ## Provider implementation
 
 Rust `DataSource::watch` returns `WatchStream`. Its `WatchReader` emits `WatchEvent::Batch(SourceWatchBatch)` or `WatchEvent::End(WatchEnd)` and implements `close`. `WatchStream::new` receives the projected schema, initial position, request and cancellation token. A resumed reader must initially report exactly the requested position. `ManifestDataSource` implements this contract using an existing `ManifestReader`.
 
 Python providers override `watch(path, *, request=None)` and return an object with the iterator methods and properties above. `position` is a `SourcePosition`, and each item is a `SourceWatchBatch`. Exhaustion must set an explicit `WatchEnd`. `cancel()` must be safe to call concurrently with `__next__`; `close()` must be idempotent. The Rust adapter forwards cancellation without acquiring the pending read's lock and closes invalid or failed providers.
+
+Rust providers can override `DataSource::watch_async` and return
+`AsyncWatchStream::new(schema, reader, position, request, deadline, cancellation)`.
+`AsyncWatchReader` returns the same `WatchEvent` values through futures and has an
+async `close`. Dropping a read future must stop delivery. `close` drains pending
+work, and the provider's `Drop` must initiate cleanup without blocking. Consumer
+code can use `AsyncWatchStream::open` to enforce cancellation and deadlines during
+opening. The default source implementation runs synchronous watch calls on managed
+blocking workers. Manifest sources use the native async manifest reader.
+
+Python async providers override `watch_async(path, *, request, deadline)` and return
+an async iterator with `schema`, `position`, `end_reason` and `aclose()`. Registered
+providers run on their registration's asyncio loop, or on their explicit
+`asyncio_loop`. Provider cleanup runs on that loop too. Synchronous Python providers
+need no new methods. For example, Kafka's synchronous watch adapter works through
+the managed fallback.
 
 ## C ABI
 
@@ -73,3 +110,23 @@ Source factory responses advertise `"watch": 1`. Handle layout and ABI version s
 | `WATCH_CLOSE` (112)  | Watch  | `null`                          | Requests cancellation, drains the synchronous call, closes the reader                   |
 
 Returned handles, buffers, schemas and Arrow streams are released through their producing module's callbacks. Calls on one watch are serialized except cancellation, which must remain independently callable. Cancellation forwarding uses the existing managed runtime.
+
+Source factories advertise `"async_watch": 1` for asynchronous watches. Without it,
+consumers adapt the synchronous watch capability on managed workers. Providers
+without either capability receive no watch calls.
+
+`WATCH_ASYNC` (113) accepts `{"path": ..., "request": ..., "timeout_ms": ...}`
+and returns an operation handle. Taking its result returns an owned async watch
+handle, projected Arrow schema and initial position JSON. The optional timeout is
+a nonnegative duration from submission, including time between batch requests.
+
+Async watch handles accept `ASYNC_NEXT` (101) and `ASYNC_CLOSE` (102). Their operation
+handles use the existing state, take, cancel, subscribe, drain and notification
+[protocol](data-registry-c-abi.md#asynchronous-source-scans). Taking a next result
+returns `{"position": ...}` with one owned Arrow batch, or `{"end": ...}`. Consumers
+persist only positions from batches they have processed. Taking a close result
+confirms provider cleanup has completed. Releasing the last watch reference
+requests cancellation. Releasing an operation reference does not cancel it.
+
+Foreign executors can schedule work through notification callbacks. Native exports
+use the fsspec-rs managed dispatcher. Neither C ABI layout nor version changes.

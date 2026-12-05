@@ -3,6 +3,7 @@ mod async_file;
 mod async_parquet;
 mod async_source;
 mod async_tables;
+mod async_watch;
 mod codecs;
 mod extensions;
 mod filters;

@@ -36,6 +36,7 @@ pub(super) fn open_source(
     )?;
     Ok((
         Arc::new(ForeignSource {
+            async_watching: response.json()?.get("async_watch").and_then(Value::as_u64) == Some(1),
             watching: response.json()?.get("watch").and_then(Value::as_u64) == Some(1),
             arrays: response.json()?.get("array").and_then(Value::as_u64) == Some(1),
             asynchronous: response.json()?.get("async_scan").and_then(Value::as_u64) == Some(1),
@@ -70,6 +71,7 @@ impl DataSinkFactory for ForeignSinkFactory {
     }
 }
 struct ForeignSource {
+    async_watching: bool,
     watching: bool,
     arrays: bool,
     asynchronous: bool,
@@ -77,6 +79,28 @@ struct ForeignSource {
     capabilities: Option<super::scans::Capabilities>,
 }
 impl DataSource for ForeignSource {
+    fn watch_async(
+        self: Arc<Self>,
+        path: String,
+        request: WatchRequest,
+        deadline: Option<std::time::Instant>,
+        cancellation: CancellationToken,
+    ) -> futures::future::BoxFuture<'static, Result<AsyncWatchStream>> {
+        if !self.async_watching {
+            return crate::async_watch::watch_sync_async(
+                self,
+                path,
+                request,
+                deadline,
+                cancellation,
+            );
+        }
+        Box::pin(async move {
+            super::async_watches::foreign_open(&self.handle, path, request, deadline, cancellation)
+                .await
+        })
+    }
+
     fn watch(
         &self,
         path: &str,

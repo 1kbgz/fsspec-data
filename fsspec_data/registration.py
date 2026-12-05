@@ -163,6 +163,19 @@ def _document(value):
 
 
 class _NativeSource(DataSource):
+    async def watch_async(self, path, *, request=None, deadline=None):
+        import asyncio
+        import math
+
+        from .async_watch import AsyncSourceWatcher
+        from .source_watch import WatchRequest
+
+        if deadline is not None and not math.isfinite(deadline):
+            raise ValueError("deadline must be finite")
+        timeout = None if deadline is None else max(0.0, deadline - asyncio.get_running_loop().time())
+        schema, position, native = await self._source.watch_async(path, (request or WatchRequest()).to_json(), timeout)
+        return AsyncSourceWatcher(schema, position, native)
+
     def watch(self, path, *, request=None):
         from .source_watch import SourceWatcher, WatchRequest
 

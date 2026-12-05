@@ -61,6 +61,9 @@ class SinkDataSource(DataSource):
             writable = writable | {Facet.TABLE}
         return replace(node, writable=writable)
 
+    async def watch_async(self, path, *, request=None, deadline=None):
+        return await self.source.watch_async(path, request=request, deadline=deadline)
+
     def watch(self, path, *, request=None):
         return self.source.watch(path, request=request)
 

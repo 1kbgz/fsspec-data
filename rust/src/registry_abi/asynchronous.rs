@@ -28,7 +28,7 @@ pub(super) struct Reader {
     stream: Arc<tokio::sync::Mutex<AsyncSourceStream>>,
     cancellation: CancellationToken,
 }
-fn pending(task: Task<Response>, cancellation: CancellationToken) -> Result<Response> {
+pub(super) fn pending(task: Task<Response>, cancellation: CancellationToken) -> Result<Response> {
     object_response(
         Object::AsyncOperation(Pending { task, cancellation }),
         Value::Null,
@@ -161,7 +161,7 @@ pub(super) fn read(reader: Arc<Reader>, op: u32) -> Result<Response> {
 }
 
 // Imported operations retain their callback until notification or release.
-async fn wait(handle: &Handle) -> Result<Response> {
+pub(super) async fn wait(handle: &Handle) -> Result<Response> {
     let (send, receive) = oneshot::channel();
     let callback = export(Object::AsyncNotify(Mutex::new(Some(send))));
     handle.call(ASYNC_SUBSCRIBE, Value::Null, Some(&callback), None, None)?;
@@ -171,7 +171,7 @@ async fn wait(handle: &Handle) -> Result<Response> {
         .map_err(|_| invalid("async provider dropped notification"))?;
     handle.call(ASYNC_TAKE, Value::Null, None, None, None)
 }
-struct CancelOperation(Handle, bool);
+pub(super) struct CancelOperation(pub Handle, pub bool);
 impl Drop for CancelOperation {
     fn drop(&mut self) {
         if !self.1 {
