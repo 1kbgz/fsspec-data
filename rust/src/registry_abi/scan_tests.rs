@@ -365,3 +365,57 @@ fn cancelling_before_import_releases_the_foreign_stream() {
     ));
     assert_eq!(drops.load(Ordering::SeqCst), 1);
 }
+
+#[test]
+fn async_imported_sources_preserve_requests_and_legacy_fallback() {
+    futures::executor::block_on(async {
+        for asynchronous in [false, true] {
+            let (mut source, _, drops) =
+                source(json!({"version":1,"literal_types":["decimal"]}), false);
+            source.asynchronous = asynchronous;
+            let mut stream = Arc::new(source)
+                .scan_async(
+                    "rows.parquet".into(),
+                    request("and"),
+                    SourceScanOptions {
+                        stream: options(),
+                        ..Default::default()
+                    },
+                    CancellationToken::new(),
+                )
+                .await
+                .unwrap();
+            let batch = stream.next().await.unwrap().unwrap();
+            assert_eq!(batch.num_rows(), 1);
+            assert_eq!(batch.num_columns(), 2);
+            assert_eq!(
+                batch
+                    .column(0)
+                    .as_any()
+                    .downcast_ref::<StringArray>()
+                    .unwrap()
+                    .value(0),
+                "d"
+            );
+            assert!(stream.next().await.unwrap().is_none());
+            stream.close().await.unwrap();
+            stream.close().await.unwrap();
+            assert!(drops.load(Ordering::SeqCst) > 0);
+        }
+        let (mut source, _, _) = source(json!({"version":1,"literal_types":["decimal"]}), true);
+        source.asynchronous = true;
+        let error = Arc::new(source)
+            .scan_async(
+                "rows.parquet".into(),
+                request("and"),
+                Default::default(),
+                CancellationToken::new(),
+            )
+            .await
+            .err()
+            .unwrap();
+        assert!(
+            matches!(error, InterchangeError::Operation(ref error) if error.kind() == ErrorKind::Unavailable && error.retry_safe())
+        );
+    });
+}
