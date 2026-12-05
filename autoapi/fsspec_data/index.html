@@ -266,6 +266,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="source_watch/index.html">
+      <span class="fd-link-text">fsspec_data.source_watch</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="tables/index.html">
       <span class="fd-link-text">fsspec_data.tables</span>
     </a>
@@ -378,6 +383,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="tests/test_sink_contract/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_sink_contract</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="tests/test_source_watch/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_source_watch</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -661,6 +671,9 @@
     <a href="#fsspec_data.DataSource">DataSource</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSource.watch">DataSource.watch()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.DataSource.array_info">DataSource.array_info()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -713,6 +726,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.Facet.ARRAY">Facet.ARRAY</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.Facet.WATCH">Facet.WATCH</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.Facet.RAW">Facet.RAW</a>
@@ -1486,6 +1502,96 @@
     <a href="#fsspec_data.DataWriter.__exit__">DataWriter.__exit__()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SourcePosition">SourcePosition</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourcePosition.source">SourcePosition.source</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourcePosition.path">SourcePosition.path</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourcePosition.generation">SourcePosition.generation</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourcePosition.cursor">SourcePosition.cursor</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourcePosition.to_json">SourcePosition.to_json()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourcePosition.from_json">SourcePosition.from_json()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SourceWatchBatch">SourceWatchBatch</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatchBatch.batch">SourceWatchBatch.batch</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatchBatch.position">SourceWatchBatch.position</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SourceWatcher">SourceWatcher</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher._native">SourceWatcher._native</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.schema">SourceWatcher.schema</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.position">SourceWatcher.position</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.end_reason">SourceWatcher.end_reason</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.__iter__">SourceWatcher.__iter__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.__next__">SourceWatcher.__next__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.cancel">SourceWatcher.cancel()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.close">SourceWatcher.close()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.__enter__">SourceWatcher.__enter__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.__exit__">SourceWatcher.__exit__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.WatchRequest">WatchRequest</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.start">WatchRequest.start</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.columns">WatchRequest.columns</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.batch_size">WatchRequest.batch_size</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.max_batch_bytes">WatchRequest.max_batch_bytes</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.poll_interval_ms">WatchRequest.poll_interval_ms</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.idle_timeout_ms">WatchRequest.idle_timeout_ms</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.to_json">WatchRequest.to_json()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.from_json">WatchRequest.from_json()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.AsyncTableWatcher">AsyncTableWatcher</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -1571,6 +1677,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.ManifestTable._identity">ManifestTable._identity</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestTable.as_source">ManifestTable.as_source()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.ManifestTable.snapshot">ManifestTable.snapshot()</a>
@@ -2023,6 +2132,9 @@
     <a href="#fsspec_data.SinkDataSource._node">SinkDataSource._node()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SinkDataSource.watch">SinkDataSource.watch()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.SinkDataSource.describe">SinkDataSource.describe()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -2105,6 +2217,7 @@
 <li class="toctree-l1"><a class="reference internal" href="scan_identity/index.html">fsspec_data.scan_identity</a></li>
 <li class="toctree-l1"><a class="reference internal" href="schema/index.html">fsspec_data.schema</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sink/index.html">fsspec_data.sink</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source_watch/index.html">fsspec_data.source_watch</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tables/index.html">fsspec_data.tables</a></li>
 <li class="toctree-l1"><a class="reference internal" href="tests/index.html">fsspec_data.tests</a></li>
 <li class="toctree-l1"><a class="reference internal" href="view/index.html">fsspec_data.view</a></li>
@@ -2314,6 +2427,18 @@
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataWriter" title="fsspec_data.DataWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataWriter</span></code></a></p></td>
 <td><p>Positioned Arrow writes; receipts and recovery stay backend-specific.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourcePosition" title="fsspec_data.SourcePosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourcePosition</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourceWatchBatch" title="fsspec_data.SourceWatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatchBatch</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourceWatcher" title="fsspec_data.SourceWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatcher</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchRequest" title="fsspec_data.WatchRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchRequest</span></code></a></p></td>
+<td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.AsyncTableWatcher" title="fsspec_data.AsyncTableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AsyncTableWatcher</span></code></a></p></td>
 <td><p>Async batches with resumable checkpoints. Closing drains in-flight work.</p></td>
@@ -2706,6 +2831,11 @@ must be asynchronous or operate on a cached cursor without I/O.</p>
 <dd><p>A backend that describes its nodes. Methods for facets a backend never offers keep
 their defaults, which raise <code class="docutils literal notranslate"><span class="pre">FacetNotSupportedError</span></code>.</p>
 <dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.DataSource.watch">
+<span class="sig-name descname"><span class="pre">watch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/describe.html#DataSource.watch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DataSource.watch" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.DataSource.array_info">
 <span class="sig-name descname"><span class="pre">array_info</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/describe.html#DataSource.array_info"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DataSource.array_info" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
@@ -2806,6 +2936,11 @@ view does not show the same rows twice.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.Facet.ARRAY">
 <span class="sig-name descname"><span class="pre">ARRAY</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'array'</span></em><a class="headerlink" href="#fsspec_data.Facet.ARRAY" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.Facet.WATCH">
+<span class="sig-name descname"><span class="pre">WATCH</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'watch'</span></em><a class="headerlink" href="#fsspec_data.Facet.WATCH" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -4212,6 +4347,156 @@ an exception aborts. Uncertain publications retain backend recovery information.
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.SourcePosition">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">SourcePosition</span></span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#SourcePosition"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SourcePosition" title="Link to this definition">¶</a></dt>
+<dd><dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.SourcePosition.source">
+<span class="sig-name descname"><span class="pre">source</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.SourcePosition.source" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.SourcePosition.path">
+<span class="sig-name descname"><span class="pre">path</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.SourcePosition.path" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.SourcePosition.generation">
+<span class="sig-name descname"><span class="pre">generation</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.SourcePosition.generation" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.SourcePosition.cursor">
+<span class="sig-name descname"><span class="pre">cursor</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Any</span></em><a class="headerlink" href="#fsspec_data.SourcePosition.cursor" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SourcePosition.to_json">
+<span class="sig-name descname"><span class="pre">to_json</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#SourcePosition.to_json"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SourcePosition.to_json" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SourcePosition.from_json">
+<em class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">from_json</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#SourcePosition.from_json"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SourcePosition.from_json" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatchBatch">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">SourceWatchBatch</span></span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#SourceWatchBatch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SourceWatchBatch" title="Link to this definition">¶</a></dt>
+<dd><dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatchBatch.batch">
+<span class="sig-name descname"><span class="pre">batch</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">pyarrow.RecordBatch</span></em><a class="headerlink" href="#fsspec_data.SourceWatchBatch.batch" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatchBatch.position">
+<span class="sig-name descname"><span class="pre">position</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.SourcePosition" title="fsspec_data.SourcePosition"><span class="pre">SourcePosition</span></a></em><a class="headerlink" href="#fsspec_data.SourceWatchBatch.position" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatcher">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">SourceWatcher</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">native</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#SourceWatcher"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SourceWatcher" title="Link to this definition">¶</a></dt>
+<dd><dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatcher._native">
+<span class="sig-name descname"><span class="pre">_native</span></span><a class="headerlink" href="#fsspec_data.SourceWatcher._native" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatcher.schema">
+<span class="sig-name descname"><span class="pre">schema</span></span><a class="headerlink" href="#fsspec_data.SourceWatcher.schema" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatcher.position">
+<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">position</span></span><a class="headerlink" href="#fsspec_data.SourceWatcher.position" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatcher.end_reason">
+<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">end_reason</span></span><a class="headerlink" href="#fsspec_data.SourceWatcher.end_reason" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatcher.__iter__">
+<span class="sig-name descname"><span class="pre">__iter__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#SourceWatcher.__iter__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SourceWatcher.__iter__" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatcher.__next__">
+<span class="sig-name descname"><span class="pre">__next__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#SourceWatcher.__next__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SourceWatcher.__next__" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatcher.cancel">
+<span class="sig-name descname"><span class="pre">cancel</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#SourceWatcher.cancel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SourceWatcher.cancel" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatcher.close">
+<span class="sig-name descname"><span class="pre">close</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#SourceWatcher.close"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SourceWatcher.close" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatcher.__enter__">
+<span class="sig-name descname"><span class="pre">__enter__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#SourceWatcher.__enter__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SourceWatcher.__enter__" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SourceWatcher.__exit__">
+<span class="sig-name descname"><span class="pre">__exit__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#SourceWatcher.__exit__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SourceWatcher.__exit__" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.WatchRequest">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">WatchRequest</span></span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#WatchRequest"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.WatchRequest" title="Link to this definition">¶</a></dt>
+<dd><dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.WatchRequest.start">
+<span class="sig-name descname"><span class="pre">start</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#fsspec_data.SourcePosition" title="fsspec_data.SourcePosition"><span class="pre">SourcePosition</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.WatchRequest.start" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.WatchRequest.columns">
+<span class="sig-name descname"><span class="pre">columns</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.WatchRequest.columns" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.WatchRequest.batch_size">
+<span class="sig-name descname"><span class="pre">batch_size</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1024</span></em><a class="headerlink" href="#fsspec_data.WatchRequest.batch_size" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.WatchRequest.max_batch_bytes">
+<span class="sig-name descname"><span class="pre">max_batch_bytes</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">67108864</span></em><a class="headerlink" href="#fsspec_data.WatchRequest.max_batch_bytes" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.WatchRequest.poll_interval_ms">
+<span class="sig-name descname"><span class="pre">poll_interval_ms</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">100</span></em><a class="headerlink" href="#fsspec_data.WatchRequest.poll_interval_ms" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.WatchRequest.idle_timeout_ms">
+<span class="sig-name descname"><span class="pre">idle_timeout_ms</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.WatchRequest.idle_timeout_ms" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.WatchRequest.to_json">
+<span class="sig-name descname"><span class="pre">to_json</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#WatchRequest.to_json"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.WatchRequest.to_json" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.WatchRequest.from_json">
+<em class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">from_json</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/source_watch.html#WatchRequest.from_json"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.WatchRequest.from_json" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.AsyncTableWatcher">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">AsyncTableWatcher</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pyarrow.Schema</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">native</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">position</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.WatchPosition" title="fsspec_data.WatchPosition"><span class="pre">WatchPosition</span></a></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/tables.html#AsyncTableWatcher"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.AsyncTableWatcher" title="Link to this definition">¶</a></dt>
 <dd><p>Async batches with resumable checkpoints. Closing drains in-flight work.</p>
@@ -4360,6 +4645,12 @@ create-if-absent and consistent reads; capability support is not certification.<
 <dt class="sig sig-object py" id="fsspec_data.ManifestTable._identity">
 <span class="sig-name descname"><span class="pre">_identity</span></span><a class="headerlink" href="#fsspec_data.ManifestTable._identity" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.ManifestTable.as_source">
+<span class="sig-name descname"><span class="pre">as_source</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/tables.html#ManifestTable.as_source"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ManifestTable.as_source" title="Link to this definition">¶</a></dt>
+<dd><p>Expose this table through registered-source scan, metadata and watch facets.</p>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.ManifestTable.snapshot">
@@ -5317,6 +5608,11 @@ path can open a create writer; it does not add an unpublished node to listings.<
 <dd></dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.SinkDataSource.watch">
+<span class="sig-name descname"><span class="pre">watch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/writable.html#SinkDataSource.watch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SinkDataSource.watch" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.SinkDataSource.describe">
 <span class="sig-name descname"><span class="pre">describe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="describe/index.html#fsspec_data.describe.Node" title="fsspec_data.describe.Node"><span class="pre">fsspec_data.describe.Node</span></a></span></span><a class="reference internal" href="../../_modules/fsspec_data/writable.html#SinkDataSource.describe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.SinkDataSource.describe" title="Link to this definition">¶</a></dt>
 <dd><p>Describes the node at <code class="docutils literal notranslate"><span class="pre">path</span></code>, including paths that no listing returns.</p>
@@ -5635,6 +5931,9 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.DataSource">DataSource</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSource.watch">DataSource.watch()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.DataSource.array_info">DataSource.array_info()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -5687,6 +5986,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.Facet.ARRAY">Facet.ARRAY</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.Facet.WATCH">Facet.WATCH</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.Facet.RAW">Facet.RAW</a>
@@ -6460,6 +6762,96 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.DataWriter.__exit__">DataWriter.__exit__()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SourcePosition">SourcePosition</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourcePosition.source">SourcePosition.source</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourcePosition.path">SourcePosition.path</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourcePosition.generation">SourcePosition.generation</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourcePosition.cursor">SourcePosition.cursor</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourcePosition.to_json">SourcePosition.to_json()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourcePosition.from_json">SourcePosition.from_json()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SourceWatchBatch">SourceWatchBatch</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatchBatch.batch">SourceWatchBatch.batch</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatchBatch.position">SourceWatchBatch.position</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.SourceWatcher">SourceWatcher</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher._native">SourceWatcher._native</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.schema">SourceWatcher.schema</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.position">SourceWatcher.position</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.end_reason">SourceWatcher.end_reason</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.__iter__">SourceWatcher.__iter__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.__next__">SourceWatcher.__next__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.cancel">SourceWatcher.cancel()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.close">SourceWatcher.close()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.__enter__">SourceWatcher.__enter__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SourceWatcher.__exit__">SourceWatcher.__exit__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.WatchRequest">WatchRequest</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.start">WatchRequest.start</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.columns">WatchRequest.columns</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.batch_size">WatchRequest.batch_size</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.max_batch_bytes">WatchRequest.max_batch_bytes</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.poll_interval_ms">WatchRequest.poll_interval_ms</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.idle_timeout_ms">WatchRequest.idle_timeout_ms</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.to_json">WatchRequest.to_json()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.WatchRequest.from_json">WatchRequest.from_json()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.AsyncTableWatcher">AsyncTableWatcher</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -6545,6 +6937,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.ManifestTable._identity">ManifestTable._identity</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestTable.as_source">ManifestTable.as_source()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.ManifestTable.snapshot">ManifestTable.snapshot()</a>
@@ -6995,6 +7390,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.SinkDataSource._node">SinkDataSource._node()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.SinkDataSource.watch">SinkDataSource.watch()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.SinkDataSource.describe">SinkDataSource.describe()</a>

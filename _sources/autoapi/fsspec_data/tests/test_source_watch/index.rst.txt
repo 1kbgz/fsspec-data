@@ -1,0 +1,31 @@
+fsspec_data.tests.test_source_watch
+===================================
+
+.. py:module:: fsspec_data.tests.test_source_watch
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_source_watch.publish
+   fsspec_data.tests.test_source_watch.test_manifest_source_resume_projection_and_completion
+   fsspec_data.tests.test_source_watch.test_manifest_replacement_idle_and_limits
+   fsspec_data.tests.test_source_watch.test_python_provider_relay_cancels_blocked_native_consumer
+   fsspec_data.tests.test_source_watch.test_invalid_python_watch_metadata_closes_provider
+
+
+Module Contents
+---------------
+
+.. py:function:: publish(table, values, mode='create', complete=False)
+
+.. py:function:: test_manifest_source_resume_projection_and_completion(tmp_path)
+
+.. py:function:: test_manifest_replacement_idle_and_limits(tmp_path)
+
+.. py:function:: test_python_provider_relay_cancels_blocked_native_consumer(tmp_path)
+
+.. py:function:: test_invalid_python_watch_metadata_closes_provider()
+

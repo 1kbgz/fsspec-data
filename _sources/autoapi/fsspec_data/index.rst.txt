@@ -26,6 +26,7 @@ Submodules
    /autoapi/fsspec_data/scan_identity/index
    /autoapi/fsspec_data/schema/index
    /autoapi/fsspec_data/sink/index
+   /autoapi/fsspec_data/source_watch/index
    /autoapi/fsspec_data/tables/index
    /autoapi/fsspec_data/tests/index
    /autoapi/fsspec_data/view/index
@@ -114,6 +115,10 @@ Classes
    fsspec_data.SchemaResolverRegistry
    fsspec_data.DataSink
    fsspec_data.DataWriter
+   fsspec_data.SourcePosition
+   fsspec_data.SourceWatchBatch
+   fsspec_data.SourceWatcher
+   fsspec_data.WatchRequest
    fsspec_data.AsyncTableWatcher
    fsspec_data.BatchReceipt
    fsspec_data.CleanupReport
@@ -403,6 +408,9 @@ Package Contents
    their defaults, which raise ``FacetNotSupportedError``.
 
 
+   .. py:method:: watch(path: str, *, request=None)
+
+
    .. py:method:: array_info(path: str)
 
 
@@ -500,6 +508,11 @@ Package Contents
 
    .. py:attribute:: ARRAY
       :value: 'array'
+
+
+
+   .. py:attribute:: WATCH
+      :value: 'watch'
 
 
 
@@ -1671,6 +1684,120 @@ Package Contents
    .. py:method:: __exit__(exc_type: type[BaseException] | None, exc: BaseException | None, traceback: types.TracebackType | None) -> None
 
 
+.. py:class:: SourcePosition
+
+   .. py:attribute:: source
+      :type:  str
+
+
+   .. py:attribute:: path
+      :type:  str
+
+
+   .. py:attribute:: generation
+      :type:  str
+
+
+   .. py:attribute:: cursor
+      :type:  Any
+
+
+   .. py:method:: to_json()
+
+
+   .. py:method:: from_json(text)
+      :classmethod:
+
+
+
+.. py:class:: SourceWatchBatch
+
+   .. py:attribute:: batch
+      :type:  pyarrow.RecordBatch
+
+
+   .. py:attribute:: position
+      :type:  SourcePosition
+
+
+.. py:class:: SourceWatcher(native)
+
+   .. py:attribute:: _native
+
+
+   .. py:attribute:: schema
+
+
+   .. py:property:: position
+
+
+   .. py:property:: end_reason
+
+
+   .. py:method:: __iter__()
+
+
+   .. py:method:: __next__()
+
+
+   .. py:method:: cancel()
+
+
+   .. py:method:: close()
+
+
+   .. py:method:: __enter__()
+
+
+   .. py:method:: __exit__(*args)
+
+
+.. py:class:: WatchRequest
+
+   .. py:attribute:: start
+      :type:  SourcePosition | None
+      :value: None
+
+
+
+   .. py:attribute:: columns
+      :type:  list[str] | None
+      :value: None
+
+
+
+   .. py:attribute:: batch_size
+      :type:  int
+      :value: 1024
+
+
+
+   .. py:attribute:: max_batch_bytes
+      :type:  int
+      :value: 67108864
+
+
+
+   .. py:attribute:: poll_interval_ms
+      :type:  int
+      :value: 100
+
+
+
+   .. py:attribute:: idle_timeout_ms
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:method:: to_json()
+
+
+   .. py:method:: from_json(text)
+      :classmethod:
+
+
+
 .. py:class:: AsyncTableWatcher(schema: pyarrow.Schema, native: Any, position: WatchPosition)
 
    Async batches with resumable checkpoints. Closing drains in-flight work.
@@ -1799,6 +1926,12 @@ Package Contents
 
 
    .. py:attribute:: _identity
+
+
+   .. py:method:: as_source(path='')
+
+      Expose this table through registered-source scan, metadata and watch facets.
+
 
 
    .. py:method:: snapshot(generation: int | None = None, *, cache_bytes: int = 0) -> TableSnapshot
@@ -2677,6 +2810,9 @@ Package Contents
 
 
    .. py:method:: _node(node: fsspec_data.describe.Node) -> fsspec_data.describe.Node
+
+
+   .. py:method:: watch(path, *, request=None)
 
 
    .. py:method:: describe(path: str) -> fsspec_data.describe.Node

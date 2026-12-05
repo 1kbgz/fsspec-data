@@ -164,6 +164,9 @@ Module Contents
    their defaults, which raise ``FacetNotSupportedError``.
 
 
+   .. py:method:: watch(path, *, request=None)
+
+
    .. py:method:: array_info(path)
 
 

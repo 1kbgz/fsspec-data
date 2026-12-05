@@ -1,0 +1,139 @@
+fsspec_data.source_watch
+========================
+
+.. py:module:: fsspec_data.source_watch
+
+.. autoapi-nested-parse::
+
+   Resumable watches shared by registered data sources.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.source_watch.SourcePosition
+   fsspec_data.source_watch.WatchRequest
+   fsspec_data.source_watch.SourceWatchBatch
+   fsspec_data.source_watch.SourceWatcher
+
+
+Module Contents
+---------------
+
+.. py:class:: SourcePosition
+
+   .. py:attribute:: source
+      :type:  str
+
+
+   .. py:attribute:: path
+      :type:  str
+
+
+   .. py:attribute:: generation
+      :type:  str
+
+
+   .. py:attribute:: cursor
+      :type:  Any
+
+
+   .. py:method:: to_json()
+
+
+   .. py:method:: from_json(text)
+      :classmethod:
+
+
+
+.. py:class:: WatchRequest
+
+   .. py:attribute:: start
+      :type:  SourcePosition | None
+      :value: None
+
+
+
+   .. py:attribute:: columns
+      :type:  list[str] | None
+      :value: None
+
+
+
+   .. py:attribute:: batch_size
+      :type:  int
+      :value: 1024
+
+
+
+   .. py:attribute:: max_batch_bytes
+      :type:  int
+      :value: 67108864
+
+
+
+   .. py:attribute:: poll_interval_ms
+      :type:  int
+      :value: 100
+
+
+
+   .. py:attribute:: idle_timeout_ms
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:method:: to_json()
+
+
+   .. py:method:: from_json(text)
+      :classmethod:
+
+
+
+.. py:class:: SourceWatchBatch
+
+   .. py:attribute:: batch
+      :type:  pyarrow.RecordBatch
+
+
+   .. py:attribute:: position
+      :type:  SourcePosition
+
+
+.. py:class:: SourceWatcher(native)
+
+   .. py:attribute:: _native
+
+
+   .. py:attribute:: schema
+
+
+   .. py:property:: position
+
+
+   .. py:property:: end_reason
+
+
+   .. py:method:: __iter__()
+
+
+   .. py:method:: __next__()
+
+
+   .. py:method:: cancel()
+
+
+   .. py:method:: close()
+
+
+   .. py:method:: __enter__()
+
+
+   .. py:method:: __exit__(*args)
+
+

@@ -181,6 +181,12 @@ Module Contents
    .. py:attribute:: _identity
 
 
+   .. py:method:: as_source(path='')
+
+      Expose this table through registered-source scan, metadata and watch facets.
+
+
+
    .. py:method:: snapshot(generation: int | None = None, *, cache_bytes: int = 0) -> TableSnapshot
 
       Resolve latest publication or a saved generation without directory listing.

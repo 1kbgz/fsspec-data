@@ -60,6 +60,11 @@ Module Contents
 
 
 
+   .. py:attribute:: WATCH
+      :value: 'watch'
+
+
+
    .. py:attribute:: RAW
       :value: 'raw'
 
@@ -117,6 +122,9 @@ Module Contents
 
    A backend that describes its nodes. Methods for facets a backend never offers keep
    their defaults, which raise ``FacetNotSupportedError``.
+
+
+   .. py:method:: watch(path: str, *, request=None)
 
 
    .. py:method:: array_info(path: str)

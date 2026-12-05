@@ -28,7 +28,7 @@
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="fsspec_data.tests" href="../tests/index.html" />
-    <link rel="prev" title="fsspec_data.sink" href="../sink/index.html" />
+    <link rel="prev" title="fsspec_data.source_watch" href="../source_watch/index.html" />
     <script>
       (function () {
         var root = document.documentElement;
@@ -266,6 +266,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../source_watch/index.html">
+      <span class="fd-link-text">fsspec_data.source_watch</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link fd-current" href="#">
       <span class="fd-link-text">fsspec_data.tables</span>
     </a>
@@ -378,6 +383,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_sink_contract/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_sink_contract</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_source_watch/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_source_watch</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -569,6 +579,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.tables.ManifestTable._identity">ManifestTable._identity</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.tables.ManifestTable.as_source">ManifestTable.as_source()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.tables.ManifestTable.snapshot">ManifestTable.snapshot()</a>
@@ -1109,6 +1122,12 @@ create-if-absent and consistent reads; capability support is not certification.<
 <dt class="sig sig-object py" id="fsspec_data.tables.ManifestTable._identity">
 <span class="sig-name descname"><span class="pre">_identity</span></span><a class="headerlink" href="#fsspec_data.tables.ManifestTable._identity" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.tables.ManifestTable.as_source">
+<span class="sig-name descname"><span class="pre">as_source</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/tables.html#ManifestTable.as_source"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.tables.ManifestTable.as_source" title="Link to this definition">¶</a></dt>
+<dd><p>Expose this table through registered-source scan, metadata and watch facets.</p>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.tables.ManifestTable.snapshot">
@@ -1652,11 +1671,11 @@ that batch. Local blocking calls and decoder work finish before cleanup returns.
 
       </div>
 <nav class="fd-pagination" aria-label="Pagination">
-  <a class="fd-pagination-card fd-pagination-prev" href="../sink/index.html" title="Previous: fsspec_data.sink">
+  <a class="fd-pagination-card fd-pagination-prev" href="../source_watch/index.html" title="Previous: fsspec_data.source_watch">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="m15 18-6-6 6-6"/></svg>
     <span class="fd-pagination-text">
       <span class="fd-pagination-label">Previous</span>
-      <span class="fd-pagination-title">fsspec_data.sink</span>
+      <span class="fd-pagination-title">fsspec_data.source_watch</span>
     </span>
   </a>
   <a class="fd-pagination-card fd-pagination-next" href="../tests/index.html" title="Next: fsspec_data.tests">
@@ -1786,6 +1805,9 @@ that batch. Local blocking calls and decoder work finish before cleanup returns.
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.tables.ManifestTable._identity">ManifestTable._identity</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.tables.ManifestTable.as_source">ManifestTable.as_source()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.tables.ManifestTable.snapshot">ManifestTable.snapshot()</a>
