@@ -49,7 +49,7 @@ Module Contents
       :async:
 
 
-      Scan asynchronously with selection and limits; requires backend support.
+      Scan without blocking the caller; synchronous providers use worker threads.
 
 
 

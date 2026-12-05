@@ -209,6 +209,14 @@ Module Contents
 
 
 
+   .. py:method:: scan_async(path, *, columns=None, row_offset=0, request=None, batch_size=1024, row_limit=None, byte_limit=None, max_range_bytes=64 * 1024 * 1024, max_batch_bytes=64 * 1024 * 1024, read_chunk_size=1024 * 1024, deadline=None)
+      :async:
+
+
+      Scan without blocking the caller; synchronous providers use worker threads.
+
+
+
    .. py:method:: open_raw(path)
 
 

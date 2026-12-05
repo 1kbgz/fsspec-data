@@ -1071,8 +1071,20 @@ window.runMermaid = runMermaid;</script>
         <span class="n">read_chunk_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">,</span>
         <span class="n">deadline</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncDecodedBatchStream</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Scan asynchronously with selection and limits; requires backend support."""</span>
-        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"this data source does not support asynchronous scans"</span><span class="p">)</span></div>
+<span class="w">        </span><span class="sd">"""Scan without blocking the caller; synchronous providers use worker threads."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.registration</span><span class="w"> </span><span class="kn">import</span> <span class="n">_NativeSource</span>
+
+        <span class="k">return</span> <span class="k">await</span> <span class="n">_NativeSource</span><span class="p">(</span><span class="n">_rust</span><span class="o">.</span><span class="n">wrap_data_source</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span><span class="o">.</span><span class="n">scan_async</span><span class="p">(</span>
+            <span class="n">path</span><span class="p">,</span>
+            <span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">,</span>
+            <span class="n">row_offset</span><span class="o">=</span><span class="n">row_offset</span><span class="p">,</span>
+            <span class="n">request</span><span class="o">=</span><span class="n">request</span><span class="p">,</span>
+            <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span>
+            <span class="n">row_limit</span><span class="o">=</span><span class="n">row_limit</span><span class="p">,</span>
+            <span class="n">byte_limit</span><span class="o">=</span><span class="n">byte_limit</span><span class="p">,</span>
+            <span class="n">max_batch_bytes</span><span class="o">=</span><span class="n">max_batch_bytes</span><span class="p">,</span>
+            <span class="n">deadline</span><span class="o">=</span><span class="n">deadline</span><span class="p">,</span>
+        <span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="DataSource.invalidate_cache">

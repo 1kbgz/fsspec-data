@@ -350,12 +350,10 @@ Package Contents
 
 
    .. py:method:: scan_async(path: str, *, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0, request: fsspec_data.scan.ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, max_range_bytes: int = 64 * 1024 * 1024, max_batch_bytes: int = 64 * 1024 * 1024, read_chunk_size: int = 1024 * 1024, deadline: float | None = None) -> fsspec_data.async_scan.AsyncDecodedBatchStream
-      :abstractmethod:
-
       :async:
 
 
-      Scan asynchronously with selection and limits; requires backend support.
+      Scan without blocking the caller; synchronous providers use worker threads.
 
 
 
@@ -1184,7 +1182,7 @@ Package Contents
       :async:
 
 
-      Scan asynchronously with selection and limits; requires backend support.
+      Scan without blocking the caller; synchronous providers use worker threads.
 
 
 
@@ -2630,7 +2628,7 @@ Package Contents
       :async:
 
 
-      Scan asynchronously with selection and limits; requires backend support.
+      Scan without blocking the caller; synchronous providers use worker threads.
 
 
 

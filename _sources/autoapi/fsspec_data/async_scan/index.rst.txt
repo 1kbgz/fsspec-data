@@ -24,6 +24,7 @@ Classes
 
    fsspec_data.async_scan.AsyncDecodedBatchStream
    fsspec_data.async_scan._AsyncFileProvider
+   fsspec_data.async_scan._AsyncSourceProvider
 
 
 Functions
@@ -169,5 +170,60 @@ Module Contents
 
 .. py:function:: _open_scan(native: Any, owner: Any = None) -> AsyncDecodedBatchStream
    :async:
+
+
+.. py:class:: _AsyncSourceProvider(source, path, request, batch_size, row_limit, byte_limit, max_batch_bytes, timeout)
+
+   Schedule provider calls and cleanup on the provider's asyncio loop.
+
+
+   .. py:attribute:: source
+
+
+   .. py:attribute:: path
+
+
+   .. py:attribute:: options
+
+
+   .. py:attribute:: timeout
+
+
+   .. py:attribute:: stream
+      :value: None
+
+
+
+   .. py:attribute:: pending
+
+
+   .. py:attribute:: closed
+      :value: False
+
+
+
+   .. py:attribute:: close_task
+      :value: None
+
+
+
+   .. py:method:: _open()
+      :async:
+
+
+
+   .. py:method:: _next()
+      :async:
+
+
+
+   .. py:method:: _close()
+      :async:
+
+
+
+   .. py:method:: _finish_close()
+      :async:
+
 
 

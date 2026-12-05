@@ -600,7 +600,7 @@
     <a href="#fsspec_data.tests.test_async_sources.test_aclose_provider_error_is_preserved_without_repeating_close">test_aclose_provider_error_is_preserved_without_repeating_close()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
-    <a href="#fsspec_data.tests.test_async_sources.test_unsupported_sources_do_not_fall_back_to_sync_calls">test_unsupported_sources_do_not_fall_back_to_sync_calls()</a>
+    <a href="#fsspec_data.tests.test_async_sources.test_unsupported_facets_and_file_scans_raise">test_unsupported_facets_and_file_scans_raise()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_async_sources.test_async_data_source_can_resolve_its_own_table_paths">test_async_data_source_can_resolve_its_own_table_paths()</a>
@@ -610,6 +610,27 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_async_sources.test_filtered_scan_cancellation_drains_foreign_file">test_filtered_scan_cancellation_drains_foreign_file()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_sources.SyncRows">SyncRows</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.tests.test_async_sources.SyncRows.schema">SyncRows.schema()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.tests.test_async_sources.SyncRows.scan">SyncRows.scan()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_sources.test_default_async_scan_keeps_filter_projection_and_limits">test_default_async_scan_keeps_filter_projection_and_limits()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_sources.test_default_scan_does_not_block_asyncio">test_default_scan_does_not_block_asyncio()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_sources.test_async_scan_rejects_oversized_batches_and_invalid_limits">test_async_scan_rejects_oversized_batches_and_invalid_limits()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_sources.test_async_provider_open_deadline_cancels_its_coroutine">test_async_provider_open_deadline_cancels_its_coroutine()</a>
   </li>
 </ul>
 </div>
@@ -657,6 +678,9 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_sources.AsyncFS" title="fsspec_data.tests.test_async_sources.AsyncFS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AsyncFS</span></code></a></p></td>
 <td><p>An abstract super-class for pythonic file-systems</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_sources.SyncRows" title="fsspec_data.tests.test_async_sources.SyncRows"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SyncRows</span></code></a></p></td>
+<td><p>A backend that describes its nodes. Methods for facets a backend never offers keep</p></td>
+</tr>
 </tbody>
 </table>
 </section>
@@ -694,7 +718,7 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_sources.test_aclose_provider_error_is_preserved_without_repeating_close" title="fsspec_data.tests.test_async_sources.test_aclose_provider_error_is_preserved_without_repeating_close"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_aclose_provider_error_is_preserved_without_repeating_close</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_sources.test_unsupported_sources_do_not_fall_back_to_sync_calls" title="fsspec_data.tests.test_async_sources.test_unsupported_sources_do_not_fall_back_to_sync_calls"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_unsupported_sources_do_not_fall_back_to_sync_calls</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_sources.test_unsupported_facets_and_file_scans_raise" title="fsspec_data.tests.test_async_sources.test_unsupported_facets_and_file_scans_raise"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_unsupported_facets_and_file_scans_raise</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_sources.test_async_data_source_can_resolve_its_own_table_paths" title="fsspec_data.tests.test_async_sources.test_async_data_source_can_resolve_its_own_table_paths"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_async_data_source_can_resolve_its_own_table_paths</span></code></a>()</p></td>
@@ -704,6 +728,18 @@
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_sources.test_filtered_scan_cancellation_drains_foreign_file" title="fsspec_data.tests.test_async_sources.test_filtered_scan_cancellation_drains_foreign_file"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_filtered_scan_cancellation_drains_foreign_file</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_sources.test_default_async_scan_keeps_filter_projection_and_limits" title="fsspec_data.tests.test_async_sources.test_default_async_scan_keeps_filter_projection_and_limits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_default_async_scan_keeps_filter_projection_and_limits</span></code></a>()</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_sources.test_default_scan_does_not_block_asyncio" title="fsspec_data.tests.test_async_sources.test_default_scan_does_not_block_asyncio"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_default_scan_does_not_block_asyncio</span></code></a>()</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_sources.test_async_scan_rejects_oversized_batches_and_invalid_limits" title="fsspec_data.tests.test_async_sources.test_async_scan_rejects_oversized_batches_and_invalid_limits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_async_scan_rejects_oversized_batches_and_invalid_limits</span></code></a>()</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_async_sources.test_async_provider_open_deadline_cancels_its_coroutine" title="fsspec_data.tests.test_async_sources.test_async_provider_open_deadline_cancels_its_coroutine"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_async_provider_open_deadline_cancels_its_coroutine</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -1000,8 +1036,8 @@ compression from the filename suffix.</p></li>
 <dd></dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="fsspec_data.tests.test_async_sources.test_unsupported_sources_do_not_fall_back_to_sync_calls">
-<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_async_sources.</span></span><span class="sig-name descname"><span class="pre">test_unsupported_sources_do_not_fall_back_to_sync_calls</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_async_sources.test_unsupported_sources_do_not_fall_back_to_sync_calls" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="fsspec_data.tests.test_async_sources.test_unsupported_facets_and_file_scans_raise">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_async_sources.</span></span><span class="sig-name descname"><span class="pre">test_unsupported_facets_and_file_scans_raise</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_async_sources.test_unsupported_facets_and_file_scans_raise" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -1017,6 +1053,44 @@ compression from the filename suffix.</p></li>
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_async_sources.test_filtered_scan_cancellation_drains_foreign_file">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_async_sources.</span></span><span class="sig-name descname"><span class="pre">test_filtered_scan_cancellation_drains_foreign_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">deadline</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_async_sources.test_filtered_scan_cancellation_drains_foreign_file" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_async_sources.SyncRows">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_async_sources.</span></span><span class="sig-name descname"><span class="pre">SyncRows</span></span><a class="headerlink" href="#fsspec_data.tests.test_async_sources.SyncRows" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../../index.html#fsspec_data.DataSource" title="fsspec_data.DataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec_data.DataSource</span></code></a></p>
+<p>A backend that describes its nodes. Methods for facets a backend never offers keep
+their defaults, which raise <code class="docutils literal notranslate"><span class="pre">FacetNotSupportedError</span></code>.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_async_sources.SyncRows.schema">
+<span class="sig-name descname"><span class="pre">schema</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_async_sources.SyncRows.schema" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_async_sources.SyncRows.scan">
+<span class="sig-name descname"><span class="pre">scan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_async_sources.SyncRows.scan" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_async_sources.test_default_async_scan_keeps_filter_projection_and_limits">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_async_sources.</span></span><span class="sig-name descname"><span class="pre">test_default_async_scan_keeps_filter_projection_and_limits</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_async_sources.test_default_async_scan_keeps_filter_projection_and_limits" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_async_sources.test_default_scan_does_not_block_asyncio">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_async_sources.</span></span><span class="sig-name descname"><span class="pre">test_default_scan_does_not_block_asyncio</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_async_sources.test_default_scan_does_not_block_asyncio" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_async_sources.test_async_scan_rejects_oversized_batches_and_invalid_limits">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_async_sources.</span></span><span class="sig-name descname"><span class="pre">test_async_scan_rejects_oversized_batches_and_invalid_limits</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_async_sources.test_async_scan_rejects_oversized_batches_and_invalid_limits" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_async_sources.test_async_provider_open_deadline_cancels_its_coroutine">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_async_sources.</span></span><span class="sig-name descname"><span class="pre">test_async_provider_open_deadline_cancels_its_coroutine</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_async_sources.test_async_provider_open_deadline_cancels_its_coroutine" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </section>
@@ -1200,7 +1274,7 @@ compression from the filename suffix.</p></li>
     <a href="#fsspec_data.tests.test_async_sources.test_aclose_provider_error_is_preserved_without_repeating_close">test_aclose_provider_error_is_preserved_without_repeating_close()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
-    <a href="#fsspec_data.tests.test_async_sources.test_unsupported_sources_do_not_fall_back_to_sync_calls">test_unsupported_sources_do_not_fall_back_to_sync_calls()</a>
+    <a href="#fsspec_data.tests.test_async_sources.test_unsupported_facets_and_file_scans_raise">test_unsupported_facets_and_file_scans_raise()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_async_sources.test_async_data_source_can_resolve_its_own_table_paths">test_async_data_source_can_resolve_its_own_table_paths()</a>
@@ -1210,6 +1284,27 @@ compression from the filename suffix.</p></li>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_async_sources.test_filtered_scan_cancellation_drains_foreign_file">test_filtered_scan_cancellation_drains_foreign_file()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_sources.SyncRows">SyncRows</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.tests.test_async_sources.SyncRows.schema">SyncRows.schema()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.tests.test_async_sources.SyncRows.scan">SyncRows.scan()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_sources.test_default_async_scan_keeps_filter_projection_and_limits">test_default_async_scan_keeps_filter_projection_and_limits()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_sources.test_default_scan_does_not_block_asyncio">test_default_scan_does_not_block_asyncio()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_sources.test_async_scan_rejects_oversized_batches_and_invalid_limits">test_async_scan_rejects_oversized_batches_and_invalid_limits()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_async_sources.test_async_provider_open_deadline_cancels_its_coroutine">test_async_provider_open_deadline_cancels_its_coroutine()</a>
   </li>
 </ul>
 

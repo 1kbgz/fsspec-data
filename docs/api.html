@@ -644,6 +644,9 @@
   <li class="fd-toc-item" data-depth="1">
     <a href="#document-renderers">Document renderers</a>
   </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#registered-source-async-scans">Registered-source async scans</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -2238,6 +2241,35 @@ metadata, schema, and index forms. Omit <code class="docutils literal notranslat
 Registered forms extend the default forms above; table forms use <code class="docutils literal notranslate"><span class="pre">CodecRegistry</span></code>.
 See the <a class="reference internal" href="view-renderers.html"><span class="std std-doc">renderer reference</span></a> for callbacks and entry points.</p>
 </section>
+<section id="registered-source-async-scans">
+<h2>Registered-source async scans<a class="headerlink" href="#registered-source-async-scans" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">source.scan_async(path,</span> <span class="pre">request=...,</span> <span class="pre">batch_size=1024,</span> <span class="pre">row_limit=None,</span> <span class="pre">byte_limit=None,</span> <span class="pre">max_batch_bytes=67108864,</span> <span class="pre">deadline=None)</span></code> returns an
+<code class="docutils literal notranslate"><span class="pre">AsyncDecodedBatchStream</span></code>. Selection also accepts <code class="docutils literal notranslate"><span class="pre">columns</span></code> and <code class="docutils literal notranslate"><span class="pre">row_offset</span></code>,
+subject to the existing restrictions on combining them with <code class="docutils literal notranslate"><span class="pre">request</span></code>.
+<code class="docutils literal notranslate"><span class="pre">deadline</span></code> uses the caller’s asyncio loop time. <code class="docutils literal notranslate"><span class="pre">aclose()</span></code> and the async context
+manager cancel pending reads and wait for cleanup. A stream requests one batch at
+a time; concurrent <code class="docutils literal notranslate"><span class="pre">anext</span></code> calls fail. Cancelling one stream does not cancel others.</p>
+<p>The base <code class="docutils literal notranslate"><span class="pre">DataSource</span></code> implementation runs synchronous scans on managed blocking
+workers. An override can return an async iterator with <code class="docutils literal notranslate"><span class="pre">schema</span></code> and <code class="docutils literal notranslate"><span class="pre">aclose</span></code>.
+Python providers used through Rust or the C registry register on their running
+asyncio loop, or expose that loop as <code class="docutils literal notranslate"><span class="pre">asyncio_loop</span></code>. Their async methods and cleanup
+run on that loop. The loop must remain running until its scans close. Synchronous
+providers do not need an asyncio loop in their registration context.</p>
+<p>Rust adds <code class="docutils literal notranslate"><span class="pre">DataSource::scan_async(self:</span> <span class="pre">Arc&lt;Self&gt;,</span> <span class="pre">path,</span> <span class="pre">request,</span> <span class="pre">SourceScanOptions,</span> <span class="pre">CancellationToken)</span></code>. It returns an <code class="docutils literal notranslate"><span class="pre">AsyncSourceStream</span></code>, with
+<code class="docutils literal notranslate"><span class="pre">schema</span></code>, <code class="docutils literal notranslate"><span class="pre">next().await</span></code>, and <code class="docutils literal notranslate"><span class="pre">close().await</span></code>. The default uses the synchronous
+<code class="docutils literal notranslate"><span class="pre">scan_request</span></code> implementation on the fsspec-rs managed runtime’s blocking pool.
+Providers can construct a stream from an <code class="docutils literal notranslate"><span class="pre">AsyncBatchReader</span></code> whose <code class="docutils literal notranslate"><span class="pre">next</span></code> and
+<code class="docutils literal notranslate"><span class="pre">close</span></code> methods return executor-independent boxed futures. Dropping a read future
+terminates delivery; <code class="docutils literal notranslate"><span class="pre">close</span></code> must drain outstanding provider work. Reader destruction
+must initiate cleanup without blocking.</p>
+<p><code class="docutils literal notranslate"><span class="pre">SourceScanOptions</span></code> contains <code class="docutils literal notranslate"><span class="pre">stream:</span> <span class="pre">StreamOptions</span></code>, <code class="docutils literal notranslate"><span class="pre">max_batch_bytes</span></code> and an
+optional <code class="docutils literal notranslate"><span class="pre">Instant</span></code> deadline. Providers apply the complete request before limits.
+Returned batches must preserve the opening schema and fit <code class="docutils literal notranslate"><span class="pre">batch_size</span></code> and
+<code class="docutils literal notranslate"><span class="pre">max_batch_bytes</span></code>. The latter checks Arrow memory after allocation; it excludes
+provider allocations and batches retained by the consumer. No batches are prefetched.
+A legacy callback cannot be interrupted, so draining close can wait for that call.
+The C operations and ownership rules are in the <a class="reference internal" href="data-registry-c-abi.html#asynchronous-source-scans"><span class="std std-ref">registry reference</span></a>.</p>
+</section>
 </section>
 
 
@@ -2461,6 +2493,9 @@ See the <a class="reference internal" href="view-renderers.html"><span class="st
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#document-renderers">Document renderers</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#registered-source-async-scans">Registered-source async scans</a>
   </li>
 </ul>
 

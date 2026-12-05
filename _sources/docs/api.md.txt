@@ -1460,3 +1460,35 @@ separately by any future read-sharing implementation.
 metadata, schema, and index forms. Omit `renderers` to use `DEFAULT_VIEW_RENDERERS`.
 Registered forms extend the default forms above; table forms use `CodecRegistry`.
 See the [renderer reference](view-renderers.md) for callbacks and entry points.
+
+## Registered-source async scans
+
+`await source.scan_async(path, request=..., batch_size=1024, row_limit=None, byte_limit=None, max_batch_bytes=67108864, deadline=None)` returns an
+`AsyncDecodedBatchStream`. Selection also accepts `columns` and `row_offset`,
+subject to the existing restrictions on combining them with `request`.
+`deadline` uses the caller's asyncio loop time. `aclose()` and the async context
+manager cancel pending reads and wait for cleanup. A stream requests one batch at
+a time; concurrent `anext` calls fail. Cancelling one stream does not cancel others.
+
+The base `DataSource` implementation runs synchronous scans on managed blocking
+workers. An override can return an async iterator with `schema` and `aclose`.
+Python providers used through Rust or the C registry register on their running
+asyncio loop, or expose that loop as `asyncio_loop`. Their async methods and cleanup
+run on that loop. The loop must remain running until its scans close. Synchronous
+providers do not need an asyncio loop in their registration context.
+
+Rust adds `DataSource::scan_async(self: Arc<Self>, path, request, SourceScanOptions, CancellationToken)`. It returns an `AsyncSourceStream`, with
+`schema`, `next().await`, and `close().await`. The default uses the synchronous
+`scan_request` implementation on the fsspec-rs managed runtime's blocking pool.
+Providers can construct a stream from an `AsyncBatchReader` whose `next` and
+`close` methods return executor-independent boxed futures. Dropping a read future
+terminates delivery; `close` must drain outstanding provider work. Reader destruction
+must initiate cleanup without blocking.
+
+`SourceScanOptions` contains `stream: StreamOptions`, `max_batch_bytes` and an
+optional `Instant` deadline. Providers apply the complete request before limits.
+Returned batches must preserve the opening schema and fit `batch_size` and
+`max_batch_bytes`. The latter checks Arrow memory after allocation; it excludes
+provider allocations and batches retained by the consumer. No batches are prefetched.
+A legacy callback cannot be interrupted, so draining close can wait for that call.
+The C operations and ownership rules are in the [registry reference](data-registry-c-abi.md#asynchronous-source-scans).

@@ -548,6 +548,45 @@
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.async_scan._open_scan">_open_scan()</a>
   </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider">_AsyncSourceProvider</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.source">_AsyncSourceProvider.source</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.path">_AsyncSourceProvider.path</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.options">_AsyncSourceProvider.options</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.timeout">_AsyncSourceProvider.timeout</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.stream">_AsyncSourceProvider.stream</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.pending">_AsyncSourceProvider.pending</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.closed">_AsyncSourceProvider.closed</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.close_task">_AsyncSourceProvider.close_task</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider._open">_AsyncSourceProvider._open()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider._next">_AsyncSourceProvider._next()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider._close">_AsyncSourceProvider._close()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider._finish_close">_AsyncSourceProvider._finish_close()</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -590,6 +629,9 @@
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.async_scan._AsyncFileProvider" title="fsspec_data.async_scan._AsyncFileProvider"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_AsyncFileProvider</span></code></a></p></td>
 <td><p>Keep foreign file calls and cancellation cleanup on the caller's loop.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.async_scan._AsyncSourceProvider" title="fsspec_data.async_scan._AsyncSourceProvider"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_AsyncSourceProvider</span></code></a></p></td>
+<td><p>Schedule provider calls and cleanup on the provider's asyncio loop.</p></td>
 </tr>
 </tbody>
 </table>
@@ -755,6 +797,72 @@ must be asynchronous or operate on a cached cursor without I/O.</p>
 <em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.async_scan.</span></span><span class="sig-name descname"><span class="pre">_open_scan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">native</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#fsspec_data.async_scan.AsyncDecodedBatchStream" title="fsspec_data.async_scan.AsyncDecodedBatchStream"><span class="pre">AsyncDecodedBatchStream</span></a></span></span><a class="reference internal" href="../../../_modules/fsspec_data/async_scan.html#_open_scan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.async_scan._open_scan" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.async_scan._AsyncSourceProvider">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.async_scan.</span></span><span class="sig-name descname"><span class="pre">_AsyncSourceProvider</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">row_limit</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">byte_limit</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_batch_bytes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/async_scan.html#_AsyncSourceProvider"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.async_scan._AsyncSourceProvider" title="Link to this definition">¶</a></dt>
+<dd><p>Schedule provider calls and cleanup on the provider’s asyncio loop.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.async_scan._AsyncSourceProvider.source">
+<span class="sig-name descname"><span class="pre">source</span></span><a class="headerlink" href="#fsspec_data.async_scan._AsyncSourceProvider.source" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.async_scan._AsyncSourceProvider.path">
+<span class="sig-name descname"><span class="pre">path</span></span><a class="headerlink" href="#fsspec_data.async_scan._AsyncSourceProvider.path" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.async_scan._AsyncSourceProvider.options">
+<span class="sig-name descname"><span class="pre">options</span></span><a class="headerlink" href="#fsspec_data.async_scan._AsyncSourceProvider.options" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.async_scan._AsyncSourceProvider.timeout">
+<span class="sig-name descname"><span class="pre">timeout</span></span><a class="headerlink" href="#fsspec_data.async_scan._AsyncSourceProvider.timeout" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.async_scan._AsyncSourceProvider.stream">
+<span class="sig-name descname"><span class="pre">stream</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.async_scan._AsyncSourceProvider.stream" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.async_scan._AsyncSourceProvider.pending">
+<span class="sig-name descname"><span class="pre">pending</span></span><a class="headerlink" href="#fsspec_data.async_scan._AsyncSourceProvider.pending" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.async_scan._AsyncSourceProvider.closed">
+<span class="sig-name descname"><span class="pre">closed</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></em><a class="headerlink" href="#fsspec_data.async_scan._AsyncSourceProvider.closed" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.async_scan._AsyncSourceProvider.close_task">
+<span class="sig-name descname"><span class="pre">close_task</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.async_scan._AsyncSourceProvider.close_task" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.async_scan._AsyncSourceProvider._open">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">_open</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/async_scan.html#_AsyncSourceProvider._open"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.async_scan._AsyncSourceProvider._open" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.async_scan._AsyncSourceProvider._next">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">_next</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/async_scan.html#_AsyncSourceProvider._next"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.async_scan._AsyncSourceProvider._next" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.async_scan._AsyncSourceProvider._close">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">_close</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/async_scan.html#_AsyncSourceProvider._close"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.async_scan._AsyncSourceProvider._close" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.async_scan._AsyncSourceProvider._finish_close">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">_finish_close</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/async_scan.html#_AsyncSourceProvider._finish_close"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.async_scan._AsyncSourceProvider._finish_close" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
 </section>
 </section>
 
@@ -883,6 +991,45 @@ must be asynchronous or operate on a cached cursor without I/O.</p>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.async_scan._open_scan">_open_scan()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider">_AsyncSourceProvider</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.source">_AsyncSourceProvider.source</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.path">_AsyncSourceProvider.path</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.options">_AsyncSourceProvider.options</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.timeout">_AsyncSourceProvider.timeout</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.stream">_AsyncSourceProvider.stream</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.pending">_AsyncSourceProvider.pending</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.closed">_AsyncSourceProvider.closed</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider.close_task">_AsyncSourceProvider.close_task</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider._open">_AsyncSourceProvider._open()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider._next">_AsyncSourceProvider._next()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider._close">_AsyncSourceProvider._close()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.async_scan._AsyncSourceProvider._finish_close">_AsyncSourceProvider._finish_close()</a>
   </li>
 </ul>
 
