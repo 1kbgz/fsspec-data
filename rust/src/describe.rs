@@ -96,6 +96,20 @@ pub trait DataSource: Send + Sync {
         Err(not_supported(path, Facet::Watch))
     }
 
+    /// Async watch. Synchronous providers run on managed blocking workers.
+    fn watch_async(
+        self: std::sync::Arc<Self>,
+        path: String,
+        request: crate::WatchRequest,
+        deadline: Option<std::time::Instant>,
+        cancellation: CancellationToken,
+    ) -> futures::future::BoxFuture<'static, Result<crate::AsyncWatchStream>>
+    where
+        Self: 'static,
+    {
+        crate::async_watch::watch_sync_async(self, path, request, deadline, cancellation)
+    }
+
     /// Async structured scan. Legacy providers run on managed blocking workers.
     /// Overrides must implement the complete request before output limits and use
     /// the supplied cancellation token and options in the returned stream.

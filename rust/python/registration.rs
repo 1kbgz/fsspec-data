@@ -185,6 +185,43 @@ impl DataSource for PythonSource {
         Ok(block)
     }
 
+    fn watch_async(
+        self: Arc<Self>,
+        path: String,
+        request: fsspec_data::WatchRequest,
+        deadline: Option<std::time::Instant>,
+        cancellation: CancellationToken,
+    ) -> futures::future::BoxFuture<'static, Result<fsspec_data::AsyncWatchStream>> {
+        let native = crate::attach_callback(|py| -> PyResult<bool> {
+            let base = py
+                .import("fsspec_data.describe")?
+                .getattr("DataSource")?
+                .getattr("watch_async")?;
+            Ok(!self.0.bind(py).get_type().getattr("watch_async")?.is(&base))
+        });
+        match native {
+            Ok(false) => fsspec_data::async_watch::watch_sync_async(
+                self,
+                path,
+                request,
+                deadline,
+                cancellation,
+            ),
+            Err(e) => Box::pin(async move { Err(error(e)) }),
+            Ok(true) => Box::pin(async move {
+                super::async_watch::python_watch(
+                    &self.0,
+                    self.1.clone(),
+                    path,
+                    request,
+                    deadline,
+                    cancellation,
+                )
+                .await
+            }),
+        }
+    }
+
     fn scan_async(
         self: Arc<Self>,
         path: String,
@@ -652,6 +689,17 @@ fn open_registered_sink(py: Python<'_>, url: String, options: FsOptions) -> PyRe
 pub(super) struct NativeSource(pub(super) Arc<dyn DataSource>);
 #[pymethods]
 impl NativeSource {
+    #[pyo3(signature = (path, request, timeout=None))]
+    fn watch_async<'py>(
+        &self,
+        py: Python<'py>,
+        path: String,
+        request: &str,
+        timeout: Option<f64>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        super::async_watch::open(py, self.0.clone(), path, request, timeout)
+    }
+
     fn watch(
         &self,
         py: Python<'_>,

@@ -1,5 +1,6 @@
 from .arrays import ArrayBlock, ArrayInfo, ZarrDataSource
 from .async_scan import AsyncDecodedBatchStream, scan_parquet_async
+from .async_watch import AsyncSourceWatcher
 from .converters import (
     CONVERTER_ENTRY_POINT_GROUP,
     DEFAULT_CONVERTERS,
@@ -96,6 +97,7 @@ __all__ = [
     "ArrayBlock",
     "ArrayInfo",
     "AsyncDecodedBatchStream",
+    "AsyncSourceWatcher",
     "AsyncTableWatcher",
     "BatchReceipt",
     "CleanupReport",

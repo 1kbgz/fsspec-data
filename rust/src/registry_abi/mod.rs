@@ -6,6 +6,7 @@
 //! module through the supplied callbacks. Providers must support concurrent calls;
 //! individual writers and raw files serialize their operations.
 mod adapters;
+mod async_watches;
 mod asynchronous;
 mod codecs;
 mod dispatch;
@@ -33,6 +34,7 @@ pub const ABI_VERSION: u32 = 1;
 /// Operation numbers are scoped by handle kind. Unknown operations fail.
 pub mod operation {
     pub const WATCH: u32 = 29;
+    pub const WATCH_ASYNC: u32 = 113;
     pub const WATCH_NEXT: u32 = 110;
     pub const WATCH_CANCEL: u32 = 111;
     pub const WATCH_CLOSE: u32 = 112;

@@ -67,6 +67,12 @@ class DataSource:
     """A backend that describes its nodes. Methods for facets a backend never offers keep
     their defaults, which raise ``FacetNotSupportedError``."""
 
+    async def watch_async(self, path: str, *, request=None, deadline=None):
+        """Watch on managed workers unless a provider implements async callbacks."""
+        from .registration import _NativeSource
+
+        return await _NativeSource(_rust.wrap_data_source(self)).watch_async(path, request=request, deadline=deadline)
+
     def watch(self, path: str, *, request=None):
         raise FacetNotSupportedError(path, Facet.WATCH)
 

@@ -111,6 +111,7 @@ fn source(capabilities: Value, fail: bool) -> (ForeignSource, Calls, Arc<AtomicU
     (
         ForeignSource {
             watching: false,
+            async_watching: false,
             arrays: false,
             asynchronous: false,
             handle,
@@ -454,6 +455,7 @@ fn array_facets_cross_the_registry_without_changing_legacy_sources() {
     let handle = dispatch::export(dispatch::Object::Source(Arc::new(Arrays)));
     let source = ForeignSource {
         watching: false,
+        async_watching: false,
         handle,
         capabilities: None,
         asynchronous: false,
@@ -493,6 +495,7 @@ fn array_facets_cross_the_registry_without_changing_legacy_sources() {
         .is_err());
     let legacy = ForeignSource {
         watching: false,
+        async_watching: false,
         arrays: false,
         ..source
     };
@@ -504,4 +507,33 @@ fn array_facets_cross_the_registry_without_changing_legacy_sources() {
         legacy.read_array("a", &selection, Default::default()),
         Err(InterchangeError::FacetNotSupported { .. })
     ));
+}
+
+#[test]
+fn synchronous_watch_capability_uses_managed_async_fallback() {
+    futures::executor::block_on(async {
+        let (_, source, mut writer) = crate::source_watch_tests::table();
+        writer.finish().unwrap();
+        let source = Arc::new(ForeignSource {
+            handle: dispatch::export(dispatch::Object::Source(Arc::new(source))),
+            watching: true,
+            async_watching: false,
+            arrays: false,
+            asynchronous: false,
+            capabilities: None,
+        });
+        let mut stream = source
+            .watch_async(
+                "table".into(),
+                WatchRequest::default(),
+                None,
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(stream.next().await.unwrap().unwrap().batch.num_rows(), 2);
+        assert!(stream.next().await.unwrap().is_none());
+        assert_eq!(stream.end_reason(), Some(crate::watch::WatchEnd::Complete));
+        stream.close().await.unwrap();
+    });
 }

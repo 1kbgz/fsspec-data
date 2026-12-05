@@ -180,14 +180,14 @@ pub(crate) async fn controlled<T>(
         _ = cancellation.cancelled().fuse() => return Err(InterchangeError::StreamCancelled),
         _ = timeout.fuse() => return Err(InterchangeError::StreamDeadlineExceeded),
         result = future.fuse() => result,
-    };
+    }?;
     if cancellation.is_cancelled() {
         return Err(InterchangeError::StreamCancelled);
     }
     if deadline.is_some_and(|t| Instant::now() >= t) {
         return Err(InterchangeError::StreamDeadlineExceeded);
     }
-    result
+    Ok(result)
 }
 
 // Use fsspec-rs' managed runtime and operation lifetime/notification contract.
@@ -229,7 +229,7 @@ impl<T: Send + 'static> Task<T> {
             .ok_or_else(|| fsspec_rs::FsError::InvalidArgument("missing async result".into()))?
     }
 }
-async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T> + Send + 'static,
 ) -> Result<T> {
     Task::spawn(async move {

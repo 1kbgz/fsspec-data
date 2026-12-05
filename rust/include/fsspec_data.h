@@ -56,6 +56,8 @@ enum fsspec_data_operation {
     FSSPEC_DATA_WATCH_NEXT = 110,
     FSSPEC_DATA_WATCH_CANCEL = 111,
     FSSPEC_DATA_WATCH_CLOSE = 112,
+    /* Optional "async_watch":1. Uses ASYNC_NEXT/CLOSE and existing operation handles. */
+    FSSPEC_DATA_WATCH_ASYNC = 113,
     /* Advertised by source factories as "async_scan":1; existing layouts are unchanged. */
     FSSPEC_DATA_SCAN_ASYNC = 100,
     FSSPEC_DATA_ASYNC_NEXT = 101,
