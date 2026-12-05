@@ -80,6 +80,9 @@ enum fsspec_data_operation {
     FSSPEC_DATA_OPEN_RAW = 25,
     /* Requires scan_request.version == 1 in the source factory response. */
     FSSPEC_DATA_SCAN_REQUEST = 26,
+    /* Requires array == 1 in the source factory response. */
+    FSSPEC_DATA_ARRAY_INFO = 27,
+    FSSPEC_DATA_READ_ARRAY = 28,
     FSSPEC_DATA_OPEN_WRITER = 30,
     FSSPEC_DATA_WRITER_STATE = 40,
     FSSPEC_DATA_WRITE_BATCH = 41,

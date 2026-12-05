@@ -36,6 +36,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+arrays = ["numpy"]
 xarray = [
     "xarray",
     "zarr",
@@ -51,6 +52,7 @@ develop = [
     "mdformat",
     "mdformat-myst",
     "mdformat-tables>=1",
+    "numpy",
     "pytest",
     "pytest-benchmark>=5,<6",
     "pytest-cov",
@@ -59,6 +61,7 @@ develop = [
     "ty",
     "uv",
     "wheel",
+    "zarr",
 ]
 
 [project.scripts]

@@ -23,6 +23,26 @@ pub unsafe extern "C" fn fixture_register(registry: *const Handle) -> i32 {
             },
             false,
         )?;
+        register_source(
+            "zarr-fixture",
+            |_: &str, _: &FsOptions| {
+                let fs = Arc::new(MemoryFs::new());
+                fs.pipe_file("/zarr.json", br#"{"zarr_format":3,"node_type":"array","shape":[2,3],"data_type":"int64","chunk_grid":{"name":"regular","configuration":{"chunk_shape":[2,3]}},"chunk_key_encoding":{"name":"default","configuration":{"separator":"/"}},"fill_value":0,"codecs":[{"name":"bytes","configuration":{"endian":"little"}}],"dimension_names":["x","y"],"attributes":{}}"#)?;
+                fs.pipe_file(
+                    "/c/0/0",
+                    &[1i64, 2, 3, 4, 5, 6]
+                        .iter()
+                        .flat_map(|n| n.to_le_bytes())
+                        .collect::<Vec<_>>(),
+                )?;
+                Ok((
+                    Arc::new(ZarrDataSource::new(Arc::new(FileDataSource::new(fs)), "/")?)
+                        as Arc<dyn DataSource>,
+                    "".into(),
+                ))
+            },
+            false,
+        )?;
         register_extensions()?;
         register_view_renderer(
             "metadata",
@@ -485,4 +505,30 @@ pub unsafe extern "C" fn fixture_scan_async(url: *const c_char) -> i64 {
             -1
         }
     }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fixture_array(url: *const c_char) -> i64 {
+    let result = (|| {
+        let (source, path) =
+            open_source(CStr::from_ptr(url).to_str().unwrap(), &FsOptions::default())?;
+        let info = source.array_info(&path)?;
+        assert_eq!(info.dimensions, vec!["x", "y"]);
+        let selection = [("x".into(), AxisSelection::Indices { indices: vec![1] })].into();
+        let block = source.read_array(&path, &selection, ArrayReadOptions::default())?;
+        Ok::<_, InterchangeError>(
+            block
+                .values()
+                .as_any()
+                .downcast_ref::<Int64Array>()
+                .unwrap()
+                .values()
+                .iter()
+                .sum(),
+        )
+    })();
+    result.unwrap_or_else(|e| {
+        eprintln!("{e}");
+        -1
+    })
 }

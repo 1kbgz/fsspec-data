@@ -19,6 +19,8 @@ def extension():
     library.fixture_register.argtypes = [ctypes.c_void_p]
     library.fixture_register.restype = ctypes.c_int
     assert library.fixture_register(get_pointer(_rust._registry_v1, b"fsspec_data.registry.v1")) == 0
+    library.fixture_array.argtypes = [ctypes.c_char_p]
+    library.fixture_array.restype = ctypes.c_int64
     library.fixture_scan_async.argtypes = [ctypes.c_char_p]
     library.fixture_scan_async.restype = ctypes.c_int64
     library.fixture_scan.argtypes = [ctypes.c_char_p, ctypes.c_char_p]

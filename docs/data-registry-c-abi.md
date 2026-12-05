@@ -73,7 +73,7 @@ All source calls include `path`.
 | `OPEN_RAW`          | None                                                             | Raw-file handle       |
 
 A node has `path`, `facets`, `writable`, and nullable `native_format`. Facet names
-are `children`, `table`, `raw`, and `metadata`; writable facets are a subset of
+are `children`, `table`, `array`, `raw`, and `metadata`; writable facets are a subset of
 facets. Formats use fsspec-data's codec names. Scan columns and row/byte limits
 accept null; `row_offset` is nonnegative and `batch_size` is positive. Selection
 precedes output limits. Empty schemas retain their row counts.
@@ -121,6 +121,29 @@ filtering. Python registered providers receive their `ScanRequest` object throug
 `scan_request` override or inherited implementation. Python consumers of native sources
 use the same C bridge. Re-exporting an older source remains valid because the intervening
 host implements the local fallback.
+
+## Array operations
+
+Source-factory `CREATE` and registry `OPEN_SOURCE` responses may advertise
+`"array": 1` beside `path`. This adds operations without changing the version 1
+handle layout. Consumers must not call these operations when the capability is
+absent or unrecognized. Current exporters implement the operations by invoking
+`DataSource::array_info` and `read_array`; sources without an array facet return
+an unsupported-facet error.
+
+| Operation         | JSON arguments                 | Success output                                   |
+| ----------------- | ------------------------------ | ------------------------------------------------ |
+| `ARRAY_INFO` (27) | `path`                         | ArrayInfo JSON                                   |
+| `READ_ARRAY` (28) | `path`, `selection`, `options` | Arrow stream containing exactly one tensor batch |
+
+`selection` and `options` follow the [array reference](arrays.md). `ArrayInfo`
+contains dimensions, shape, dtype, coordinates, and nullable chunk shape.
+`READ_ARRAY` returns the selected shape and coordinates through a single
+`arrow.fixed_shape_tensor` column with one row. The schema's `fsspec_data.array`
+metadata contains the selected `ArrayInfo`. Nulls, dtype/shape mismatches,
+nonidentity tensor permutations, and extra or missing batches are errors.
+Output limits are checked by both the exporter and importing adapter. Stream
+ownership follows the existing Arrow release rules. Calls are synchronous.
 
 ## Sink and writer operations
 

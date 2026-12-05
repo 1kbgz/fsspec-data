@@ -84,6 +84,12 @@ class SinkDataSource(DataSource):
         except KeyError:
             raise NotImplementedError(f"{path}: no table sink is bound") from None
 
+    def array_info(self, path):
+        return self.source.array_info(path)
+
+    def read_array(self, path, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024):
+        return self.source.read_array(path, selection, max_elements=max_elements, max_bytes=max_bytes)
+
     def schema(self, path: str) -> pa.Schema:
         return self.source.schema(path)
 

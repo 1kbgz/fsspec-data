@@ -36,6 +36,7 @@ pub(super) fn open_source(
     )?;
     Ok((
         Arc::new(ForeignSource {
+            arrays: response.json()?.get("array").and_then(Value::as_u64) == Some(1),
             asynchronous: response.json()?.get("async_scan").and_then(Value::as_u64) == Some(1),
             handle: response.handle,
             capabilities,
@@ -68,11 +69,55 @@ impl DataSinkFactory for ForeignSinkFactory {
     }
 }
 struct ForeignSource {
+    arrays: bool,
     asynchronous: bool,
     handle: Handle,
     capabilities: Option<super::scans::Capabilities>,
 }
 impl DataSource for ForeignSource {
+    fn array_info(&self, path: &str) -> Result<ArrayInfo> {
+        if !self.arrays {
+            return Err(InterchangeError::FacetNotSupported {
+                path: path.into(),
+                facet: "array",
+            });
+        }
+        let info: ArrayInfo =
+            serde_json::from_value(self.handle.json(ARRAY_INFO, json!({"path":path}))?)?;
+        info.validate()?;
+        Ok(info)
+    }
+    fn read_array(
+        &self,
+        path: &str,
+        selection: &ArraySelection,
+        options: ArrayReadOptions,
+    ) -> Result<ArrayBlock> {
+        if !self.arrays {
+            return Err(InterchangeError::FacetNotSupported {
+                path: path.into(),
+                facet: "array",
+            });
+        }
+        let response = self.handle.call(
+            READ_ARRAY,
+            json!({"path":path,"selection":selection,"options":options}),
+            None,
+            None,
+            None,
+        )?;
+        let mut stream = arrow::ffi_stream::RecordBatchStreamReader::try_new(response.stream)?;
+        let batch = stream
+            .next()
+            .ok_or_else(|| invalid("array provider omitted tensor"))??;
+        if stream.next().is_some() {
+            return Err(invalid("array provider returned multiple tensors"));
+        }
+        let block = ArrayBlock::from_tensor(&batch)?;
+        options.check(&block.info)?;
+        Ok(block)
+    }
+
     fn scan_async(
         self: Arc<Self>,
         path: String,
@@ -240,6 +285,7 @@ pub(crate) fn parse_node(value: Value) -> Result<Node> {
             .map(|name| match name.as_str() {
                 "children" => Ok(Facet::Children),
                 "table" => Ok(Facet::Table),
+                "array" => Ok(Facet::Array),
                 "raw" => Ok(Facet::Raw),
                 "metadata" => Ok(Facet::Metadata),
                 _ => Err(invalid("unknown node facet")),

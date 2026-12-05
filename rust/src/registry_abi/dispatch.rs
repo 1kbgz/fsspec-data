@@ -223,6 +223,28 @@ fn run(
         Object::Source(source) => {
             let path = text(&args, "path")?;
             match op {
+                ARRAY_INFO => {
+                    let info = source.array_info(path)?;
+                    info.validate()?;
+                    Response::value(serde_json::to_value(info)?)
+                }
+                READ_ARRAY => {
+                    let selection = serde_json::from_value(args["selection"].clone())?;
+                    let options: crate::ArrayReadOptions =
+                        serde_json::from_value(args["options"].clone())?;
+                    let block = source.read_array(path, &selection, options)?;
+                    options.check(&block.info)?;
+                    let batch = block.to_tensor()?;
+                    Ok(Response {
+                        stream: FFI_ArrowArrayStream::new(Box::new(
+                            arrow::array::RecordBatchIterator::new(
+                                vec![Ok(batch.clone())],
+                                batch.schema(),
+                            ),
+                        )),
+                        ..Response::default()
+                    })
+                }
                 SCAN_ASYNC => super::asynchronous::open(source.clone(), args),
                 DESCRIBE => Response::value(node_json(&source.describe(path)?)),
                 CHILDREN => Response::value(Value::Array(

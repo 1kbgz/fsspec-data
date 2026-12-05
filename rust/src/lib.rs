@@ -1,3 +1,10 @@
+mod array_table;
+pub mod zarr;
+pub use zarr::ZarrDataSource;
+pub mod arrays;
+pub use arrays::{
+    ArrayBlock, ArrayDType, ArrayInfo, ArrayReadOptions, ArraySelection, AxisSelection,
+};
 pub mod async_source;
 pub use async_source::{AsyncBatchReader, AsyncSourceStream, SourceScanOptions};
 mod async_parquet;

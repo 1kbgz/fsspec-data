@@ -365,4 +365,67 @@ mod tests {
             }
         });
     }
+    #[test]
+    fn imported_cancellation_deadline_and_drop_close_the_provider() {
+        futures::executor::block_on(async {
+            for timeout in [false, true] {
+                let closed = Arc::new(AtomicUsize::new(0));
+                let source = export(Object::Source(Arc::new(Source(closed.clone()))));
+                let token = CancellationToken::new();
+                let options = SourceScanOptions {
+                    deadline: timeout.then(|| Instant::now() + Duration::from_millis(10)),
+                    ..Default::default()
+                };
+                let mut stream = foreign_open(
+                    &source,
+                    "rows".into(),
+                    ScanRequest::default(),
+                    options,
+                    token.clone(),
+                )
+                .await
+                .unwrap();
+                {
+                    let next = stream.next();
+                    futures::pin_mut!(next);
+                    if !timeout {
+                        let delay = futures_timer::Delay::new(Duration::from_millis(1));
+                        futures::pin_mut!(delay);
+                        assert!(matches!(
+                            futures::future::select(next.as_mut(), delay).await,
+                            futures::future::Either::Right(_)
+                        ));
+                        token.cancel();
+                    }
+                    assert!(next.await.is_err());
+                }
+                stream.close().await.unwrap();
+                stream.close().await.unwrap();
+                assert_eq!(closed.load(Ordering::SeqCst), 1);
+            }
+            let closed = Arc::new(AtomicUsize::new(0));
+            let source = export(Object::Source(Arc::new(Source(closed.clone()))));
+            let stream = foreign_open(
+                &source,
+                "rows".into(),
+                ScanRequest::default(),
+                Default::default(),
+                CancellationToken::new(),
+            )
+            .await
+            .unwrap();
+            drop(stream);
+            let cleanup = async {
+                while closed.load(Ordering::SeqCst) == 0 {
+                    futures_timer::Delay::new(Duration::from_millis(1)).await;
+                }
+            };
+            let timeout = futures_timer::Delay::new(Duration::from_secs(2));
+            futures::pin_mut!(cleanup, timeout);
+            assert!(matches!(
+                futures::future::select(cleanup, timeout).await,
+                futures::future::Either::Left(_)
+            ));
+        });
+    }
 }

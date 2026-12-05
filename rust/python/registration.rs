@@ -77,7 +77,7 @@ fn write_error(e: InterchangeError) -> OperationError {
         },
     }
 }
-fn py_error(e: InterchangeError) -> PyErr {
+pub(super) fn py_error(e: InterchangeError) -> PyErr {
     match e {
         InterchangeError::Operation(e) => super::async_parquet::storage_error(e),
         InterchangeError::FileSystem(e) => super::async_parquet::storage_error(e.into()),
@@ -104,6 +104,7 @@ fn node(value: &Bound<'_, PyAny>) -> PyResult<Node> {
             .map(|v| match v?.extract::<String>()?.as_str() {
                 "children" => Ok(Facet::Children),
                 "table" => Ok(Facet::Table),
+                "array" => Ok(Facet::Array),
                 "raw" => Ok(Facet::Raw),
                 "metadata" => Ok(Facet::Metadata),
                 _ => Err(pyo3::exceptions::PyValueError::new_err("unknown facet")),
@@ -133,6 +134,47 @@ fn node_json(node: Node) -> Value {
 }
 struct PythonSource(Py<PyAny>, Option<pyo3_async_runtimes::TaskLocals>);
 impl DataSource for PythonSource {
+    fn array_info(&self, path: &str) -> Result<ArrayInfo> {
+        let value = Python::attach(|py| {
+            document(
+                &self
+                    .0
+                    .bind(py)
+                    .call_method1("array_info", (path,))?
+                    .call_method0("to_dict")?,
+            )
+        })
+        .map_err(error)?;
+        let info: ArrayInfo = serde_json::from_value(value)?;
+        info.validate()?;
+        Ok(info)
+    }
+    fn read_array(
+        &self,
+        path: &str,
+        selection: &ArraySelection,
+        options: ArrayReadOptions,
+    ) -> Result<ArrayBlock> {
+        let batch = Python::attach(|py| -> PyResult<PyArrowType<RecordBatch>> {
+            let kwargs = PyDict::new(py);
+            kwargs.set_item(
+                "selection",
+                py_json(py, &serde_json::to_value(selection).unwrap())?,
+            )?;
+            kwargs.set_item("max_elements", options.max_elements)?;
+            kwargs.set_item("max_bytes", options.max_bytes)?;
+            self.0
+                .bind(py)
+                .call_method("read_array", (path,), Some(&kwargs))?
+                .call_method0("to_tensor")?
+                .extract()
+        })
+        .map_err(error)?;
+        let block = ArrayBlock::from_tensor(&batch.0)?;
+        options.check(block.info())?;
+        Ok(block)
+    }
+
     fn scan_async(
         self: Arc<Self>,
         path: String,
@@ -596,9 +638,42 @@ fn open_registered_sink(py: Python<'_>, url: String, options: FsOptions) -> PyRe
         .map_err(py_error)
 }
 #[pyclass]
-struct NativeSource(Arc<dyn DataSource>);
+pub(super) struct NativeSource(pub(super) Arc<dyn DataSource>);
 #[pymethods]
 impl NativeSource {
+    fn array_info(&self, py: Python<'_>, path: String) -> PyResult<String> {
+        py.detach(|| {
+            self.0.array_info(&path).and_then(|info| {
+                info.validate()?;
+                Ok(serde_json::to_string(&info)?)
+            })
+        })
+        .map_err(py_error)
+    }
+    fn read_array(
+        &self,
+        py: Python<'_>,
+        path: String,
+        selection: &str,
+        max_elements: usize,
+        max_bytes: usize,
+    ) -> PyResult<super::arrays::NativeArrayBlock> {
+        let selection = serde_json::from_str(selection)
+            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
+        py.detach(|| {
+            self.0.read_array(
+                &path,
+                &selection,
+                ArrayReadOptions {
+                    max_elements,
+                    max_bytes,
+                },
+            )
+        })
+        .map(super::arrays::NativeArrayBlock)
+        .map_err(py_error)
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn scan_async<'py>(
         &self,

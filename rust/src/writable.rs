@@ -117,6 +117,18 @@ impl<S: DataSink> WritableDataSource for SinkDataSource<S> {
     }
 }
 impl<S: DataSink> DataSource for SinkDataSource<S> {
+    fn array_info(&self, path: &str) -> Result<crate::ArrayInfo> {
+        self.source.array_info(path)
+    }
+    fn read_array(
+        &self,
+        path: &str,
+        selection: &crate::ArraySelection,
+        options: crate::ArrayReadOptions,
+    ) -> Result<crate::ArrayBlock> {
+        self.source.read_array(path, selection, options)
+    }
+
     fn describe(&self, path: &str) -> Result<Node> {
         Ok(self.node(self.source.describe(path)?))
     }
