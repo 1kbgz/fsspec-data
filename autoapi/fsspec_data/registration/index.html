@@ -168,6 +168,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../arrays/index.html">
+      <span class="fd-link-text">fsspec_data.arrays</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../async_scan/index.html">
       <span class="fd-link-text">fsspec_data.async_scan</span>
     </a>
@@ -283,6 +288,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_all/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_all</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_arrays/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_arrays</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -550,6 +560,12 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.registration._NativeSource">_NativeSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.registration._NativeSource.array_info">_NativeSource.array_info()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.registration._NativeSource.read_array">_NativeSource.read_array()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.registration._NativeSource._source">_NativeSource._source</a>
@@ -909,6 +925,16 @@
 <dd><p>Bases: <a class="reference internal" href="../describe/index.html#fsspec_data.describe.DataSource" title="fsspec_data.describe.DataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec_data.describe.DataSource</span></code></a></p>
 <p>A backend that describes its nodes. Methods for facets a backend never offers keep
 their defaults, which raise <code class="docutils literal notranslate"><span class="pre">FacetNotSupportedError</span></code>.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.registration._NativeSource.array_info">
+<span class="sig-name descname"><span class="pre">array_info</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/registration.html#_NativeSource.array_info"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.registration._NativeSource.array_info" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.registration._NativeSource.read_array">
+<span class="sig-name descname"><span class="pre">read_array</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">selection</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_elements</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">16</span> <span class="pre">*</span> <span class="pre">1024</span> <span class="pre">*</span> <span class="pre">1024</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_bytes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">64</span> <span class="pre">*</span> <span class="pre">1024</span> <span class="pre">*</span> <span class="pre">1024</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/registration.html#_NativeSource.read_array"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.registration._NativeSource.read_array" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.registration._NativeSource._source">
 <span class="sig-name descname"><span class="pre">_source</span></span><a class="headerlink" href="#fsspec_data.registration._NativeSource._source" title="Link to this definition">¶</a></dt>
@@ -1230,6 +1256,12 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.registration._NativeSource">_NativeSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.registration._NativeSource.array_info">_NativeSource.array_info()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.registration._NativeSource.read_array">_NativeSource.read_array()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.registration._NativeSource._source">_NativeSource._source</a>

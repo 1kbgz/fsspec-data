@@ -1,0 +1,131 @@
+fsspec_data.arrays
+==================
+
+.. py:module:: fsspec_data.arrays
+
+.. autoapi-nested-parse::
+
+   Dense row-major arrays and Zarr data sources.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.arrays.ArrayInfo
+   fsspec_data.arrays.ArrayBlock
+   fsspec_data.arrays.ZarrDataSource
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.arrays._json
+   fsspec_data.arrays._selection
+   fsspec_data.arrays._batch
+
+
+Module Contents
+---------------
+
+.. py:function:: _json(value)
+
+.. py:class:: ArrayInfo(dimensions, shape, dtype, coordinates=None, chunk_shape=None)
+
+   .. py:attribute:: dimensions
+      :type:  tuple[str, ...]
+
+
+   .. py:attribute:: shape
+      :type:  tuple[int, ...]
+
+
+   .. py:attribute:: dtype
+      :type:  str
+
+
+   .. py:attribute:: coordinates
+      :type:  dict[str, tuple[Any, ...]]
+
+
+   .. py:attribute:: chunk_shape
+      :type:  tuple[int, ...] | None
+
+
+   .. py:method:: to_dict()
+
+
+.. py:function:: _selection(selection, info)
+
+.. py:function:: _batch(table)
+
+.. py:class:: ArrayBlock(info: ArrayInfo, values)
+
+   One dense array; values are a flat Arrow array in row-major order.
+
+
+   .. py:attribute:: _native
+
+
+   .. py:method:: _from_native(native)
+      :classmethod:
+
+
+
+   .. py:property:: info
+
+
+   .. py:property:: values
+
+
+   .. py:property:: shape
+
+
+   .. py:method:: from_numpy(array, *, dimensions=None, coordinates=None, chunk_shape=None)
+      :classmethod:
+
+
+
+   .. py:method:: to_numpy()
+
+
+   .. py:method:: select(selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024)
+
+
+   .. py:method:: to_tensor()
+
+      Return a single-row Arrow batch containing one fixed-shape tensor.
+
+
+
+   .. py:method:: from_tensor(tensor)
+      :classmethod:
+
+
+
+   .. py:method:: to_table()
+
+      Return a versioned wide table, suitable for Parquet or IPC storage.
+
+
+
+   .. py:method:: from_table(table, *, dimensions=None, value='value')
+      :classmethod:
+
+
+      Read an array table, or pivot coordinate columns when dimensions are supplied.
+
+
+
+.. py:class:: ZarrDataSource(source, root='')
+
+   Bases: :py:obj:`fsspec_data.registration._NativeSource`
+
+
+   Read Zarr v2/v3 arrays through an existing raw-file data source.
+
+

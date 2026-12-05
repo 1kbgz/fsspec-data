@@ -55,6 +55,11 @@ Module Contents
 
 
 
+   .. py:attribute:: ARRAY
+      :value: 'array'
+
+
+
    .. py:attribute:: RAW
       :value: 'raw'
 
@@ -112,6 +117,12 @@ Module Contents
 
    A backend that describes its nodes. Methods for facets a backend never offers keep
    their defaults, which raise ``FacetNotSupportedError``.
+
+
+   .. py:method:: array_info(path: str)
+
+
+   .. py:method:: read_array(path: str, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024)
 
 
    .. py:method:: describe(path: str) -> Node

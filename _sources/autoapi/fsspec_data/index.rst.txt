@@ -11,6 +11,7 @@ Submodules
    :maxdepth: 1
 
    /autoapi/fsspec_data/_version/index
+   /autoapi/fsspec_data/arrays/index
    /autoapi/fsspec_data/async_scan/index
    /autoapi/fsspec_data/backends/index
    /autoapi/fsspec_data/confluent/index
@@ -74,6 +75,9 @@ Classes
 
 .. autoapisummary::
 
+   fsspec_data.ArrayBlock
+   fsspec_data.ArrayInfo
+   fsspec_data.ZarrDataSource
    fsspec_data.AsyncDecodedBatchStream
    fsspec_data.Converter
    fsspec_data.ConverterRegistry
@@ -144,6 +148,97 @@ Functions
 
 Package Contents
 ----------------
+
+.. py:class:: ArrayBlock(info: ArrayInfo, values)
+
+   One dense array; values are a flat Arrow array in row-major order.
+
+
+   .. py:attribute:: _native
+
+
+   .. py:method:: _from_native(native)
+      :classmethod:
+
+
+
+   .. py:property:: info
+
+
+   .. py:property:: values
+
+
+   .. py:property:: shape
+
+
+   .. py:method:: from_numpy(array, *, dimensions=None, coordinates=None, chunk_shape=None)
+      :classmethod:
+
+
+
+   .. py:method:: to_numpy()
+
+
+   .. py:method:: select(selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024)
+
+
+   .. py:method:: to_tensor()
+
+      Return a single-row Arrow batch containing one fixed-shape tensor.
+
+
+
+   .. py:method:: from_tensor(tensor)
+      :classmethod:
+
+
+
+   .. py:method:: to_table()
+
+      Return a versioned wide table, suitable for Parquet or IPC storage.
+
+
+
+   .. py:method:: from_table(table, *, dimensions=None, value='value')
+      :classmethod:
+
+
+      Read an array table, or pivot coordinate columns when dimensions are supplied.
+
+
+
+.. py:class:: ArrayInfo(dimensions, shape, dtype, coordinates=None, chunk_shape=None)
+
+   .. py:attribute:: dimensions
+      :type:  tuple[str, ...]
+
+
+   .. py:attribute:: shape
+      :type:  tuple[int, ...]
+
+
+   .. py:attribute:: dtype
+      :type:  str
+
+
+   .. py:attribute:: coordinates
+      :type:  dict[str, tuple[Any, ...]]
+
+
+   .. py:attribute:: chunk_shape
+      :type:  tuple[int, ...] | None
+
+
+   .. py:method:: to_dict()
+
+
+.. py:class:: ZarrDataSource(source, root='')
+
+   Bases: :py:obj:`fsspec_data.registration._NativeSource`
+
+
+   Read Zarr v2/v3 arrays through an existing raw-file data source.
+
 
 .. py:class:: AsyncDecodedBatchStream(schema: pyarrow.Schema, native: Any, identity: fsspec_data.scan_identity.ScanIdentity | None = None)
 
@@ -308,6 +403,12 @@ Package Contents
    their defaults, which raise ``FacetNotSupportedError``.
 
 
+   .. py:method:: array_info(path: str)
+
+
+   .. py:method:: read_array(path: str, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024)
+
+
    .. py:method:: describe(path: str) -> Node
       :abstractmethod:
 
@@ -394,6 +495,11 @@ Package Contents
 
    .. py:attribute:: TABLE
       :value: 'table'
+
+
+
+   .. py:attribute:: ARRAY
+      :value: 'array'
 
 
 
@@ -2596,6 +2702,12 @@ Package Contents
 
       Return an explicitly configured table sink; sources are read-only by default.
 
+
+
+   .. py:method:: array_info(path)
+
+
+   .. py:method:: read_array(path, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024)
 
 
    .. py:method:: schema(path: str) -> pyarrow.Schema

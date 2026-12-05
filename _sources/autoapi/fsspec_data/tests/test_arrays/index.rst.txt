@@ -1,0 +1,40 @@
+fsspec_data.tests.test_arrays
+=============================
+
+.. py:module:: fsspec_data.tests.test_arrays
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_arrays.block
+   fsspec_data.tests.test_arrays.test_numpy_tensor_and_storage_table_roundtrip
+   fsspec_data.tests.test_arrays.test_scalar_empty_and_numeric_dtypes
+   fsspec_data.tests.test_arrays.test_dimension_selection_and_output_limits
+   fsspec_data.tests.test_arrays.test_coordinate_table_pivot_rejects_holes_and_duplicates
+   fsspec_data.tests.test_arrays.test_zarr_array_source_reads_selected_chunks_and_table_views
+   fsspec_data.tests.test_arrays.test_zarr_decodes_numeric_values
+   fsspec_data.tests.test_arrays.test_invalid_storage_metadata_is_rejected
+
+
+Module Contents
+---------------
+
+.. py:function:: block()
+
+.. py:function:: test_numpy_tensor_and_storage_table_roundtrip()
+
+.. py:function:: test_scalar_empty_and_numeric_dtypes(shape, dtype)
+
+.. py:function:: test_dimension_selection_and_output_limits()
+
+.. py:function:: test_coordinate_table_pivot_rejects_holes_and_duplicates()
+
+.. py:function:: test_zarr_array_source_reads_selected_chunks_and_table_views(tmp_path, version)
+
+.. py:function:: test_zarr_decodes_numeric_values(tmp_path, dtype)
+
+.. py:function:: test_invalid_storage_metadata_is_rejected()
+

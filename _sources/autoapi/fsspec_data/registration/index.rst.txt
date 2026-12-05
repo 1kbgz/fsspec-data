@@ -164,6 +164,12 @@ Module Contents
    their defaults, which raise ``FacetNotSupportedError``.
 
 
+   .. py:method:: array_info(path)
+
+
+   .. py:method:: read_array(path, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024)
+
+
    .. py:attribute:: _source
 
 

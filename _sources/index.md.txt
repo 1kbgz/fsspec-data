@@ -75,6 +75,9 @@ package entry points, and registrations shared with Rust extensions.
 
 ## Reference and explanation
 
+[Array reference](docs/arrays.md) describes native Zarr sources, dimension selection,
+and Arrow tensor and NumPy conversion.
+
 The [interchange API reference](docs/api.md) covers codecs, policies, limits, and
 planning. [Schema and converter reference](docs/resources.md) describes resolution
 and resource routes. Read [Interchange design](docs/explanation.md) for the
