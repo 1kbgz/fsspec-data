@@ -28,6 +28,8 @@ pub enum Facet {
     Children,
     /// Rows; [`DataSource::schema`] and [`DataSource::scan`] read them.
     Table,
+    /// Dense N-dimensional values, described by array_info and read_array.
+    Array,
     /// Native bytes; [`DataSource::open_raw`] reads them.
     Raw,
     /// A JSON object; [`DataSource::metadata`] reads it.
@@ -39,6 +41,7 @@ impl Facet {
         match self {
             Self::Children => "children",
             Self::Table => "table",
+            Self::Array => "array",
             Self::Raw => "raw",
             Self::Metadata => "metadata",
         }
@@ -94,6 +97,19 @@ pub trait DataSource: Send + Sync {
         Self: 'static,
     {
         crate::async_source::scan_sync_async(self, path, request, options, cancellation)
+    }
+
+    fn array_info(&self, path: &str) -> Result<crate::ArrayInfo> {
+        Err(not_supported(path, Facet::Array))
+    }
+    fn read_array(
+        &self,
+        path: &str,
+        selection: &crate::ArraySelection,
+        options: crate::ArrayReadOptions,
+    ) -> Result<crate::ArrayBlock> {
+        let _ = (selection, options);
+        Err(not_supported(path, Facet::Array))
     }
 
     /// Describes the node at `path`, including paths that no listing returns.

@@ -26,6 +26,7 @@ class Facet(str, Enum):
 
     CHILDREN = "children"
     TABLE = "table"
+    ARRAY = "array"
     RAW = "raw"
     METADATA = "metadata"
 
@@ -64,6 +65,12 @@ class Node:
 class DataSource:
     """A backend that describes its nodes. Methods for facets a backend never offers keep
     their defaults, which raise ``FacetNotSupportedError``."""
+
+    def array_info(self, path: str):
+        raise FacetNotSupportedError(path, Facet.ARRAY)
+
+    def read_array(self, path: str, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024):
+        raise FacetNotSupportedError(path, Facet.ARRAY)
 
     def describe(self, path: str) -> Node:
         """Describes the node at ``path``, including paths that no listing returns."""

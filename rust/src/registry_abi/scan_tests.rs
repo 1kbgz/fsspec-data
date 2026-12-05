@@ -110,6 +110,7 @@ fn source(capabilities: Value, fail: bool) -> (ForeignSource, Calls, Arc<AtomicU
     })));
     (
         ForeignSource {
+            arrays: false,
             asynchronous: false,
             handle,
             capabilities: scans::Capabilities::parse(capabilities).unwrap(),
@@ -418,4 +419,86 @@ fn async_imported_sources_preserve_requests_and_legacy_fallback() {
             matches!(error, InterchangeError::Operation(ref error) if error.kind() == ErrorKind::Unavailable && error.retry_safe())
         );
     });
+}
+
+#[test]
+fn array_facets_cross_the_registry_without_changing_legacy_sources() {
+    struct Arrays;
+    impl DataSource for Arrays {
+        fn describe(&self, path: &str) -> Result<Node> {
+            Ok(Node::new(path, [Facet::Array]))
+        }
+        fn array_info(&self, _: &str) -> Result<crate::ArrayInfo> {
+            Ok(crate::ArrayInfo {
+                dimensions: vec!["x".into()],
+                shape: vec![3],
+                dtype: crate::ArrayDType::Int64,
+                coordinates: Default::default(),
+                chunk_shape: Some(vec![2]),
+            })
+        }
+        fn read_array(
+            &self,
+            path: &str,
+            selection: &crate::ArraySelection,
+            options: crate::ArrayReadOptions,
+        ) -> Result<crate::ArrayBlock> {
+            crate::ArrayBlock::new(
+                self.array_info(path)?,
+                Arc::new(Int64Array::from(vec![4, 5, 6])),
+            )?
+            .select(selection, options)
+        }
+    }
+    let handle = dispatch::export(dispatch::Object::Source(Arc::new(Arrays)));
+    let source = ForeignSource {
+        handle,
+        capabilities: None,
+        asynchronous: false,
+        arrays: true,
+    };
+    assert!(source.describe("a").unwrap().has(Facet::Array));
+    assert_eq!(source.array_info("a").unwrap().shape, vec![3]);
+    let selection = [(
+        "x".into(),
+        crate::AxisSelection::Indices {
+            indices: vec![2, 0],
+        },
+    )]
+    .into();
+    let block = source
+        .read_array("a", &selection, Default::default())
+        .unwrap();
+    assert_eq!(
+        block
+            .values()
+            .as_any()
+            .downcast_ref::<Int64Array>()
+            .unwrap()
+            .values()
+            .as_ref(),
+        &[6, 4]
+    );
+    assert!(source
+        .read_array(
+            "a",
+            &selection,
+            crate::ArrayReadOptions {
+                max_elements: 1,
+                ..Default::default()
+            }
+        )
+        .is_err());
+    let legacy = ForeignSource {
+        arrays: false,
+        ..source
+    };
+    assert!(matches!(
+        legacy.array_info("a"),
+        Err(InterchangeError::FacetNotSupported { .. })
+    ));
+    assert!(matches!(
+        legacy.read_array("a", &selection, Default::default()),
+        Err(InterchangeError::FacetNotSupported { .. })
+    ));
 }

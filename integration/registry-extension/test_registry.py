@@ -141,3 +141,34 @@ def test_provider_scan_errors_are_not_retried(extension):
     assert getattr(error.value, "kind", None) == "unavailable"
     assert getattr(error.value, "retry_safe", False)
     assert len(calls) == 1
+
+
+def test_arrays_cross_independent_rust_python_and_c_boundaries(extension, legacy_extension):
+    import numpy as np
+
+    from fsspec_data import ArrayBlock, ArrayInfo
+
+    source, path = open_source("zarr-fixture://")
+    assert source.describe(path).has(Facet.ARRAY)
+    assert source.array_info(path).chunk_shape == (2, 3)
+    np.testing.assert_array_equal(source.read_array(path, {"x": [1], "y": [2, 0]}).to_numpy(), [[6, 4]])
+    assert extension.fixture_array(b"zarr-fixture://") == 15
+
+    class Arrays(DataSource):
+        def describe(self, path):
+            return Node(path, [Facet.ARRAY])
+
+        def array_info(self, path):
+            return ArrayInfo(["x", "y"], [2, 3], "int64")
+
+        def read_array(self, path, selection=None, **options):
+            return ArrayBlock(self.array_info(path), [1, 2, 3, 4, 5, 6]).select(selection, **options)
+
+    protocol = "arrays-python-" + uuid4().hex
+    register_source(protocol, lambda url, options: (Arrays(), "rows"))
+    assert extension.fixture_array(f"{protocol}://rows".encode()) == 15
+    legacy, path = open_source("legacy-rust-fixture://rows")
+    import pytest
+
+    with pytest.raises(ValueError, match="no array facet"):
+        legacy.array_info(path)

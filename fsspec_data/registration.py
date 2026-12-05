@@ -163,6 +163,17 @@ def _document(value):
 
 
 class _NativeSource(DataSource):
+    def array_info(self, path):
+        from .arrays import ArrayInfo
+
+        return ArrayInfo(**json.loads(self._source.array_info(path)))
+
+    def read_array(self, path, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024):
+        from .arrays import ArrayBlock, _selection
+
+        selection = _selection(selection, self.array_info(path))
+        return ArrayBlock._from_native(self._source.read_array(path, json.dumps(selection, allow_nan=False), max_elements, max_bytes))
+
     def __init__(self, source):
         self._source = source
 

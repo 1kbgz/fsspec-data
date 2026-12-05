@@ -1,3 +1,4 @@
+from .arrays import ArrayBlock, ArrayInfo, ZarrDataSource
 from .async_scan import AsyncDecodedBatchStream, scan_parquet_async
 from .converters import (
     CONVERTER_ENTRY_POINT_GROUP,
@@ -91,6 +92,8 @@ __all__ = [
     "SCHEMA_PROVIDER_ENTRY_POINT_GROUP",
     "SINK_ENTRY_POINT_GROUP",
     "SOURCE_ENTRY_POINT_GROUP",
+    "ArrayBlock",
+    "ArrayInfo",
     "AsyncDecodedBatchStream",
     "AsyncTableWatcher",
     "BatchReceipt",
@@ -146,6 +149,7 @@ __all__ = [
     "WatchBatch",
     "WatchEnd",
     "WatchPosition",
+    "ZarrDataSource",
     "__version__",
     "json_schema_to_arrow",
     "open_sink",

@@ -14,6 +14,7 @@ path = "src/lib.rs"
 crate-type = ["rlib"]
 
 [dependencies]
+zarrs = { version = "0.23.14", default-features = false, features = ["blosc", "gzip", "sharding", "transpose", "zstd", "crc32c"] }
 arrow = { version = "60.1.0", features = ["ffi", "chrono-tz"] }
 arrow-schema = { version = "60.1.0", features = ["serde"] }
 arrow-avro = { version = "60.1.0", default-features = false, features = ["deflate", "snappy", "zstd"] }

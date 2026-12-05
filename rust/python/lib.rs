@@ -1,3 +1,4 @@
+mod arrays;
 mod async_file;
 mod async_parquet;
 mod async_source;
@@ -539,6 +540,7 @@ fn to_python_error(error: InterchangeError) -> PyErr {
 #[pymodule]
 fn fsspec_data(m: &Bound<PyModule>) -> PyResult<()> {
     registration::register(m)?;
+    arrays::register(m)?;
     filters::register(m)?;
     codecs::register(m)?;
     extensions::register(m)?;
