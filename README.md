@@ -51,3 +51,5 @@ boundaries between schemas, data, and consumers.
 - [Codec registry reference](docs/codec-registry.md)
 - [How to register view renderers](docs/how-to-register-view-renderers.md)
 - [View renderer reference](docs/view-renderers.md)
+
+Registered sources can expose resumable table watches through Rust, Python and C. See the [source watch reference](docs/source-watches.md).

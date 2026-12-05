@@ -9,6 +9,7 @@ mod filters;
 mod registration;
 mod scan_identity;
 mod shared_reads;
+mod source_watch;
 mod tables;
 mod view_renderer;
 mod view_write;
@@ -27,6 +28,24 @@ use arrow::pyarrow::PyArrowType;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 
+// A peer extension can release the GIL while this module still has a PyO3
+// attachment guard on its stack. Consult CPython at callback boundaries rather
+// than relying solely on this module's thread-local attachment counter.
+// Callers execute during a live Python operation; subinterpreters are unsupported.
+fn attach_callback<F, R>(callback: F) -> R
+where
+    F: for<'py> FnOnce(Python<'py>) -> R,
+{
+    struct GilState(pyo3::ffi::PyGILState_STATE);
+    impl Drop for GilState {
+        fn drop(&mut self) {
+            unsafe { pyo3::ffi::PyGILState_Release(self.0) }
+        }
+    }
+    let _guard = GilState(unsafe { pyo3::ffi::PyGILState_Ensure() });
+    Python::attach(callback)
+}
+
 type MappingTuple = (usize, usize, Option<String>, bool);
 type AdditionTuple = (usize, PyArrowType<ArrayData>);
 
@@ -36,7 +55,7 @@ struct PythonReader {
 
 impl Read for PythonReader {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             let data = self
                 .source
                 .bind(py)
@@ -60,7 +79,7 @@ impl Read for PythonReader {
 
 impl Seek for PythonReader {
     fn seek(&mut self, position: SeekFrom) -> io::Result<u64> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             let source = self.source.bind(py);
             let position = match position {
                 SeekFrom::Start(offset) => source.call_method1("seek", (offset, 0)),
@@ -83,7 +102,7 @@ struct PythonWriter {
 
 impl Write for PythonWriter {
     fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             self.sink
                 .bind(py)
                 .call_method1("write", (PyBytes::new(py, buffer),))
@@ -93,7 +112,7 @@ impl Write for PythonWriter {
     }
 
     fn flush(&mut self) -> io::Result<()> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             self.sink
                 .bind(py)
                 .call_method0("flush")
@@ -366,7 +385,7 @@ fn decode_parquet_ranges(
         .detach(|| {
             ::fsspec_data::ParquetCodec.decode_ranges(
                 move |ranges| {
-                    Python::attach(|py| {
+                    crate::attach_callback(|py| {
                         let ranges: Vec<_> = ranges
                             .iter()
                             .map(|range| (range.start, range.end))
@@ -400,7 +419,7 @@ impl Iterator for PythonBatches {
     type Item = ::fsspec_data::Result<RecordBatch>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        Python::attach(|py| match self.source.bind(py).call_method0("__next__") {
+        crate::attach_callback(|py| match self.source.bind(py).call_method0("__next__") {
             Ok(batch) => Some(
                 batch
                     .extract::<PyArrowType<RecordBatch>>()

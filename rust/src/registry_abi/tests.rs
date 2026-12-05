@@ -303,3 +303,100 @@ fn view_renderers_cross_the_c_interface_and_retain_selected_handles() -> Result<
     assert!(foreign.0.json(999, json!({})).is_err());
     Ok(())
 }
+
+#[test]
+fn watch_crosses_c_boundary_and_cancellation_wakes_blocked_next() -> Result<()> {
+    let (_, source, _) = crate::source_watch_tests::table();
+    let source: Arc<dyn DataSource> = Arc::new(source);
+    let factory = dispatch::export(dispatch::Object::SourceFactory(Arc::new(
+        move |_: &str, _: &FsOptions| Ok((source.clone(), "table".into())),
+    )));
+    let (source, path) =
+        adapters::open_source(&factory, operation::CREATE, "fixture://", &FsOptions::new())?;
+    assert!(source.describe(&path)?.has(Facet::Watch));
+    let cancellation = CancellationToken::new();
+    let mut stream = source.watch(&path, WatchRequest::default(), cancellation.clone())?;
+    let first = stream.next().unwrap()?;
+    assert_eq!(first.batch.num_rows(), 2);
+    let before = first.position;
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        assert!(stream.next().is_none());
+        tx.send((stream.end_reason(), stream.position().clone()))
+            .unwrap();
+    });
+    cancellation.cancel();
+    let (reason, position) = rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+    assert_eq!(reason, Some(crate::watch::WatchEnd::Cancelled));
+    assert_eq!(position, before);
+    Ok(())
+}
+
+#[test]
+fn foreign_watch_cancel_reaches_a_provider_already_inside_next() -> Result<()> {
+    struct Waiting(std::sync::mpsc::Sender<()>, CancellationToken);
+    impl WatchReader for Waiting {
+        fn next(&mut self) -> Result<WatchEvent> {
+            self.0.send(()).unwrap();
+            futures::executor::block_on(self.1.cancelled());
+            Ok(WatchEvent::End(crate::watch::WatchEnd::Cancelled))
+        }
+        fn close(&mut self) -> Result<()> {
+            self.1.cancel();
+            Ok(())
+        }
+    }
+    struct Source(std::sync::mpsc::Sender<()>);
+    impl DataSource for Source {
+        fn describe(&self, path: &str) -> Result<Node> {
+            Ok(Node::new(path, [Facet::Watch]))
+        }
+        fn watch(
+            &self,
+            path: &str,
+            request: WatchRequest,
+            cancellation: CancellationToken,
+        ) -> Result<WatchStream> {
+            WatchStream::new(
+                Arc::new(Schema::empty()),
+                Box::new(Waiting(self.0.clone(), cancellation.clone())),
+                SourcePosition {
+                    source: "waiting".into(),
+                    path: path.into(),
+                    generation: "1".into(),
+                    cursor: json!(0),
+                },
+                request,
+                cancellation,
+            )
+        }
+    }
+    let (entered, entry) = std::sync::mpsc::channel();
+    let factory = dispatch::export(dispatch::Object::SourceFactory(Arc::new(
+        move |_: &str, _: &FsOptions| {
+            Ok((
+                Arc::new(Source(entered.clone())) as Arc<dyn DataSource>,
+                "rows".into(),
+            ))
+        },
+    )));
+    let (source, path) =
+        adapters::open_source(&factory, operation::CREATE, "waiting://", &FsOptions::new())?;
+    let cancel = CancellationToken::new();
+    let mut stream = source.watch(&path, WatchRequest::default(), cancel.clone())?;
+    let (finished, done) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        assert!(stream.next().is_none());
+        finished.send(stream.end_reason()).unwrap();
+    });
+    entry
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .unwrap();
+    cancel.cancel();
+    assert_eq!(
+        done.recv_timeout(std::time::Duration::from_secs(5))
+            .unwrap(),
+        Some(crate::watch::WatchEnd::Cancelled)
+    );
+    Ok(())
+}

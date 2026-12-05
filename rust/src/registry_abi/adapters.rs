@@ -36,6 +36,7 @@ pub(super) fn open_source(
     )?;
     Ok((
         Arc::new(ForeignSource {
+            watching: response.json()?.get("watch").and_then(Value::as_u64) == Some(1),
             arrays: response.json()?.get("array").and_then(Value::as_u64) == Some(1),
             asynchronous: response.json()?.get("async_scan").and_then(Value::as_u64) == Some(1),
             handle: response.handle,
@@ -69,12 +70,28 @@ impl DataSinkFactory for ForeignSinkFactory {
     }
 }
 struct ForeignSource {
+    watching: bool,
     arrays: bool,
     asynchronous: bool,
     handle: Handle,
     capabilities: Option<super::scans::Capabilities>,
 }
 impl DataSource for ForeignSource {
+    fn watch(
+        &self,
+        path: &str,
+        request: WatchRequest,
+        cancellation: CancellationToken,
+    ) -> Result<WatchStream> {
+        if !self.watching {
+            return Err(InterchangeError::FacetNotSupported {
+                path: path.into(),
+                facet: "watch",
+            });
+        }
+        super::watches::foreign(&self.handle, path, request, cancellation)
+    }
+
     fn array_info(&self, path: &str) -> Result<ArrayInfo> {
         if !self.arrays {
             return Err(InterchangeError::FacetNotSupported {
@@ -286,6 +303,7 @@ pub(crate) fn parse_node(value: Value) -> Result<Node> {
                 "children" => Ok(Facet::Children),
                 "table" => Ok(Facet::Table),
                 "array" => Ok(Facet::Array),
+                "watch" => Ok(Facet::Watch),
                 "raw" => Ok(Facet::Raw),
                 "metadata" => Ok(Facet::Metadata),
                 _ => Err(invalid("unknown node facet")),

@@ -41,7 +41,7 @@ impl NativeSchemaRegistry {
     }
     fn register_format(&self, name: &str, decoder: Py<PyAny>, replace: bool) -> PyResult<()> {
         let decoder = Arc::new(move |bytes: &[u8]| {
-            Python::attach(|py| {
+            crate::attach_callback(|py| {
                 decoder
                     .bind(py)
                     .call1((PyBytes::new(py, bytes),))?
@@ -130,7 +130,7 @@ impl SchemaProvider for PythonProvider {
             )
             .into());
         }
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             let module = py.import("fsspec_data.schema")?;
             let kwargs = PyDict::new(py);
             kwargs.set_item(
@@ -229,7 +229,7 @@ impl Converter for PythonConverter {
             )
             .into());
         }
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item("source_options", &source.options)?;
             kwargs.set_item("target_options", &target.options)?;
@@ -335,7 +335,7 @@ pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<NativeSchemaRegistry>()?;
     m.add_class::<NativeConverterRegistry>()?;
     DEFAULT_SCHEMA_RESOLVERS.set_discovery(Arc::new(|kind, name| {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             py.import("fsspec_data.schema")?
                 .getattr("DEFAULT_SCHEMA_RESOLVERS")?
                 .call_method1("_discover", (kind, name))
@@ -344,7 +344,7 @@ pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         .map_err(error)
     }));
     DEFAULT_CONVERTERS.set_discovery(Arc::new(|_, _| {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             py.import("fsspec_data.converters")?
                 .getattr("DEFAULT_CONVERTERS")?
                 .call_method0("load_entry_points")

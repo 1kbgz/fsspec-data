@@ -99,6 +99,12 @@ class ManifestTable:
 
         self._identity = SourceIdentity()
 
+    def as_source(self, path=""):
+        """Expose this table through registered-source scan, metadata and watch facets."""
+        from .registration import _NativeSource
+
+        return _NativeSource(self._native.as_source(path))
+
     def snapshot(self, generation: int | None = None, *, cache_bytes: int = 0) -> TableSnapshot:
         """Resolve latest publication or a saved generation without directory listing.
 

@@ -61,6 +61,9 @@ class SinkDataSource(DataSource):
             writable = writable | {Facet.TABLE}
         return replace(node, writable=writable)
 
+    def watch(self, path, *, request=None):
+        return self.source.watch(path, request=request)
+
     def describe(self, path: str) -> Node:
         return self._node(self.source.describe(path))
 

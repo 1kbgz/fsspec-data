@@ -102,7 +102,7 @@ fn scan_parquet_ranges(
         .detach(|| {
             ParquetCodec.decode_ranges_request(
                 move |ranges| {
-                    Python::attach(|py| {
+                    crate::attach_callback(|py| {
                         let ranges: Vec<_> = ranges
                             .iter()
                             .map(|range| (range.start, range.end))

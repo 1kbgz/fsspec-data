@@ -51,6 +51,11 @@ struct fsspec_data_response {
 
 /* Owned responses and their release callbacks must support transfer to another thread. */
 enum fsspec_data_operation {
+    /* Optional "watch":1 source capability. Cancel must not acquire the next-call lock. */
+    FSSPEC_DATA_WATCH = 29,
+    FSSPEC_DATA_WATCH_NEXT = 110,
+    FSSPEC_DATA_WATCH_CANCEL = 111,
+    FSSPEC_DATA_WATCH_CLOSE = 112,
     /* Advertised by source factories as "async_scan":1; existing layouts are unchanged. */
     FSSPEC_DATA_SCAN_ASYNC = 100,
     FSSPEC_DATA_ASYNC_NEXT = 101,

@@ -17,6 +17,33 @@ pub unsafe extern "C" fn fixture_register(registry: *const Handle) -> i32 {
         install_shared_registry(&*registry)?;
         register_codec(FixtureCodec, false)?;
         register_source(
+            "watch-fixture",
+            |_: &str, _: &FsOptions| {
+                let fs = Arc::new(MemoryFs::new());
+                let batch = RecordBatch::try_from_iter([(
+                    "value",
+                    Arc::new(Int64Array::from(vec![1, 2, 3])) as arrow::array::ArrayRef,
+                )])?;
+                let mut writer = sink::FileDataSink::open(
+                    fs.clone(),
+                    "/table",
+                    WriteMode::Create,
+                    batch.schema(),
+                    sink::SinkOptions::default(),
+                )?;
+                writer.write_batch(0, "rows", &batch)?;
+                writer.finish()?;
+                let reader =
+                    manifest::ManifestReader::new(fs, "/table", manifest::ReadLimits::default())?;
+                Ok((
+                    Arc::new(ManifestDataSource::new(reader, "fixture", "rows")?)
+                        as Arc<dyn DataSource>,
+                    "rows".into(),
+                ))
+            },
+            false,
+        )?;
+        register_source(
             "async-fixture",
             |_: &str, _: &FsOptions| {
                 Ok((Arc::new(AsyncFixture) as Arc<dyn DataSource>, "rows".into()))
@@ -526,6 +553,32 @@ pub unsafe extern "C" fn fixture_array(url: *const c_char) -> i64 {
                 .iter()
                 .sum(),
         )
+    })();
+    result.unwrap_or_else(|e| {
+        eprintln!("{e}");
+        -1
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fixture_watch(url: *const c_char) -> i64 {
+    let result = (|| -> Result<i64> {
+        let (source, path) = open_source(CStr::from_ptr(url).to_str().unwrap(), &FsOptions::new())?;
+        let mut stream = source.watch(
+            &path,
+            WatchRequest {
+                batch_size: 1,
+                idle_timeout_ms: Some(500),
+                ..WatchRequest::default()
+            },
+            CancellationToken::new(),
+        )?;
+        let mut rows = 0;
+        for item in stream.by_ref() {
+            rows += item?.batch.num_rows() as i64;
+        }
+        assert!(stream.end_reason().is_some());
+        Ok(rows)
     })();
     result.unwrap_or_else(|e| {
         eprintln!("{e}");

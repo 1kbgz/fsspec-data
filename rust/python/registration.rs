@@ -20,7 +20,7 @@ use std::{
 };
 
 pub(super) fn error(error: PyErr) -> InterchangeError {
-    Python::attach(|py| {
+    crate::attach_callback(|py| {
         let value = error.value(py);
         let name = value
             .getattr("kind")
@@ -105,6 +105,7 @@ fn node(value: &Bound<'_, PyAny>) -> PyResult<Node> {
                 "children" => Ok(Facet::Children),
                 "table" => Ok(Facet::Table),
                 "array" => Ok(Facet::Array),
+                "watch" => Ok(Facet::Watch),
                 "raw" => Ok(Facet::Raw),
                 "metadata" => Ok(Facet::Metadata),
                 _ => Err(pyo3::exceptions::PyValueError::new_err("unknown facet")),
@@ -134,8 +135,17 @@ fn node_json(node: Node) -> Value {
 }
 struct PythonSource(Py<PyAny>, Option<pyo3_async_runtimes::TaskLocals>);
 impl DataSource for PythonSource {
+    fn watch(
+        &self,
+        path: &str,
+        request: WatchRequest,
+        cancellation: CancellationToken,
+    ) -> Result<WatchStream> {
+        super::source_watch::python_watch(&self.0, path, request, cancellation)
+    }
+
     fn array_info(&self, path: &str) -> Result<ArrayInfo> {
-        let value = Python::attach(|py| {
+        let value = crate::attach_callback(|py| {
             document(
                 &self
                     .0
@@ -155,7 +165,7 @@ impl DataSource for PythonSource {
         selection: &ArraySelection,
         options: ArrayReadOptions,
     ) -> Result<ArrayBlock> {
-        let batch = Python::attach(|py| -> PyResult<PyArrowType<RecordBatch>> {
+        let batch = crate::attach_callback(|py| -> PyResult<PyArrowType<RecordBatch>> {
             let kwargs = PyDict::new(py);
             kwargs.set_item(
                 "selection",
@@ -182,7 +192,7 @@ impl DataSource for PythonSource {
         options: SourceScanOptions,
         cancellation: CancellationToken,
     ) -> futures::future::BoxFuture<'static, Result<AsyncSourceStream>> {
-        let native = Python::attach(|py| -> PyResult<bool> {
+        let native = crate::attach_callback(|py| -> PyResult<bool> {
             let base = py
                 .import("fsspec_data.describe")?
                 .getattr("DataSource")?
@@ -213,11 +223,11 @@ impl DataSource for PythonSource {
     }
 
     fn describe(&self, path: &str) -> Result<Node> {
-        Python::attach(|py| node(&self.0.bind(py).call_method1("describe", (path,))?))
+        crate::attach_callback(|py| node(&self.0.bind(py).call_method1("describe", (path,))?))
             .map_err(error)
     }
     fn children(&self, path: &str) -> Result<Vec<Node>> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             self.0
                 .bind(py)
                 .call_method1("children", (path,))?
@@ -228,13 +238,14 @@ impl DataSource for PythonSource {
         .map_err(error)
     }
     fn metadata(&self, path: &str) -> Result<Metadata> {
-        let value =
-            Python::attach(|py| document(&self.0.bind(py).call_method1("metadata", (path,))?))
-                .map_err(error)?;
+        let value = crate::attach_callback(|py| {
+            document(&self.0.bind(py).call_method1("metadata", (path,))?)
+        })
+        .map_err(error)?;
         Ok(serde_json::from_value(value)?)
     }
     fn schema(&self, path: &str) -> Result<SchemaRef> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             self.0
                 .bind(py)
                 .call_method1("schema", (path,))?
@@ -275,7 +286,7 @@ impl DataSource for PythonSource {
         options: StreamOptions,
         cancellation: CancellationToken,
     ) -> Result<DecodedStream> {
-        let (schema, iterator) = Python::attach(|py| {
+        let (schema, iterator) = crate::attach_callback(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item("columns", &selection.columns)?;
             kwargs.set_item("row_offset", selection.row_offset)?;
@@ -310,7 +321,7 @@ impl DataSource for PythonSource {
         if cancellation.is_cancelled() {
             return Err(InterchangeError::StreamCancelled);
         }
-        let (schema, iterator) = Python::attach(|py| {
+        let (schema, iterator) = crate::attach_callback(|py| {
             let fields = PyDict::new(py);
             fields.set_item("columns", &request.columns)?;
             fields.set_item("row_offset", request.row_offset)?;
@@ -342,7 +353,7 @@ impl DataSource for PythonSource {
         )
     }
     fn open_raw(&self, path: &str) -> Result<Box<dyn CodecReader>> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             self.0
                 .bind(py)
                 .call_method1("open_raw", (path,))
@@ -355,7 +366,7 @@ pub(super) struct PythonBatches(pub Py<PyAny>);
 impl Iterator for PythonBatches {
     type Item = Result<RecordBatch>;
     fn next(&mut self) -> Option<Self::Item> {
-        Python::attach(|py| match self.0.bind(py).call_method0("__next__") {
+        crate::attach_callback(|py| match self.0.bind(py).call_method0("__next__") {
             Ok(batch) => Some(
                 batch
                     .extract::<PyArrowType<RecordBatch>>()
@@ -369,7 +380,7 @@ impl Iterator for PythonBatches {
 }
 impl Drop for PythonBatches {
     fn drop(&mut self) {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             if let Ok(cancel) = self
                 .0
                 .bind(py)
@@ -391,7 +402,7 @@ impl DataSink for PythonSink {
         mode: WriteMode,
         options: Value,
     ) -> std::result::Result<RegisteredWriter, OperationError> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item(
                 "mode",
@@ -439,7 +450,7 @@ impl PythonWriter {
         name: &str,
         retry: Option<bool>,
     ) -> std::result::Result<Value, OperationError> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             let kwargs = PyDict::new(py);
             if let Some(retry) = retry {
                 kwargs.set_item("retry", retry)?;
@@ -476,7 +487,7 @@ impl DataWriter for PythonWriter {
         &self.progress_unit
     }
     fn recovery_token(&self) -> Self::RecoveryToken {
-        Python::attach(|py| document(&self.writer.bind(py).getattr("recovery_token")?))
+        crate::attach_callback(|py| document(&self.writer.bind(py).getattr("recovery_token")?))
             .map_err(|e| write_error(error(e)))
     }
     fn write_batch(
@@ -485,7 +496,7 @@ impl DataWriter for PythonWriter {
         key: &str,
         batch: &RecordBatch,
     ) -> std::result::Result<Value, OperationError> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item("expected_position", position)?;
             kwargs.set_item("key", key)?;
@@ -536,7 +547,7 @@ impl Drop for PythonWriter {
 struct PythonSourceFactory(Py<PyAny>, Option<pyo3_async_runtimes::TaskLocals>);
 impl DataSourceFactory for PythonSourceFactory {
     fn open(&self, url: &str, options: &FsOptions) -> Result<OpenedSource> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             let (source, path): (Py<PyAny>, String) =
                 self.0.bind(py).call1((url, options.clone()))?.extract()?;
             Ok((
@@ -550,7 +561,7 @@ impl DataSourceFactory for PythonSourceFactory {
 struct PythonSinkFactory(Py<PyAny>);
 impl DataSinkFactory for PythonSinkFactory {
     fn open(&self, url: &str, options: &FsOptions) -> Result<RegisteredSink> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             self.0
                 .bind(py)
                 .call1((url, options.clone()))
@@ -641,6 +652,19 @@ fn open_registered_sink(py: Python<'_>, url: String, options: FsOptions) -> PyRe
 pub(super) struct NativeSource(pub(super) Arc<dyn DataSource>);
 #[pymethods]
 impl NativeSource {
+    fn watch(
+        &self,
+        py: Python<'_>,
+        path: &str,
+        request: &str,
+    ) -> PyResult<super::source_watch::NativeSourceWatch> {
+        let request: WatchRequest = serde_json::from_str(request)
+            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
+        py.detach(|| self.0.watch(path, request, CancellationToken::new()))
+            .map(super::source_watch::NativeSourceWatch::new)
+            .map_err(py_error)
+    }
+
     fn array_info(&self, py: Python<'_>, path: String) -> PyResult<String> {
         py.detach(|| {
             self.0.array_info(&path).and_then(|info| {
@@ -954,7 +978,7 @@ fn wrap_data_source(py: Python<'_>, source: Py<PyAny>) -> NativeSource {
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     for (kind, source) in [("source", true), ("sink", false)] {
         let discover: Arc<source_registry::Discovery> = Arc::new(move |protocol| {
-            Python::attach(|py| {
+            crate::attach_callback(|py| {
                 py.import("fsspec_data.registration")?
                     .getattr("_discover")?
                     .call1((kind, protocol))

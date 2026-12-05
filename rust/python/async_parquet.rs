@@ -485,7 +485,7 @@ fn scan_options(
 }
 
 fn cancelled(message: String) -> PyErr {
-    Python::attach(|py| {
+    crate::attach_callback(|py| {
         match py
             .import("asyncio")
             .and_then(|module| module.getattr("CancelledError"))
@@ -509,7 +509,7 @@ pub(super) fn scan_error(error: InterchangeError) -> PyErr {
 pub(super) fn storage_error(error: OperationError) -> PyErr {
     if let OperationError::FileSystem(FsError::IoError(ref io)) = error {
         if let Some(error) = io.get_ref().and_then(|inner| inner.downcast_ref::<PyErr>()) {
-            return Python::attach(|py| error.clone_ref(py));
+            return crate::attach_callback(|py| error.clone_ref(py));
         }
     }
     let message = error.to_string();
@@ -524,7 +524,7 @@ pub(super) fn storage_error(error: OperationError) -> PyErr {
         ErrorKind::Cancelled => cancelled(message),
         _ => PyOSError::new_err(message),
     };
-    Python::attach(|py| {
+    crate::attach_callback(|py| {
         let value = exception.value(py);
         let _ = value.setattr("kind", error.kind().as_str());
         let _ = value.setattr("retry_safe", error.retry_safe());

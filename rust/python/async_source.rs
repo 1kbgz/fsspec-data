@@ -103,7 +103,7 @@ impl PythonReader {
         &self,
         name: &str,
     ) -> PyResult<impl std::future::Future<Output = PyResult<Py<PyAny>>> + Send> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             pyo3_async_runtimes::into_future_with_locals(
                 &self.locals,
                 self.provider.bind(py).call_method0(name)?,
@@ -115,7 +115,7 @@ impl AsyncBatchReader for PythonReader {
     fn next(&mut self) -> BoxFuture<'_, Result<Option<RecordBatch>>> {
         Box::pin(async move {
             let result = self.call("_next").map_err(error)?.await.map_err(error)?;
-            Python::attach(|py| {
+            crate::attach_callback(|py| {
                 if result.is_none(py) {
                     Ok(None)
                 } else {
@@ -158,7 +158,7 @@ pub(super) async fn python_scan(
     cancellation: CancellationToken,
 ) -> Result<AsyncSourceStream> {
     options.validate()?;
-    let reader = Python::attach(|py| -> PyResult<PythonReader> {
+    let reader = crate::attach_callback(|py| -> PyResult<PythonReader> {
         let locals = match source.bind(py).getattr("asyncio_loop") {
             Ok(event_loop) => TaskLocals::new(event_loop).copy_context(py)?,
             Err(_) => locals.ok_or_else(|| {
@@ -193,7 +193,7 @@ pub(super) async fn python_scan(
     })
     .map_err(error)?;
     let schema = reader.call("_open").map_err(error)?.await.map_err(error)?;
-    let schema = Python::attach(|py| schema.extract::<PyArrowType<Schema>>(py))
+    let schema = crate::attach_callback(|py| schema.extract::<PyArrowType<Schema>>(py))
         .map_err(error)?
         .0;
     AsyncSourceStream::new(Arc::new(schema), Box::new(reader), options, cancellation)

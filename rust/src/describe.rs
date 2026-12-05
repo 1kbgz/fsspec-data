@@ -26,6 +26,8 @@ pub type Metadata = Map<String, Value>;
 pub enum Facet {
     /// A container; [`DataSource::children`] lists it.
     Children,
+    /// Resumable batches from a changing table.
+    Watch,
     /// Rows; [`DataSource::schema`] and [`DataSource::scan`] read them.
     Table,
     /// Dense N-dimensional values, described by array_info and read_array.
@@ -40,6 +42,7 @@ impl Facet {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Children => "children",
+            Self::Watch => "watch",
             Self::Table => "table",
             Self::Array => "array",
             Self::Raw => "raw",
@@ -83,6 +86,16 @@ impl Node {
 /// A backend that describes its nodes. Methods for facets a backend never offers keep
 /// their defaults, which return [`InterchangeError::FacetNotSupported`].
 pub trait DataSource: Send + Sync {
+    fn watch(
+        &self,
+        path: &str,
+        request: crate::WatchRequest,
+        cancellation: CancellationToken,
+    ) -> Result<crate::WatchStream> {
+        let _ = (request, cancellation);
+        Err(not_supported(path, Facet::Watch))
+    }
+
     /// Async structured scan. Legacy providers run on managed blocking workers.
     /// Overrides must implement the complete request before output limits and use
     /// the supplied cancellation token and options in the returned stream.

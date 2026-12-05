@@ -129,6 +129,14 @@ impl<S: DataSink> DataSource for SinkDataSource<S> {
         self.source.read_array(path, selection, options)
     }
 
+    fn watch(
+        &self,
+        path: &str,
+        request: crate::WatchRequest,
+        cancellation: CancellationToken,
+    ) -> Result<crate::WatchStream> {
+        self.source.watch(path, request, cancellation)
+    }
     fn describe(&self, path: &str) -> Result<Node> {
         Ok(self.node(self.source.describe(path)?))
     }

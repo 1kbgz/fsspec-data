@@ -1,0 +1,162 @@
+//! One manifest table exposed through the common data-source facets.
+use crate::{
+    manifest::{ManifestReader, Selection},
+    watch::{ManifestWatcher, WatchOptions, WatchPosition},
+    *,
+};
+use arrow::datatypes::SchemaRef;
+use std::time::Duration;
+
+pub struct ManifestDataSource {
+    reader: ManifestReader,
+    source: String,
+    path: String,
+}
+impl ManifestDataSource {
+    pub fn new(
+        reader: ManifestReader,
+        source: impl Into<String>,
+        path: impl Into<String>,
+    ) -> Result<Self> {
+        let source = source.into();
+        if source.is_empty() {
+            return Err(source_watch::invalid("manifest source identity is empty"));
+        }
+        Ok(Self {
+            reader,
+            source,
+            path: path.into(),
+        })
+    }
+    fn check(&self, path: &str) -> Result<()> {
+        if path != self.path {
+            return Err(fsspec_rs::FsError::NotFound(path.into()).into());
+        }
+        Ok(())
+    }
+}
+fn position(source: &WatchPosition, path: &str) -> Result<SourcePosition> {
+    Ok(SourcePosition {
+        source: source.source.clone(),
+        path: path.into(),
+        generation: source.generation.to_string(),
+        cursor: serde_json::to_value(source)?,
+    })
+}
+struct Reader {
+    watcher: ManifestWatcher,
+    path: String,
+}
+impl WatchReader for Reader {
+    fn next(&mut self) -> Result<WatchEvent> {
+        match self.watcher.next().transpose()? {
+            Some(item) => Ok(WatchEvent::Batch(SourceWatchBatch {
+                position: position(&item.position, &self.path)?,
+                batch: item.batch,
+            })),
+            None => Ok(WatchEvent::End(self.watcher.end_reason().ok_or_else(
+                || source_watch::invalid("manifest watcher omitted end reason"),
+            )?)),
+        }
+    }
+    fn close(&mut self) -> Result<()> {
+        self.watcher.cancellation_token().cancel();
+        Ok(())
+    }
+}
+impl DataSource for ManifestDataSource {
+    fn describe(&self, path: &str) -> Result<Node> {
+        self.check(path)?;
+        self.reader.read(Selection::Latest)?;
+        Ok(Node::new(
+            path,
+            [Facet::Table, Facet::Watch, Facet::Metadata],
+        ))
+    }
+    fn schema(&self, path: &str) -> Result<SchemaRef> {
+        self.check(path)?;
+        Ok(std::sync::Arc::new(
+            self.reader
+                .read(Selection::Latest)?
+                .manifest()
+                .schema
+                .clone(),
+        ))
+    }
+    fn metadata(&self, path: &str) -> Result<Metadata> {
+        self.check(path)?;
+        Ok(self.reader.read(Selection::Latest)?.state())
+    }
+    fn scan(
+        &self,
+        path: &str,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        self.scan_selected(path, &ScanSelection::default(), options, cancellation)
+    }
+    fn scan_selected(
+        &self,
+        path: &str,
+        selection: &ScanSelection,
+        options: StreamOptions,
+        cancellation: CancellationToken,
+    ) -> Result<DecodedStream> {
+        self.check(path)?;
+        std::sync::Arc::new(self.reader.read(Selection::Latest)?).scan(
+            selection.clone(),
+            options,
+            cancellation,
+        )
+    }
+    fn watch(
+        &self,
+        path: &str,
+        request: WatchRequest,
+        cancellation: CancellationToken,
+    ) -> Result<WatchStream> {
+        self.check(path)?;
+        request.validate()?;
+        let start = request
+            .start
+            .as_ref()
+            .map(|p| {
+                if p.source != self.source || p.path != path {
+                    return Err(source_watch::invalid(
+                        "watch position belongs to a different source/path",
+                    ));
+                }
+                let inner: WatchPosition = serde_json::from_value(p.cursor.clone())?;
+                if position(&inner, path)? != *p {
+                    return Err(source_watch::invalid(
+                        "inconsistent manifest watch position",
+                    ));
+                }
+                Ok(inner)
+            })
+            .transpose()?;
+        let watcher = ManifestWatcher::new(
+            self.reader.clone(),
+            self.source.clone(),
+            WatchOptions {
+                start,
+                columns: request.columns.clone(),
+                batch_size: request.batch_size,
+                poll_interval: Duration::from_millis(request.poll_interval_ms),
+                idle_timeout: request.idle_timeout_ms.map(Duration::from_millis),
+            },
+            cancellation.clone(),
+        )?;
+        let initial = position(watcher.position(), path)?;
+        WatchStream::new(
+            watcher.schema(),
+            Box::new(Reader {
+                watcher,
+                path: path.into(),
+            }),
+            initial,
+            request,
+            cancellation,
+        )
+    }
+}
