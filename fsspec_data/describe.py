@@ -27,6 +27,7 @@ class Facet(str, Enum):
     CHILDREN = "children"
     TABLE = "table"
     ARRAY = "array"
+    WATCH = "watch"
     RAW = "raw"
     METADATA = "metadata"
 
@@ -65,6 +66,9 @@ class Node:
 class DataSource:
     """A backend that describes its nodes. Methods for facets a backend never offers keep
     their defaults, which raise ``FacetNotSupportedError``."""
+
+    def watch(self, path: str, *, request=None):
+        raise FacetNotSupportedError(path, Facet.WATCH)
 
     def array_info(self, path: str):
         raise FacetNotSupportedError(path, Facet.ARRAY)

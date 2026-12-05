@@ -163,6 +163,11 @@ def _document(value):
 
 
 class _NativeSource(DataSource):
+    def watch(self, path, *, request=None):
+        from .source_watch import SourceWatcher, WatchRequest
+
+        return SourceWatcher(self._source.watch(path, (request or WatchRequest()).to_json()))
+
     def array_info(self, path):
         from .arrays import ArrayInfo
 

@@ -110,6 +110,7 @@ fn source(capabilities: Value, fail: bool) -> (ForeignSource, Calls, Arc<AtomicU
     })));
     (
         ForeignSource {
+            watching: false,
             arrays: false,
             asynchronous: false,
             handle,
@@ -452,6 +453,7 @@ fn array_facets_cross_the_registry_without_changing_legacy_sources() {
     }
     let handle = dispatch::export(dispatch::Object::Source(Arc::new(Arrays)));
     let source = ForeignSource {
+        watching: false,
         handle,
         capabilities: None,
         asynchronous: false,
@@ -490,6 +492,7 @@ fn array_facets_cross_the_registry_without_changing_legacy_sources() {
         )
         .is_err());
     let legacy = ForeignSource {
+        watching: false,
         arrays: false,
         ..source
     };

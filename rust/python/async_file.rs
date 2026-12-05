@@ -29,7 +29,7 @@ impl PythonAsyncFile {
     }
 
     async fn call(&self, method: &str, argument: Option<u64>) -> PyResult<Py<PyAny>> {
-        let future = Python::attach(|py| {
+        let future = crate::attach_callback(|py| {
             let coroutine = match argument {
                 Some(argument) => self
                     .provider
@@ -50,7 +50,7 @@ impl AsyncFsFile for PythonAsyncFile {
                 .call("read", Some(max_bytes as u64))
                 .await
                 .map_err(python_error)?;
-            Python::attach(|py| {
+            crate::attach_callback(|py| {
                 let bytes = result
                     .bind(py)
                     .cast::<PyBytes>()
@@ -77,7 +77,7 @@ impl AsyncFsFile for PythonAsyncFile {
                 .call("seek", Some(position))
                 .await
                 .map_err(python_error)?;
-            Python::attach(|py| result.extract(py).map_err(python_error))
+            crate::attach_callback(|py| result.extract(py).map_err(python_error))
         })
     }
 

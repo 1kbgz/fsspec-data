@@ -75,6 +75,19 @@ pub(super) struct NativeManifestTable {
 }
 #[pymethods]
 impl NativeManifestTable {
+    fn as_source(
+        &self,
+        py: Python<'_>,
+        path: String,
+    ) -> PyResult<super::registration::NativeSource> {
+        py.detach(|| {
+            let reader = ManifestReader::new(self.fs.clone(), &self.root, self.limits)?;
+            fsspec_data::ManifestDataSource::new(reader, self.source.clone(), path)
+        })
+        .map(|s| super::registration::NativeSource(Arc::new(s)))
+        .map_err(super::registration::py_error)
+    }
+
     #[new]
     fn new(
         py: Python<'_>,

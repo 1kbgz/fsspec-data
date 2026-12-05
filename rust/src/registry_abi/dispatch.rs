@@ -18,6 +18,7 @@ use std::{
 
 pub(super) enum Object {
     Registry,
+    Watch(Box<super::watches::Reader>),
     AsyncOperation(super::asynchronous::Pending),
     AsyncStream(Arc<super::asynchronous::Reader>),
     AsyncNotify(Mutex<Option<futures::channel::oneshot::Sender<()>>>),
@@ -220,9 +221,11 @@ fn run(
             }
             Response::value(Value::Null)
         }
+        Object::Watch(reader) => super::watches::call(reader, op),
         Object::Source(source) => {
             let path = text(&args, "path")?;
             match op {
+                WATCH => super::watches::open(source.as_ref(), path, &args),
                 ARRAY_INFO => {
                     let info = source.array_info(path)?;
                     info.validate()?;

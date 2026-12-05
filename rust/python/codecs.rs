@@ -113,7 +113,7 @@ impl Codec for PythonCodec {
     }
     fn configure(&self, options: &CodecOptions) -> Result<Arc<dyn Codec>> {
         let configured_options = options.clone();
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             let options = py.import("json")?.call_method1(
                 "loads",
                 (serde_json::to_string(options)
@@ -135,7 +135,7 @@ impl Codec for PythonCodec {
             }) as Arc<dyn Codec>)
         })
         .map_err(|err: PyErr| {
-            Python::attach(|py| {
+            crate::attach_callback(|py| {
                 if err.is_instance_of::<pyo3::exceptions::PyValueError>(py)
                     || err.is_instance_of::<pyo3::exceptions::PyTypeError>(py)
                 {
@@ -199,7 +199,7 @@ impl Codec for PythonCodec {
         if cancellation.is_cancelled() {
             return Err(InterchangeError::StreamCancelled);
         }
-        let (schema, batches) = Python::attach(|py| {
+        let (schema, batches) = crate::attach_callback(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item("schema", schema.map(|s| PyArrowType(s.as_ref().clone())))?;
             kwargs.set_item("batch_size", options.batch_size)?;
@@ -236,7 +236,7 @@ impl Codec for PythonCodec {
                 self.descriptor.name.clone(),
             ));
         }
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             let kwargs = PyDict::new(py);
             kwargs.set_item("max_records", max_records)?;
             kwargs.set_item("truncated", truncated)?;
@@ -279,7 +279,7 @@ impl CodecWriter for PythonEncoder {
             StreamOptions::default(),
             CancellationToken::new(),
         )?;
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             let batches = Py::new(py, NativeBatchStream::new(stream))?;
             let state = Arc::new(Mutex::new(Some(output)));
             let output = Py::new(py, CodecOutput(state.clone()))?;
@@ -377,7 +377,7 @@ impl CodecOutput {
 }
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     DEFAULT_REGISTRY.set_discovery(Arc::new(|name| {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             py.import("fsspec_data.interchange")?
                 .getattr("DEFAULT_REGISTRY")?
                 .call_method1("_discover", (name,))

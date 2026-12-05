@@ -105,3 +105,14 @@ pub use filter::{Comparison, FilterExpr, FilterPlan, ScanRequest};
 
 #[cfg(test)]
 mod filter_tests;
+
+pub mod source_watch;
+pub use source_watch::{
+    SourcePosition, SourceWatchBatch, WatchEvent, WatchReader, WatchRequest, WatchStream,
+};
+
+mod manifest_source;
+pub use manifest_source::ManifestDataSource;
+
+#[cfg(test)]
+mod source_watch_tests;

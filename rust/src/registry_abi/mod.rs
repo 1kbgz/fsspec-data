@@ -14,6 +14,7 @@ mod renderers;
 mod scans;
 #[cfg(test)]
 mod tests;
+mod watches;
 
 use crate::{DataSinkFactory, DataSourceFactory, OpenedSource, RegisteredSink, Result};
 use arrow::{
@@ -31,6 +32,10 @@ use std::{
 pub const ABI_VERSION: u32 = 1;
 /// Operation numbers are scoped by handle kind. Unknown operations fail.
 pub mod operation {
+    pub const WATCH: u32 = 29;
+    pub const WATCH_NEXT: u32 = 110;
+    pub const WATCH_CANCEL: u32 = 111;
+    pub const WATCH_CLOSE: u32 = 112;
     pub const SCAN_ASYNC: u32 = 100;
     pub const ASYNC_NEXT: u32 = 101;
     pub const ASYNC_CLOSE: u32 = 102;

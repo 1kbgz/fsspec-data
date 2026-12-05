@@ -58,6 +58,7 @@ from .schema import (
     resolve_schema,
 )
 from .sink import DataSink, DataWriter
+from .source_watch import SourcePosition, SourceWatchBatch, SourceWatcher, WatchRequest
 from .tables import (
     AsyncTableWatcher,
     BatchReceipt,
@@ -141,6 +142,9 @@ __all__ = [
     "SinkDataSource",
     "SinkOptions",
     "SourceIdentity",
+    "SourcePosition",
+    "SourceWatchBatch",
+    "SourceWatcher",
     "TableSnapshot",
     "TableWatcher",
     "TableWriter",
@@ -149,6 +153,7 @@ __all__ = [
     "WatchBatch",
     "WatchEnd",
     "WatchPosition",
+    "WatchRequest",
     "ZarrDataSource",
     "__version__",
     "json_schema_to_arrow",

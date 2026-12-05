@@ -10,7 +10,7 @@ use std::sync::Arc;
 struct PythonRenderer(Py<PyAny>);
 impl ViewRenderer for PythonRenderer {
     fn render(&self, value: &Value) -> Result<Vec<u8>> {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             let value = py
                 .import("json")?
                 .call_method1("loads", (value.to_string(),))?;
@@ -85,7 +85,7 @@ impl NativeViewRendererRegistry {
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<NativeViewRendererRegistry>()?;
     DEFAULT_VIEW_RENDERERS.set_discovery(Arc::new(|facet, name| {
-        Python::attach(|py| {
+        crate::attach_callback(|py| {
             py.import("fsspec_data.renderers")?
                 .getattr("DEFAULT_VIEW_RENDERERS")?
                 .call_method1("_discover", (facet, name))
