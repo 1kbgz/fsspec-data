@@ -79,6 +79,14 @@ Module Contents
    .. py:method:: _node(node: fsspec_data.describe.Node) -> fsspec_data.describe.Node
 
 
+   .. py:method:: watch_async(path, *, request=None, deadline=None)
+      :async:
+
+
+      Watch on managed workers unless a provider implements async callbacks.
+
+
+
    .. py:method:: watch(path, *, request=None)
 
 

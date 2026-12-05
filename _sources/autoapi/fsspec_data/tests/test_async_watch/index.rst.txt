@@ -1,0 +1,127 @@
+fsspec_data.tests.test_async_watch
+==================================
+
+.. py:module:: fsspec_data.tests.test_async_watch
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_async_watch.AsyncReader
+   fsspec_data.tests.test_async_watch.AsyncProvider
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_async_watch.publish
+   fsspec_data.tests.test_async_watch.test_manifest_async_resume_replacement_idle_and_limits
+   fsspec_data.tests.test_async_watch.test_python_async_provider_demand_resume_and_validation
+   fsspec_data.tests.test_async_watch.test_async_cancellation_preserves_position_and_drains_provider
+   fsspec_data.tests.test_async_watch.test_sync_provider_runs_off_loop_and_cancel_releases_pending_read
+   fsspec_data.tests.test_async_watch.test_open_cancellation_deadline_and_invalid_metadata_cleanup
+   fsspec_data.tests.test_async_watch.test_cancellation_after_native_completion_does_not_deliver_or_advance
+
+
+Module Contents
+---------------
+
+.. py:function:: publish(table, values, mode='create', complete=False)
+
+.. py:function:: test_manifest_async_resume_replacement_idle_and_limits(tmp_path)
+
+.. py:class:: AsyncReader(loop, start=None)
+
+   .. py:attribute:: schema
+
+
+   .. py:attribute:: loop
+
+
+   .. py:attribute:: position
+
+
+   .. py:attribute:: end_reason
+      :value: None
+
+
+
+   .. py:attribute:: entered
+
+
+   .. py:attribute:: gate
+
+
+   .. py:attribute:: cleanup_started
+
+
+   .. py:attribute:: cleanup_gate
+
+
+   .. py:attribute:: calls
+      :value: 0
+
+
+
+   .. py:attribute:: closed
+      :value: 0
+
+
+
+   .. py:attribute:: invalid
+      :value: False
+
+
+
+   .. py:method:: __aiter__()
+
+
+   .. py:method:: __anext__()
+      :async:
+
+
+
+   .. py:method:: aclose()
+      :async:
+
+
+
+.. py:class:: AsyncProvider(loop)
+
+   Bases: :py:obj:`fsspec_data.DataSource`
+
+
+   A backend that describes its nodes. Methods for facets a backend never offers keep
+   their defaults, which raise ``FacetNotSupportedError``.
+
+
+   .. py:attribute:: asyncio_loop
+
+
+   .. py:attribute:: readers
+      :value: []
+
+
+
+   .. py:method:: watch_async(path, *, request, deadline)
+      :async:
+
+
+      Watch on managed workers unless a provider implements async callbacks.
+
+
+
+.. py:function:: test_python_async_provider_demand_resume_and_validation()
+
+.. py:function:: test_async_cancellation_preserves_position_and_drains_provider(stop)
+
+.. py:function:: test_sync_provider_runs_off_loop_and_cancel_releases_pending_read()
+
+.. py:function:: test_open_cancellation_deadline_and_invalid_metadata_cleanup(stop)
+
+.. py:function:: test_cancellation_after_native_completion_does_not_deliver_or_advance(close)
+

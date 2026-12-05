@@ -13,6 +13,7 @@ Submodules
    /autoapi/fsspec_data/_version/index
    /autoapi/fsspec_data/arrays/index
    /autoapi/fsspec_data/async_scan/index
+   /autoapi/fsspec_data/async_watch/index
    /autoapi/fsspec_data/backends/index
    /autoapi/fsspec_data/confluent/index
    /autoapi/fsspec_data/converters/index
@@ -80,6 +81,7 @@ Classes
    fsspec_data.ArrayInfo
    fsspec_data.ZarrDataSource
    fsspec_data.AsyncDecodedBatchStream
+   fsspec_data.AsyncSourceWatcher
    fsspec_data.Converter
    fsspec_data.ConverterRegistry
    fsspec_data.DataSource
@@ -330,6 +332,64 @@ Package Contents
    must be asynchronous or operate on a cached cursor without I/O.
 
 
+.. py:class:: AsyncSourceWatcher(schema, position, native)
+
+   .. py:attribute:: schema
+
+
+   .. py:attribute:: _position
+
+
+   .. py:attribute:: _native
+
+
+   .. py:attribute:: _end_reason
+      :value: None
+
+
+
+   .. py:attribute:: _closed
+      :value: False
+
+
+
+   .. py:attribute:: _pending
+      :value: False
+
+
+
+   .. py:property:: position
+
+
+   .. py:property:: end_reason
+
+
+   .. py:method:: __aiter__()
+
+
+   .. py:method:: __anext__()
+      :async:
+
+
+
+   .. py:method:: cancel()
+
+
+   .. py:method:: aclose()
+      :async:
+
+
+
+   .. py:method:: __aenter__()
+      :async:
+
+
+
+   .. py:method:: __aexit__(*args)
+      :async:
+
+
+
 .. py:data:: CONVERTER_ENTRY_POINT_GROUP
    :value: 'fsspec_data.converters'
 
@@ -406,6 +466,14 @@ Package Contents
 
    A backend that describes its nodes. Methods for facets a backend never offers keep
    their defaults, which raise ``FacetNotSupportedError``.
+
+
+   .. py:method:: watch_async(path: str, *, request=None, deadline=None)
+      :async:
+
+
+      Watch on managed workers unless a provider implements async callbacks.
+
 
 
    .. py:method:: watch(path: str, *, request=None)
@@ -2810,6 +2878,14 @@ Package Contents
 
 
    .. py:method:: _node(node: fsspec_data.describe.Node) -> fsspec_data.describe.Node
+
+
+   .. py:method:: watch_async(path, *, request=None, deadline=None)
+      :async:
+
+
+      Watch on managed workers unless a provider implements async callbacks.
+
 
 
    .. py:method:: watch(path, *, request=None)

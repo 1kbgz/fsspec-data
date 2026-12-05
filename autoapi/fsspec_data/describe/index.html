@@ -178,6 +178,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../async_watch/index.html">
+      <span class="fd-link-text">fsspec_data.async_watch</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <details class="fd-folder">
       <summary class="fd-folder-summary" title="Toggle section: fsspec_data.backends">
         <a class="fd-link" href="../backends/index.html">
@@ -313,6 +318,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_async_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_async_tables</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_async_watch/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_async_watch</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -534,6 +544,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.describe.DataSource">DataSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.DataSource.watch_async">DataSource.watch_async()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.DataSource.watch">DataSource.watch()</a>
@@ -784,6 +797,12 @@ encoding of the raw bytes when they hold the node’s rows, such as a CSV object
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.describe.</span></span><span class="sig-name descname"><span class="pre">DataSource</span></span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#DataSource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.DataSource" title="Link to this definition">¶</a></dt>
 <dd><p>A backend that describes its nodes. Methods for facets a backend never offers keep
 their defaults, which raise <code class="docutils literal notranslate"><span class="pre">FacetNotSupportedError</span></code>.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.describe.DataSource.watch_async">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">watch_async</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">deadline</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#DataSource.watch_async"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.DataSource.watch_async" title="Link to this definition">¶</a></dt>
+<dd><p>Watch on managed workers unless a provider implements async callbacks.</p>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.describe.DataSource.watch">
 <span class="sig-name descname"><span class="pre">watch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#DataSource.watch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.DataSource.watch" title="Link to this definition">¶</a></dt>
@@ -1070,6 +1089,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.describe.DataSource">DataSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.DataSource.watch_async">DataSource.watch_async()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.DataSource.watch">DataSource.watch()</a>

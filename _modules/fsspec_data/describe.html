@@ -582,6 +582,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/async_watch/index.html">
+      <span class="fd-link-text">fsspec_data.async_watch</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <details class="fd-folder">
       <summary class="fd-folder-summary" title="Toggle section: fsspec_data.backends">
         <a class="fd-link" href="../../autoapi/fsspec_data/backends/index.html">
@@ -717,6 +722,11 @@ window.runMermaid = runMermaid;</script>
   <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_async_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_async_tables</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_async_watch/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_async_watch</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -970,6 +980,15 @@ window.runMermaid = runMermaid;</script>
 <span class="k">class</span><span class="w"> </span><span class="nc">DataSource</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""A backend that describes its nodes. Methods for facets a backend never offers keep</span>
 <span class="sd">    their defaults, which raise ``FacetNotSupportedError``."""</span>
+
+<div class="viewcode-block" id="DataSource.watch_async">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/index.html#fsspec_data.describe.DataSource.watch_async">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">watch_async</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">request</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">deadline</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Watch on managed workers unless a provider implements async callbacks."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.registration</span><span class="w"> </span><span class="kn">import</span> <span class="n">_NativeSource</span>
+
+        <span class="k">return</span> <span class="k">await</span> <span class="n">_NativeSource</span><span class="p">(</span><span class="n">_rust</span><span class="o">.</span><span class="n">wrap_data_source</span><span class="p">(</span><span class="bp">self</span><span class="p">))</span><span class="o">.</span><span class="n">watch_async</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">request</span><span class="o">=</span><span class="n">request</span><span class="p">,</span> <span class="n">deadline</span><span class="o">=</span><span class="n">deadline</span><span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="DataSource.watch">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/index.html#fsspec_data.describe.DataSource.watch">[docs]</a>

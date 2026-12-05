@@ -176,6 +176,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/async_watch/index.html">
+      <span class="fd-link-text">fsspec_data.async_watch</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <details class="fd-folder">
       <summary class="fd-folder-summary" title="Toggle section: fsspec_data.backends">
         <a class="fd-link" href="../autoapi/fsspec_data/backends/index.html">
@@ -311,6 +316,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_async_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_async_tables</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_async_watch/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_async_watch</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -580,12 +590,44 @@
 </table>
 <p>Errors terminate the stream and preserve its last delivered position. The common native stream rejects changed source/path identity, repeated positions, schema changes and oversized batches before updating that position. Provider code validates the meaning and ordering of its cursor.</p>
 <p><code class="docutils literal notranslate"><span class="pre">cancel()</span></code> is thread-safe and does not wait for a pending read. <code class="docutils literal notranslate"><span class="pre">close()</span></code> requests cancellation, waits for the current call’s lock, and releases the reader. Cancellation is checked again after a blocking read, before delivery. A synchronous provider must check cancellation between bounded I/O calls; an uninterruptible storage call can delay close.</p>
-<p>This common interface is synchronous. Existing <code class="docutils literal notranslate"><span class="pre">ManifestTable.watch_async()</span></code> remains available. A provider-neutral async watch interface, array/event cursor mapping, and filesystem notification fallbacks are separate work.</p>
+<p><code class="docutils literal notranslate"><span class="pre">source.watch_async(path,</span> <span class="pre">request=WatchRequest(...),</span> <span class="pre">deadline=None)</span></code> returns an
+<code class="docutils literal notranslate"><span class="pre">AsyncSourceWatcher</span></code> with the same batches, positions, schema and end reasons. It
+supports <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">for</span></code>, <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">with</span></code>, <code class="docutils literal notranslate"><span class="pre">cancel()</span></code> and <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">aclose()</span></code>. <code class="docutils literal notranslate"><span class="pre">deadline</span></code> is
+an absolute time from <code class="docutils literal notranslate"><span class="pre">asyncio.get_running_loop().time()</span></code>, covering opening, reads
+and time between requests. Expiration raises <code class="docutils literal notranslate"><span class="pre">TimeoutError</span></code>. Explicit cancellation
+ends with <code class="docutils literal notranslate"><span class="pre">CANCELLED</span></code>; cancelling the awaiting Python task raises
+<code class="docutils literal notranslate"><span class="pre">asyncio.CancelledError</span></code>. Neither advances the last delivered position.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">async</span> <span class="k">with</span> <span class="k">await</span> <span class="n">source</span><span class="o">.</span><span class="n">watch_async</span><span class="p">(</span><span class="s2">"orders"</span><span class="p">,</span> <span class="n">request</span><span class="o">=</span><span class="n">WatchRequest</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="n">saved</span><span class="p">))</span> <span class="k">as</span> <span class="n">watcher</span><span class="p">:</span>
+    <span class="k">async</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">watcher</span><span class="p">:</span>
+        <span class="k">await</span> <span class="n">process</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">batch</span><span class="p">)</span>
+        <span class="n">save_checkpoint</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">position</span><span class="o">.</span><span class="n">to_json</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>Async watches request one batch at a time, with no prefetch. Concurrent <code class="docutils literal notranslate"><span class="pre">anext</span></code>
+calls fail. Cancellation stops delivery promptly; <code class="docutils literal notranslate"><span class="pre">aclose()</span></code> waits for provider
+cleanup, including outstanding blocking calls. Dropping a watcher initiates
+cleanup without waiting. A cancelled close can be awaited again to finish cleanup.
+The batch byte limit excludes provider allocations and batches retained by callers.</p>
+<p>Array/event cursor mapping and filesystem notification fallbacks are not included.</p>
 </section>
 <section id="provider-implementation">
 <h2>Provider implementation<a class="headerlink" href="#provider-implementation" title="Link to this heading">¶</a></h2>
 <p>Rust <code class="docutils literal notranslate"><span class="pre">DataSource::watch</span></code> returns <code class="docutils literal notranslate"><span class="pre">WatchStream</span></code>. Its <code class="docutils literal notranslate"><span class="pre">WatchReader</span></code> emits <code class="docutils literal notranslate"><span class="pre">WatchEvent::Batch(SourceWatchBatch)</span></code> or <code class="docutils literal notranslate"><span class="pre">WatchEvent::End(WatchEnd)</span></code> and implements <code class="docutils literal notranslate"><span class="pre">close</span></code>. <code class="docutils literal notranslate"><span class="pre">WatchStream::new</span></code> receives the projected schema, initial position, request and cancellation token. A resumed reader must initially report exactly the requested position. <code class="docutils literal notranslate"><span class="pre">ManifestDataSource</span></code> implements this contract using an existing <code class="docutils literal notranslate"><span class="pre">ManifestReader</span></code>.</p>
 <p>Python providers override <code class="docutils literal notranslate"><span class="pre">watch(path,</span> <span class="pre">*,</span> <span class="pre">request=None)</span></code> and return an object with the iterator methods and properties above. <code class="docutils literal notranslate"><span class="pre">position</span></code> is a <code class="docutils literal notranslate"><span class="pre">SourcePosition</span></code>, and each item is a <code class="docutils literal notranslate"><span class="pre">SourceWatchBatch</span></code>. Exhaustion must set an explicit <code class="docutils literal notranslate"><span class="pre">WatchEnd</span></code>. <code class="docutils literal notranslate"><span class="pre">cancel()</span></code> must be safe to call concurrently with <code class="docutils literal notranslate"><span class="pre">__next__</span></code>; <code class="docutils literal notranslate"><span class="pre">close()</span></code> must be idempotent. The Rust adapter forwards cancellation without acquiring the pending read’s lock and closes invalid or failed providers.</p>
+<p>Rust providers can override <code class="docutils literal notranslate"><span class="pre">DataSource::watch_async</span></code> and return
+<code class="docutils literal notranslate"><span class="pre">AsyncWatchStream::new(schema,</span> <span class="pre">reader,</span> <span class="pre">position,</span> <span class="pre">request,</span> <span class="pre">deadline,</span> <span class="pre">cancellation)</span></code>.
+<code class="docutils literal notranslate"><span class="pre">AsyncWatchReader</span></code> returns the same <code class="docutils literal notranslate"><span class="pre">WatchEvent</span></code> values through futures and has an
+async <code class="docutils literal notranslate"><span class="pre">close</span></code>. Dropping a read future must stop delivery. <code class="docutils literal notranslate"><span class="pre">close</span></code> drains pending
+work, and the provider’s <code class="docutils literal notranslate"><span class="pre">Drop</span></code> must initiate cleanup without blocking. Consumer
+code can use <code class="docutils literal notranslate"><span class="pre">AsyncWatchStream::open</span></code> to enforce cancellation and deadlines during
+opening. The default source implementation runs synchronous watch calls on managed
+blocking workers. Manifest sources use the native async manifest reader.</p>
+<p>Python async providers override <code class="docutils literal notranslate"><span class="pre">watch_async(path,</span> <span class="pre">*,</span> <span class="pre">request,</span> <span class="pre">deadline)</span></code> and return
+an async iterator with <code class="docutils literal notranslate"><span class="pre">schema</span></code>, <code class="docutils literal notranslate"><span class="pre">position</span></code>, <code class="docutils literal notranslate"><span class="pre">end_reason</span></code> and <code class="docutils literal notranslate"><span class="pre">aclose()</span></code>. Registered
+providers run on their registration’s asyncio loop, or on their explicit
+<code class="docutils literal notranslate"><span class="pre">asyncio_loop</span></code>. Provider cleanup runs on that loop too. Synchronous Python providers
+need no new methods. For example, Kafka’s synchronous watch adapter works through
+the managed fallback.</p>
 </section>
 <section id="c-abi">
 <h2>C ABI<a class="headerlink" href="#c-abi" title="Link to this heading">¶</a></h2>
@@ -622,6 +664,22 @@
 </tbody>
 </table>
 <p>Returned handles, buffers, schemas and Arrow streams are released through their producing module’s callbacks. Calls on one watch are serialized except cancellation, which must remain independently callable. Cancellation forwarding uses the existing managed runtime.</p>
+<p>Source factories advertise <code class="docutils literal notranslate"><span class="pre">&quot;async_watch&quot;:</span> <span class="pre">1</span></code> for asynchronous watches. Without it,
+consumers adapt the synchronous watch capability on managed workers. Providers
+without either capability receive no watch calls.</p>
+<p><code class="docutils literal notranslate"><span class="pre">WATCH_ASYNC</span></code> (113) accepts <code class="docutils literal notranslate"><span class="pre">{&quot;path&quot;:</span> <span class="pre">...,</span> <span class="pre">&quot;request&quot;:</span> <span class="pre">...,</span> <span class="pre">&quot;timeout_ms&quot;:</span> <span class="pre">...}</span></code>
+and returns an operation handle. Taking its result returns an owned async watch
+handle, projected Arrow schema and initial position JSON. The optional timeout is
+a nonnegative duration from submission, including time between batch requests.</p>
+<p>Async watch handles accept <code class="docutils literal notranslate"><span class="pre">ASYNC_NEXT</span></code> (101) and <code class="docutils literal notranslate"><span class="pre">ASYNC_CLOSE</span></code> (102). Their operation
+handles use the existing state, take, cancel, subscribe, drain and notification
+<a class="reference internal" href="data-registry-c-abi.html#asynchronous-source-scans"><span class="std std-ref">protocol</span></a>. Taking a next result
+returns <code class="docutils literal notranslate"><span class="pre">{&quot;position&quot;:</span> <span class="pre">...}</span></code> with one owned Arrow batch, or <code class="docutils literal notranslate"><span class="pre">{&quot;end&quot;:</span> <span class="pre">...}</span></code>. Consumers
+persist only positions from batches they have processed. Taking a close result
+confirms provider cleanup has completed. Releasing the last watch reference
+requests cancellation. Releasing an operation reference does not cancel it.</p>
+<p>Foreign executors can schedule work through notification callbacks. Native exports
+use the fsspec-rs managed dispatcher. Neither C ABI layout nor version changes.</p>
 </section>
 </section>
 

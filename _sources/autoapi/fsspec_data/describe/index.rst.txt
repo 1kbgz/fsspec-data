@@ -124,6 +124,14 @@ Module Contents
    their defaults, which raise ``FacetNotSupportedError``.
 
 
+   .. py:method:: watch_async(path: str, *, request=None, deadline=None)
+      :async:
+
+
+      Watch on managed workers unless a provider implements async callbacks.
+
+
+
    .. py:method:: watch(path: str, *, request=None)
 
 

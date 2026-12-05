@@ -1,0 +1,129 @@
+fsspec_data.async_watch
+=======================
+
+.. py:module:: fsspec_data.async_watch
+
+.. autoapi-nested-parse::
+
+   Asynchronous watches for registered sources.
+
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.async_watch.AsyncSourceWatcher
+   fsspec_data.async_watch._AsyncWatchProvider
+
+
+Module Contents
+---------------
+
+.. py:class:: AsyncSourceWatcher(schema, position, native)
+
+   .. py:attribute:: schema
+
+
+   .. py:attribute:: _position
+
+
+   .. py:attribute:: _native
+
+
+   .. py:attribute:: _end_reason
+      :value: None
+
+
+
+   .. py:attribute:: _closed
+      :value: False
+
+
+
+   .. py:attribute:: _pending
+      :value: False
+
+
+
+   .. py:property:: position
+
+
+   .. py:property:: end_reason
+
+
+   .. py:method:: __aiter__()
+
+
+   .. py:method:: __anext__()
+      :async:
+
+
+
+   .. py:method:: cancel()
+
+
+   .. py:method:: aclose()
+      :async:
+
+
+
+   .. py:method:: __aenter__()
+      :async:
+
+
+
+   .. py:method:: __aexit__(*args)
+      :async:
+
+
+
+.. py:class:: _AsyncWatchProvider(source, path, request, timeout)
+
+   Bases: :py:obj:`fsspec_data.async_scan._AsyncSourceProvider`
+
+
+   Run watch callbacks and drain cleanup on the provider's asyncio loop.
+
+
+   .. py:attribute:: source
+
+
+   .. py:attribute:: path
+
+
+   .. py:attribute:: request
+
+
+   .. py:attribute:: timeout
+
+
+   .. py:attribute:: stream
+      :value: None
+
+
+
+   .. py:attribute:: pending
+
+
+   .. py:attribute:: closed
+      :value: False
+
+
+
+   .. py:attribute:: close_task
+      :value: None
+
+
+
+   .. py:method:: _open()
+      :async:
+
+
+
+   .. py:method:: _next()
+      :async:
+
+
+
