@@ -400,3 +400,70 @@ fn foreign_watch_cancel_reaches_a_provider_already_inside_next() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn async_array_drain_waits_for_blocking_provider() -> Result<()> {
+    use operation::*;
+    use std::{
+        sync::{mpsc, Mutex},
+        time::Duration,
+    };
+    struct Blocking {
+        started: mpsc::Sender<()>,
+        release: Mutex<mpsc::Receiver<()>>,
+    }
+    impl DataSource for Blocking {
+        fn describe(&self, path: &str) -> Result<Node> {
+            Ok(Node::new(path, [Facet::Array]))
+        }
+        fn read_array(
+            &self,
+            _: &str,
+            _: &ArraySelection,
+            _: ArrayReadOptions,
+        ) -> Result<ArrayBlock> {
+            self.started.send(()).unwrap();
+            self.release
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap();
+            ArrayBlock::new(
+                ArrayInfo {
+                    dimensions: vec![],
+                    shape: vec![],
+                    dtype: ArrayDType::Int64,
+                    chunk_shape: None,
+                    coordinates: Default::default(),
+                },
+                Arc::new(Int64Array::from(vec![1])),
+            )
+        }
+    }
+    let (started, entered) = mpsc::channel();
+    let (release, gate) = mpsc::channel();
+    let source = dispatch::export(dispatch::Object::Source(Arc::new(Blocking {
+        started,
+        release: Mutex::new(gate),
+    })));
+    let op = source
+        .call(
+            READ_ARRAY_ASYNC,
+            json!({"path":"a","selection":{},"options":{}}),
+            None,
+            None,
+            None,
+        )?
+        .handle;
+    entered.recv_timeout(Duration::from_secs(5)).unwrap();
+    op.json(ASYNC_CANCEL, Value::Null)?;
+    let drain = op.call(ASYNC_DRAIN, Value::Null, None, None, None)?.handle;
+    assert_eq!(op.json(ASYNC_STATE, Value::Null)?["quiescent"], false);
+    release.send(()).unwrap();
+    futures::executor::block_on(asynchronous::wait(&drain))?;
+    let result = op.call(ASYNC_TAKE, Value::Null, None, None, None);
+    assert!(
+        matches!(result, Err(InterchangeError::Operation(e)) if e.kind()==ErrorKind::Cancelled)
+    );
+    Ok(())
+}

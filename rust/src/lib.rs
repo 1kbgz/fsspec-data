@@ -117,6 +117,8 @@ pub use manifest_source::ManifestDataSource;
 #[cfg(test)]
 mod source_watch_tests;
 
+pub mod async_arrays;
+pub use async_arrays::ArrayReadControl;
 pub mod async_watch;
 pub use async_watch::{AsyncWatchReader, AsyncWatchStream};
 

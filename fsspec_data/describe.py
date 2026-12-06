@@ -79,6 +79,13 @@ class DataSource:
     def array_info(self, path: str):
         raise FacetNotSupportedError(path, Facet.ARRAY)
 
+    async def read_array_async(self, path, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024, deadline=None):
+        from .registration import _NativeSource
+
+        return await _NativeSource(_rust.wrap_data_source(self)).read_array_async(
+            path, selection, max_elements=max_elements, max_bytes=max_bytes, deadline=deadline
+        )
+
     def read_array(self, path: str, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024):
         raise FacetNotSupportedError(path, Facet.ARRAY)
 

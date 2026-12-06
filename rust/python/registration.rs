@@ -159,6 +159,49 @@ impl DataSource for PythonSource {
         info.validate()?;
         Ok(info)
     }
+    fn read_array_async(
+        self: Arc<Self>,
+        path: String,
+        selection: ArraySelection,
+        options: ArrayReadOptions,
+        control: ArrayReadControl,
+    ) -> futures::future::BoxFuture<'static, Result<ArrayBlock>> {
+        Box::pin(async move {
+            control.check()?;
+            let reader = crate::attach_callback(|py| -> PyResult<_> {
+                let base = py.import("fsspec_data.describe")?.getattr("DataSource")?.getattr("read_array_async")?;
+                if self.0.bind(py).get_type().getattr("read_array_async")?.is(&base) { return Ok(None); }
+                let locals = match self.0.bind(py).getattr("asyncio_loop") {
+                    Ok(loop_) => pyo3_async_runtimes::TaskLocals::new(loop_).copy_context(py)?,
+                    Err(_) => self.1.clone().ok_or_else(|| pyo3::exceptions::PyRuntimeError::new_err("async array provider requires asyncio_loop or registration on its running loop"))?,
+                };
+                let remaining = control.deadline.map(|t| t.saturating_duration_since(std::time::Instant::now()).as_secs_f64());
+                let provider = py.import("fsspec_data.arrays")?.getattr("_ArrayRead")?.call1((
+                    self.0.bind(py), &path, py_json(py, &json!(selection))?, options.max_elements, options.max_bytes, remaining,
+                ))?;
+                Ok(Some(super::async_source::PythonReader::new(provider.unbind(), locals)))
+            }).map_err(error)?;
+            let Some(mut reader) = reader else {
+                return fsspec_data::async_arrays::read_sync(
+                    self, path, selection, options, control,
+                )
+                .await;
+            };
+            let result = control
+                .wait(async {
+                    let tensor = reader.call("_read").map_err(error)?.await.map_err(error)?;
+                    let batch =
+                        crate::attach_callback(|py| tensor.extract::<PyArrowType<RecordBatch>>(py))
+                            .map_err(error)?;
+                    let block = ArrayBlock::from_tensor(&batch.0)?;
+                    options.check(block.info())?;
+                    Ok(block)
+                })
+                .await;
+            reader.close().await?;
+            result
+        })
+    }
     fn read_array(
         &self,
         path: &str,
@@ -721,6 +764,45 @@ impl NativeSource {
             })
         })
         .map_err(py_error)
+    }
+    #[pyo3(signature=(path, selection, max_elements, max_bytes, timeout=None))]
+    fn read_array_async<'py>(
+        &self,
+        py: Python<'py>,
+        path: String,
+        selection: &str,
+        max_elements: usize,
+        max_bytes: usize,
+        timeout: Option<f64>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let selection = serde_json::from_str(selection)
+            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?;
+        let deadline = super::async_tables::options(max_bytes, 1, timeout)?.deadline;
+        let control = ArrayReadControl {
+            deadline,
+            cancellation: Default::default(),
+        };
+        struct Cancel(CancellationToken);
+        impl Drop for Cancel {
+            fn drop(&mut self) {
+                self.0.cancel();
+            }
+        }
+        let guard = Cancel(control.cancellation.clone());
+        let source = self.0.clone();
+        pyo3_async_runtimes::tokio::future_into_py(py, async move {
+            let _guard = guard;
+            let options = ArrayReadOptions {
+                max_elements,
+                max_bytes,
+            };
+            let block = control
+                .wait(source.read_array_async(path, selection, options, control.clone()))
+                .await
+                .map_err(super::async_parquet::scan_error)?;
+            options.check(block.info()).map_err(py_error)?;
+            Ok(super::arrays::NativeArrayBlock(block))
+        })
     }
     fn read_array(
         &self,

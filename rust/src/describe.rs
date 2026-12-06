@@ -126,6 +126,19 @@ pub trait DataSource: Send + Sync {
         crate::async_source::scan_sync_async(self, path, request, options, cancellation)
     }
 
+    fn read_array_async(
+        self: std::sync::Arc<Self>,
+        path: String,
+        selection: crate::ArraySelection,
+        options: crate::ArrayReadOptions,
+        control: crate::ArrayReadControl,
+    ) -> futures::future::BoxFuture<'static, Result<crate::ArrayBlock>>
+    where
+        Self: 'static,
+    {
+        crate::async_arrays::read_sync(self, path, selection, options, control)
+    }
+
     fn array_info(&self, path: &str) -> Result<crate::ArrayInfo> {
         Err(not_supported(path, Facet::Array))
     }

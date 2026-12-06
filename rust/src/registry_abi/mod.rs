@@ -89,6 +89,7 @@ pub mod operation {
     pub const OPEN_RAW: u32 = 25;
     pub const SCAN_REQUEST: u32 = 26;
     pub const ARRAY_INFO: u32 = 27;
+    pub const READ_ARRAY_ASYNC: u32 = 114;
     pub const READ_ARRAY: u32 = 28;
     pub const OPEN_WRITER: u32 = 30;
     pub const WRITER_STATE: u32 = 40;

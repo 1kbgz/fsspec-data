@@ -96,6 +96,7 @@ jobs:
             integration/registry-extension/test_codecs.py \
             integration/registry-extension/test_extensions.py \
             integration/registry-extension/test_async_sources.py \
+            integration/registry-extension/test_async_arrays.py \
             integration/registry-extension/test_source_watch.py -q -o addopts='' \
             --cov=fsspec_data --cov-append --cov-report=xml
         env:

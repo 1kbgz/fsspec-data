@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import dataclass
 from typing import Any
@@ -46,13 +47,13 @@ def _selection(selection, info):
     result = {}
     for dim, value in (selection or {}).items():
         if isinstance(value, slice):
-            if dim not in info.dimensions:
+            if info is not None and dim not in info.dimensions:
                 raise ValueError(f"unknown array dimension: {dim}")
-            size = info.shape[info.dimensions.index(dim)]
+            stop = info.shape[info.dimensions.index(dim)] if value.stop is None else value.stop
             result[dim] = {
                 "kind": "range",
                 "start": 0 if value.start is None else value.start,
-                "stop": size if value.stop is None else value.stop,
+                "stop": stop,
                 "step": 1 if value.step is None else value.step,
             }
         elif isinstance(value, int):
@@ -138,3 +139,33 @@ class ZarrDataSource(_NativeSource):
     def __init__(self, source, root=""):
         native = source._source if isinstance(source, _NativeSource) else _rust.wrap_data_source(source)
         super().__init__(_rust.zarr_source(native, root))
+
+
+class _ArrayRead:
+    def __init__(self, source, path, selection, max_elements, max_bytes, timeout):
+        self.source = source
+        self.path = path
+        self.selection = selection
+        self.options = {"max_elements": max_elements, "max_bytes": max_bytes}
+        self.timeout = timeout
+        self.task = None
+        self.closed = False
+
+    async def _read(self):
+        if self.closed:
+            raise asyncio.CancelledError
+        self.task = asyncio.current_task()
+        try:
+            deadline = None if self.timeout is None else asyncio.get_running_loop().time() + self.timeout
+            block = await self.source.read_array_async(self.path, self.selection, deadline=deadline, **self.options)
+            return block.to_tensor()
+        finally:
+            self.task = None
+
+    async def _close(self):
+        task = self.task
+        if task is not None and not self.closed:
+            task.cancel()
+        self.closed = True
+        if task is not None:
+            await asyncio.shield(asyncio.gather(task, return_exceptions=True))

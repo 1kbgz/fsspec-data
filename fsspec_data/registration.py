@@ -186,6 +186,23 @@ class _NativeSource(DataSource):
 
         return ArrayInfo(**json.loads(self._source.array_info(path)))
 
+    async def read_array_async(self, path, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024, deadline=None):
+        import asyncio
+        import math
+
+        from .arrays import ArrayBlock, _selection
+
+        if deadline is not None and not math.isfinite(deadline):
+            raise ValueError("deadline must be finite")
+        async with asyncio.timeout_at(deadline):
+            info = None
+            if any(isinstance(v, slice) and v.stop is None for v in (selection or {}).values()):
+                info = await asyncio.to_thread(self.array_info, path)
+            selection = _selection(selection, info)
+            timeout = None if deadline is None else max(0.0, deadline - asyncio.get_running_loop().time())
+            native = await self._source.read_array_async(path, json.dumps(selection, allow_nan=False), max_elements, max_bytes, timeout)
+            return ArrayBlock._from_native(native)
+
     def read_array(self, path, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024):
         from .arrays import ArrayBlock, _selection
 
