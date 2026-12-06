@@ -37,6 +37,7 @@ dependencies = [
 
 [project.optional-dependencies]
 arrays = ["numpy"]
+zarr = ["numpy", "zarr>=3.1"]
 xarray = [
     "xarray",
     "zarr",
@@ -68,6 +69,12 @@ develop = [
 
 [project.entry-points."fsspec.specs"]
 "dataview" = "fsspec_data.view:DataViewFileSystem"
+
+[project.entry-points."fsspec_data.sources"]
+"growing-zarr" = "fsspec_data.growing_zarr:source_from_url"
+
+[project.entry-points."fsspec_data.sinks"]
+"growing-zarr" = "fsspec_data.growing_zarr:sink_from_url"
 
 [project.urls]
 Repository = "https://github.com/1kbgz/fsspec-data"

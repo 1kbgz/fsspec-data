@@ -81,7 +81,8 @@ a Zarr version or provide snapshot isolation against concurrent writes.
 Groups expose `children` and `metadata`. Arrays expose `array`, `table`, and
 `metadata`. Metadata returns Zarr attributes. Table scans materialize the array
 within the default array limits before applying tabular scan operations. Column
-filters on a table scan do not become array selections. Array writes are unsupported.
+filters on a table scan do not become array selections. For versioned local writes, see
+[Append and watch measurements in Zarr](how-to-append-zarr.md).
 
 ## Arrow and NumPy conversion
 
