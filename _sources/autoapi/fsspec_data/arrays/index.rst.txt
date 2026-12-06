@@ -17,6 +17,7 @@ Classes
    fsspec_data.arrays.ArrayInfo
    fsspec_data.arrays.ArrayBlock
    fsspec_data.arrays.ZarrDataSource
+   fsspec_data.arrays._ArrayRead
 
 
 Functions
@@ -127,5 +128,42 @@ Module Contents
 
 
    Read Zarr v2/v3 arrays through an existing raw-file data source.
+
+
+.. py:class:: _ArrayRead(source, path, selection, max_elements, max_bytes, timeout)
+
+   .. py:attribute:: source
+
+
+   .. py:attribute:: path
+
+
+   .. py:attribute:: selection
+
+
+   .. py:attribute:: options
+
+
+   .. py:attribute:: timeout
+
+
+   .. py:attribute:: task
+      :value: None
+
+
+
+   .. py:attribute:: closed
+      :value: False
+
+
+
+   .. py:method:: _read()
+      :async:
+
+
+
+   .. py:method:: _close()
+      :async:
+
 
 

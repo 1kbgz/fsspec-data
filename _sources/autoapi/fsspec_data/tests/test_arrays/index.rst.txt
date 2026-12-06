@@ -17,6 +17,8 @@ Functions
    fsspec_data.tests.test_arrays.test_zarr_array_source_reads_selected_chunks_and_table_views
    fsspec_data.tests.test_arrays.test_zarr_decodes_numeric_values
    fsspec_data.tests.test_arrays.test_invalid_storage_metadata_is_rejected
+   fsspec_data.tests.test_arrays.test_async_array_provider_pending_read_cleanup
+   fsspec_data.tests.test_arrays.test_async_zarr_returns_sync_selection_for_compressed_chunks
 
 
 Module Contents
@@ -37,4 +39,8 @@ Module Contents
 .. py:function:: test_zarr_decodes_numeric_values(tmp_path, dtype)
 
 .. py:function:: test_invalid_storage_metadata_is_rejected()
+
+.. py:function:: test_async_array_provider_pending_read_cleanup(stop)
+
+.. py:function:: test_async_zarr_returns_sync_selection_for_compressed_chunks(tmp_path)
 

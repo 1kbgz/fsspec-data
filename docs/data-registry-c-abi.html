@@ -732,7 +732,14 @@ contains dimensions, shape, dtype, coordinates, and nullable chunk shape.
 metadata contains the selected <code class="docutils literal notranslate"><span class="pre">ArrayInfo</span></code>. Nulls, dtype/shape mismatches,
 nonidentity tensor permutations, and extra or missing batches are errors.
 Output limits are checked by both the exporter and importing adapter. Stream
-ownership follows the existing Arrow release rules. Calls are synchronous.</p>
+ownership follows the existing Arrow release rules.</p>
+<p>Factories can also advertise <code class="docutils literal notranslate"><span class="pre">&quot;async_array&quot;:</span> <span class="pre">1</span></code>. <code class="docutils literal notranslate"><span class="pre">READ_ARRAY_ASYNC</span></code> (114)
+accepts the same fields as <code class="docutils literal notranslate"><span class="pre">READ_ARRAY</span></code> plus optional <code class="docutils literal notranslate"><span class="pre">timeout_ms</span></code> from
+submission. It returns an operation handle. Taking the result returns a stream
+with one tensor batch. The operation supports the same cancel, notification
+and drain calls as an <a class="reference internal" href="#asynchronous-source-scans"><span class="xref myst">async scan</span></a>. A consumer
+can adapt an older provider with <code class="docutils literal notranslate"><span class="pre">&quot;array&quot;:</span> <span class="pre">1</span></code> by calling <code class="docutils literal notranslate"><span class="pre">READ_ARRAY</span></code> on a
+blocking worker.</p>
 </section>
 <section id="sink-and-writer-operations">
 <h2>Sink and writer operations<a class="headerlink" href="#sink-and-writer-operations" title="Link to this heading">¶</a></h2>

@@ -493,6 +493,9 @@
     <a href="#zarrdatasource">ZarrDataSource</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
+    <a href="#asynchronous-reads">Asynchronous reads</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#arrow-and-numpy-conversion">Arrow and NumPy conversion</a>
   </li>
 </ul>
@@ -555,7 +558,8 @@ values as one byte. Zarr additionally checks each encoded read and decoded chunk
 against the byte limit. Coordinate reads have the same byte limit and the default
 element limit. Metadata reads also use the byte limit. These limits do not bound
 process memory: selection bookkeeping, Arrow buffers, metadata, and codec
-allocations can require additional memory. Array reads are synchronous.</p>
+allocations can require additional memory. These limits apply to both synchronous
+and asynchronous reads.</p>
 </section>
 <section id="zarrdatasource">
 <h2>ZarrDataSource<a class="headerlink" href="#zarrdatasource" title="Link to this heading">¶</a></h2>
@@ -591,6 +595,25 @@ a Zarr version or provide snapshot isolation against concurrent writes.</p>
 <code class="docutils literal notranslate"><span class="pre">metadata</span></code>. Metadata returns Zarr attributes. Table scans materialize the array
 within the default array limits before applying tabular scan operations. Column
 filters on a table scan do not become array selections. Array writes are unsupported.</p>
+</section>
+<section id="asynchronous-reads">
+<h2>Asynchronous reads<a class="headerlink" href="#asynchronous-reads" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">source.read_array_async(path,</span> <span class="pre">selection,</span> <span class="pre">max_elements=...,</span> <span class="pre">max_bytes=...,</span> <span class="pre">deadline=...)</span></code>
+returns an <code class="docutils literal notranslate"><span class="pre">ArrayBlock</span></code> with the same shape, order and limits as <code class="docutils literal notranslate"><span class="pre">read_array</span></code>.
+The optional deadline uses the caller’s asyncio loop clock. Expiration raises
+<code class="docutils literal notranslate"><span class="pre">TimeoutError</span></code>. Cancelling the awaiting task discards its result.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">block</span> <span class="o">=</span> <span class="k">await</span> <span class="n">source</span><span class="o">.</span><span class="n">read_array_async</span><span class="p">(</span><span class="s2">"measurements"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"date"</span><span class="p">:</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="s2">"field"</span><span class="p">:</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">)})</span>
+</pre></div>
+</div>
+<p>Zarr runs seekable raw-file reads and chunk decoding on a managed blocking worker.
+It checks cancellation between storage requests, while planning chunk selections,
+and before returning the result. A blocking storage call already in progress can
+finish after the Python awaiter returns. Open-ended Python slices use array metadata
+to resolve the end of the axis.</p>
+<p>Rust providers can override <code class="docutils literal notranslate"><span class="pre">DataSource::read_array_async</span></code>. The default runs a
+synchronous provider on a managed worker. Python overrides receive the selection,
+element and byte limits, and a deadline on their registration loop or explicit
+<code class="docutils literal notranslate"><span class="pre">asyncio_loop</span></code>. Consumers can use the same source through the C registry.</p>
 </section>
 <section id="arrow-and-numpy-conversion">
 <h2>Arrow and NumPy conversion<a class="headerlink" href="#arrow-and-numpy-conversion" title="Link to this heading">¶</a></h2>
@@ -642,6 +665,9 @@ same array description and Arrow tensor representation between providers.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#zarrdatasource">ZarrDataSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#asynchronous-reads">Asynchronous reads</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#arrow-and-numpy-conversion">Arrow and NumPy conversion</a>

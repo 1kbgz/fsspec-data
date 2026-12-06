@@ -41,7 +41,8 @@ values as one byte. Zarr additionally checks each encoded read and decoded chunk
 against the byte limit. Coordinate reads have the same byte limit and the default
 element limit. Metadata reads also use the byte limit. These limits do not bound
 process memory: selection bookkeeping, Arrow buffers, metadata, and codec
-allocations can require additional memory. Array reads are synchronous.
+allocations can require additional memory. These limits apply to both synchronous
+and asynchronous reads.
 
 ## ZarrDataSource
 
@@ -82,6 +83,28 @@ Groups expose `children` and `metadata`. Arrays expose `array`, `table`, and
 `metadata`. Metadata returns Zarr attributes. Table scans materialize the array
 within the default array limits before applying tabular scan operations. Column
 filters on a table scan do not become array selections. Array writes are unsupported.
+
+## Asynchronous reads
+
+`await source.read_array_async(path, selection, max_elements=..., max_bytes=..., deadline=...)`
+returns an `ArrayBlock` with the same shape, order and limits as `read_array`.
+The optional deadline uses the caller's asyncio loop clock. Expiration raises
+`TimeoutError`. Cancelling the awaiting task discards its result.
+
+```python
+block = await source.read_array_async("measurements", {"date": [2, 0], "field": slice(1, 4)})
+```
+
+Zarr runs seekable raw-file reads and chunk decoding on a managed blocking worker.
+It checks cancellation between storage requests, while planning chunk selections,
+and before returning the result. A blocking storage call already in progress can
+finish after the Python awaiter returns. Open-ended Python slices use array metadata
+to resolve the end of the axis.
+
+Rust providers can override `DataSource::read_array_async`. The default runs a
+synchronous provider on a managed worker. Python overrides receive the selection,
+element and byte limits, and a deadline on their registration loop or explicit
+`asyncio_loop`. Consumers can use the same source through the C registry.
 
 ## Arrow and NumPy conversion
 

@@ -566,6 +566,36 @@
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.arrays.ZarrDataSource">ZarrDataSource</a>
   </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.arrays._ArrayRead">_ArrayRead</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.source">_ArrayRead.source</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.path">_ArrayRead.path</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.selection">_ArrayRead.selection</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.options">_ArrayRead.options</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.timeout">_ArrayRead.timeout</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.task">_ArrayRead.task</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.closed">_ArrayRead.closed</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead._read">_ArrayRead._read()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead._close">_ArrayRead._close()</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -601,6 +631,9 @@
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.arrays.ZarrDataSource" title="fsspec_data.arrays.ZarrDataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ZarrDataSource</span></code></a></p></td>
 <td><p>Read Zarr v2/v3 arrays through an existing raw-file data source.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.arrays._ArrayRead" title="fsspec_data.arrays._ArrayRead"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_ArrayRead</span></code></a></p></td>
+<td><p></p></td>
 </tr>
 </tbody>
 </table>
@@ -749,6 +782,56 @@
 <p>Read Zarr v2/v3 arrays through an existing raw-file data source.</p>
 </dd></dl>
 
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.arrays._ArrayRead">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.arrays.</span></span><span class="sig-name descname"><span class="pre">_ArrayRead</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">selection</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_elements</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_bytes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/arrays.html#_ArrayRead"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.arrays._ArrayRead" title="Link to this definition">¶</a></dt>
+<dd><dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.arrays._ArrayRead.source">
+<span class="sig-name descname"><span class="pre">source</span></span><a class="headerlink" href="#fsspec_data.arrays._ArrayRead.source" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.arrays._ArrayRead.path">
+<span class="sig-name descname"><span class="pre">path</span></span><a class="headerlink" href="#fsspec_data.arrays._ArrayRead.path" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.arrays._ArrayRead.selection">
+<span class="sig-name descname"><span class="pre">selection</span></span><a class="headerlink" href="#fsspec_data.arrays._ArrayRead.selection" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.arrays._ArrayRead.options">
+<span class="sig-name descname"><span class="pre">options</span></span><a class="headerlink" href="#fsspec_data.arrays._ArrayRead.options" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.arrays._ArrayRead.timeout">
+<span class="sig-name descname"><span class="pre">timeout</span></span><a class="headerlink" href="#fsspec_data.arrays._ArrayRead.timeout" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.arrays._ArrayRead.task">
+<span class="sig-name descname"><span class="pre">task</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.arrays._ArrayRead.task" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.arrays._ArrayRead.closed">
+<span class="sig-name descname"><span class="pre">closed</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></em><a class="headerlink" href="#fsspec_data.arrays._ArrayRead.closed" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.arrays._ArrayRead._read">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">_read</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/arrays.html#_ArrayRead._read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.arrays._ArrayRead._read" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.arrays._ArrayRead._close">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">_close</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/arrays.html#_ArrayRead._close"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.arrays._ArrayRead._close" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
 </section>
 </section>
 
@@ -865,6 +948,36 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.arrays.ZarrDataSource">ZarrDataSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.arrays._ArrayRead">_ArrayRead</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.source">_ArrayRead.source</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.path">_ArrayRead.path</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.selection">_ArrayRead.selection</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.options">_ArrayRead.options</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.timeout">_ArrayRead.timeout</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.task">_ArrayRead.task</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead.closed">_ArrayRead.closed</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead._read">_ArrayRead._read()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays._ArrayRead._close">_ArrayRead._close()</a>
   </li>
 </ul>
 

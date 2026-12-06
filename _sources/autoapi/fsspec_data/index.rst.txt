@@ -482,6 +482,11 @@ Package Contents
    .. py:method:: array_info(path: str)
 
 
+   .. py:method:: read_array_async(path, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024, deadline=None)
+      :async:
+
+
+
    .. py:method:: read_array(path: str, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024)
 
 
@@ -2917,6 +2922,11 @@ Package Contents
 
 
    .. py:method:: array_info(path)
+
+
+   .. py:method:: read_array_async(path, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024, deadline=None)
+      :async:
+
 
 
    .. py:method:: read_array(path, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024)
