@@ -117,6 +117,18 @@ impl<S: DataSink> WritableDataSource for SinkDataSource<S> {
     }
 }
 impl<S: DataSink> DataSource for SinkDataSource<S> {
+    fn read_array_async(
+        self: std::sync::Arc<Self>,
+        path: String,
+        selection: crate::ArraySelection,
+        options: crate::ArrayReadOptions,
+        control: crate::ArrayReadControl,
+    ) -> futures::future::BoxFuture<'static, Result<crate::ArrayBlock>> {
+        self.source
+            .clone()
+            .read_array_async(path, selection, options, control)
+    }
+
     fn array_info(&self, path: &str) -> Result<crate::ArrayInfo> {
         self.source.array_info(path)
     }

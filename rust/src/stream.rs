@@ -15,6 +15,12 @@ impl CancellationToken {
         Self::default()
     }
 
+    pub(crate) fn child(&self) -> Self {
+        Self {
+            inner: self.inner.child_token(),
+        }
+    }
+
     pub fn cancel(&self) {
         self.inner.cancel();
     }

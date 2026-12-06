@@ -38,6 +38,7 @@ pub(super) fn open_source(
         Arc::new(ForeignSource {
             async_watching: response.json()?.get("async_watch").and_then(Value::as_u64) == Some(1),
             watching: response.json()?.get("watch").and_then(Value::as_u64) == Some(1),
+            async_arrays: response.json()?["async_array"].as_u64() == Some(1),
             arrays: response.json()?.get("array").and_then(Value::as_u64) == Some(1),
             asynchronous: response.json()?.get("async_scan").and_then(Value::as_u64) == Some(1),
             handle: response.handle,
@@ -74,9 +75,22 @@ struct ForeignSource {
     async_watching: bool,
     watching: bool,
     arrays: bool,
+    async_arrays: bool,
     asynchronous: bool,
     handle: Handle,
     capabilities: Option<super::scans::Capabilities>,
+}
+fn array_response(response: Response, options: ArrayReadOptions) -> Result<ArrayBlock> {
+    let mut stream = arrow::ffi_stream::RecordBatchStreamReader::try_new(response.stream)?;
+    let batch = stream
+        .next()
+        .ok_or_else(|| invalid("array provider omitted tensor"))??;
+    if stream.next().is_some() {
+        return Err(invalid("array provider returned multiple tensors"));
+    }
+    let block = ArrayBlock::from_tensor(&batch)?;
+    options.check(&block.info)?;
+    Ok(block)
 }
 impl DataSource for ForeignSource {
     fn watch_async(
@@ -128,6 +142,45 @@ impl DataSource for ForeignSource {
         info.validate()?;
         Ok(info)
     }
+    fn read_array_async(
+        self: std::sync::Arc<Self>,
+        path: String,
+        selection: crate::ArraySelection,
+        options: crate::ArrayReadOptions,
+        control: crate::ArrayReadControl,
+    ) -> futures::future::BoxFuture<'static, Result<crate::ArrayBlock>> {
+        if !self.async_arrays {
+            return crate::async_arrays::read_sync(self, path, selection, options, control);
+        }
+        Box::pin(async move {
+            control.check()?;
+            let timeout_ms = control.deadline.map(|d| {
+                u64::try_from(
+                    d.saturating_duration_since(std::time::Instant::now())
+                        .as_millis(),
+                )
+                .unwrap_or(u64::MAX)
+            });
+            let args = json!({"path": path, "selection": selection, "options": options, "timeout_ms": timeout_ms});
+            let handle = self
+                .handle
+                .call(READ_ARRAY_ASYNC, args, None, None, None)?
+                .handle;
+            let mut op = super::asynchronous::CancelOperation(handle, true);
+            let response = control.wait(super::asynchronous::wait(&op.0)).await;
+            if control.check().is_err() {
+                op.0.call(ASYNC_CANCEL, Value::Null, None, None, None)?;
+                let drain =
+                    op.0.call(ASYNC_DRAIN, Value::Null, None, None, None)?
+                        .handle;
+                super::asynchronous::wait(&drain).await?;
+            }
+            op.1 = false;
+            let response = response?;
+            array_response(response, options)
+        })
+    }
+
     fn read_array(
         &self,
         path: &str,
@@ -147,16 +200,7 @@ impl DataSource for ForeignSource {
             None,
             None,
         )?;
-        let mut stream = arrow::ffi_stream::RecordBatchStreamReader::try_new(response.stream)?;
-        let batch = stream
-            .next()
-            .ok_or_else(|| invalid("array provider omitted tensor"))??;
-        if stream.next().is_some() {
-            return Err(invalid("array provider returned multiple tensors"));
-        }
-        let block = ArrayBlock::from_tensor(&batch)?;
-        options.check(&block.info)?;
-        Ok(block)
+        array_response(response, options)
     }
 
     fn scan_async(

@@ -234,22 +234,42 @@ fn run(
                     info.validate()?;
                     Response::value(serde_json::to_value(info)?)
                 }
+                READ_ARRAY_ASYNC => {
+                    let path = path.to_owned();
+                    let source = source.clone();
+                    let selection = serde_json::from_value(args["selection"].clone())?;
+                    let options = serde_json::from_value(args["options"].clone())?;
+                    let timeout: Option<u64> = serde_json::from_value(args["timeout_ms"].clone())?;
+                    let deadline = timeout
+                        .map(|ms| {
+                            std::time::Instant::now()
+                                .checked_add(std::time::Duration::from_millis(ms))
+                                .ok_or_else(|| invalid("timeout too large"))
+                        })
+                        .transpose()?;
+                    let control = crate::ArrayReadControl {
+                        cancellation: Default::default(),
+                        deadline,
+                    };
+                    let token = control.cancellation.clone();
+                    super::asynchronous::pending(
+                        crate::async_source::Task::spawn(async move {
+                            control.check()?;
+                            let block = source
+                                .read_array_async(path, selection, options, control.clone())
+                                .await?;
+                            control.check()?;
+                            array_result(block, options)
+                        })?,
+                        token,
+                    )
+                }
                 READ_ARRAY => {
                     let selection = serde_json::from_value(args["selection"].clone())?;
                     let options: crate::ArrayReadOptions =
                         serde_json::from_value(args["options"].clone())?;
                     let block = source.read_array(path, &selection, options)?;
-                    options.check(&block.info)?;
-                    let batch = block.to_tensor()?;
-                    Ok(Response {
-                        stream: FFI_ArrowArrayStream::new(Box::new(
-                            arrow::array::RecordBatchIterator::new(
-                                vec![Ok(batch.clone())],
-                                batch.schema(),
-                            ),
-                        )),
-                        ..Response::default()
-                    })
+                    array_result(block, options)
                 }
                 SCAN_ASYNC => super::asynchronous::open(source.clone(), args),
                 DESCRIBE => Response::value(node_json(&source.describe(path)?)),
@@ -417,4 +437,16 @@ impl RecordBatchReader for Batches {
     fn schema(&self) -> arrow::datatypes::SchemaRef {
         self.0.schema.clone()
     }
+}
+
+fn array_result(block: crate::ArrayBlock, options: crate::ArrayReadOptions) -> Result<Response> {
+    options.check(&block.info)?;
+    let batch = block.to_tensor()?;
+    Ok(Response {
+        stream: FFI_ArrowArrayStream::new(Box::new(arrow::array::RecordBatchIterator::new(
+            vec![Ok(batch.clone())],
+            batch.schema(),
+        ))),
+        ..Response::default()
+    })
 }

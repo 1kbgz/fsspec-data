@@ -26,6 +26,7 @@ struct Store {
     source: Arc<dyn DataSource>,
     root: String,
     max_bytes: usize,
+    control: Option<crate::ArrayReadControl>,
     failure: Mutex<Option<InterchangeError>>,
 }
 fn kind(error: &InterchangeError) -> ErrorKind {
@@ -49,6 +50,10 @@ fn error(kind: ErrorKind, message: impl Into<String>) -> InterchangeError {
     .into()
 }
 impl Store {
+    fn check(&self) -> Result<()> {
+        self.control.as_ref().map_or(Ok(()), |c| c.check())
+    }
+
     fn path(&self, key: &str) -> String {
         if self.root.is_empty() {
             key.to_owned()
@@ -65,6 +70,7 @@ impl Store {
         &self,
         key: &StoreKey,
     ) -> std::result::Result<Option<Box<dyn CodecReader>>, StorageError> {
+        self.check().map_err(|e| self.fail(e))?;
         match self.source.open_raw(&self.path(key.as_str())) {
             Ok(file) => Ok(Some(file)),
             Err(e) if kind(&e) == ErrorKind::NotFound => Ok(None),
@@ -92,6 +98,7 @@ impl ReadableStorageTraits for Store {
             .seek(SeekFrom::End(0))
             .map_err(|e| self.fail(e.into()))?;
         Ok(Some(Box::new(ranges.map(move |range| {
+            self.check().map_err(|e| self.fail(e))?;
             let (start, end) = match range {
                 ByteRange::FromStart(start, length) => {
                     (start, length.map_or(Some(size), |n| start.checked_add(n)))
@@ -140,13 +147,26 @@ impl ZarrDataSource {
             root: root.into(),
         })
     }
-    fn store(&self, max_bytes: usize) -> Arc<Store> {
+    fn store(&self, max_bytes: usize, control: Option<crate::ArrayReadControl>) -> Arc<Store> {
         Arc::new(Store {
             source: self.source.clone(),
             root: self.root.clone(),
             max_bytes,
+            control,
             failure: Mutex::new(None),
         })
+    }
+    fn read_from_store(
+        &self,
+        path: &str,
+        selection: &ArraySelection,
+        options: ArrayReadOptions,
+        store: Arc<Store>,
+    ) -> Result<ArrayBlock> {
+        let array = self.open(path, store.clone())?;
+        let mut info = Self::info(&array)?;
+        self.coordinates(path, store.clone(), &mut info)?;
+        read(&array, &store, info, selection, options)
     }
     fn node_path(path: &str) -> Result<String> {
         if path.split('/').any(|p| p == "." || p == "..") || path.contains('\\') {
@@ -258,7 +278,7 @@ impl ZarrDataSource {
 }
 impl DataSource for ZarrDataSource {
     fn describe(&self, path: &str) -> Result<Node> {
-        let store = self.store(ArrayReadOptions::default().max_bytes);
+        let store = self.store(ArrayReadOptions::default().max_bytes, None);
         let node = Self::node_path(path)?;
         let prefix = node.trim_matches('/');
         let key = |name: &str| {
@@ -298,7 +318,7 @@ impl DataSource for ZarrDataSource {
         if !self.describe(path)?.has(Facet::Children) {
             return Err(invalid("Zarr node is not a group"));
         }
-        let store = self.store(ArrayReadOptions::default().max_bytes);
+        let store = self.store(ArrayReadOptions::default().max_bytes, None);
         let prefix = Self::node_path(path)?;
         let physical = store.path(prefix.trim_matches('/'));
         let mut result = Vec::new();
@@ -319,7 +339,7 @@ impl DataSource for ZarrDataSource {
         Ok(result)
     }
     fn metadata(&self, path: &str) -> Result<Metadata> {
-        let store = self.store(ArrayReadOptions::default().max_bytes);
+        let store = self.store(ArrayReadOptions::default().max_bytes, None);
         let node = Self::node_path(path)?;
         let prefix = node.trim_matches('/');
         for name in ["zarr.json", ".zattrs"] {
@@ -349,11 +369,23 @@ impl DataSource for ZarrDataSource {
         Ok(Metadata::new())
     }
     fn array_info(&self, path: &str) -> Result<ArrayInfo> {
-        let store = self.store(ArrayReadOptions::default().max_bytes);
+        let store = self.store(ArrayReadOptions::default().max_bytes, None);
         let array = self.open(path, store.clone())?;
         let mut info = Self::info(&array)?;
         self.coordinates(path, store, &mut info)?;
         Ok(info)
+    }
+    fn read_array_async(
+        self: std::sync::Arc<Self>,
+        path: String,
+        selection: crate::ArraySelection,
+        options: crate::ArrayReadOptions,
+        control: crate::ArrayReadControl,
+    ) -> futures::future::BoxFuture<'static, Result<crate::ArrayBlock>> {
+        control.on_worker(move |control| {
+            let store = self.store(options.max_bytes, Some(control));
+            self.read_from_store(&path, &selection, options, store)
+        })
     }
     fn read_array(
         &self,
@@ -361,11 +393,8 @@ impl DataSource for ZarrDataSource {
         selection: &ArraySelection,
         options: ArrayReadOptions,
     ) -> Result<ArrayBlock> {
-        let store = self.store(options.max_bytes);
-        let array = self.open(path, store.clone())?;
-        let mut info = Self::info(&array)?;
-        self.coordinates(path, store.clone(), &mut info)?;
-        read(&array, &store, info, selection, options)
+        let store = self.store(options.max_bytes, None);
+        self.read_from_store(path, selection, options, store)
     }
     fn schema(&self, path: &str) -> Result<SchemaRef> {
         let mut info = self.array_info(path)?;
@@ -402,6 +431,7 @@ fn elements<T: ElementOwned + Default + Copy>(
 ) -> Result<Vec<T>> {
     let mut output = vec![T::default(); count];
     for (chunk, locations) in chunks {
+        store.check()?;
         let values = array
             .retrieve_chunk::<Vec<T>>(chunk)
             .map_err(|e| store.decode_error(e))?;
@@ -435,6 +465,9 @@ fn read(
     }
     let mut chunks = ChunkSelections::new();
     for out in 0..count {
+        if out % 4096 == 0 {
+            store.check()?;
+        }
         let mut n = out;
         let mut indices = vec![0; axes.len()];
         let mut local = 0;
