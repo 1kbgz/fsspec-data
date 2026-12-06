@@ -619,3 +619,34 @@ pub unsafe extern "C" fn fixture_watch_async(url: *const c_char) -> i64 {
         -1
     })
 }
+
+#[no_mangle]
+pub unsafe extern "C" fn fixture_array_async(url: *const c_char) -> i64 {
+    let result = futures::executor::block_on(async {
+        let (source, path) =
+            open_source(CStr::from_ptr(url).to_str().unwrap(), &FsOptions::default())?;
+        let selection = [("x".into(), AxisSelection::Indices { indices: vec![1] })].into();
+        let block = source
+            .read_array_async(
+                path,
+                selection,
+                ArrayReadOptions::default(),
+                Default::default(),
+            )
+            .await?;
+        Ok::<_, InterchangeError>(
+            block
+                .values()
+                .as_any()
+                .downcast_ref::<Int64Array>()
+                .unwrap()
+                .values()
+                .iter()
+                .sum(),
+        )
+    });
+    result.unwrap_or_else(|e| {
+        eprintln!("{e}");
+        -1
+    })
+}

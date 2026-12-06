@@ -90,6 +90,7 @@ enum fsspec_data_operation {
     /* Requires array == 1 in the source factory response. */
     FSSPEC_DATA_ARRAY_INFO = 27,
     FSSPEC_DATA_READ_ARRAY = 28,
+    FSSPEC_DATA_READ_ARRAY_ASYNC = 114,
     FSSPEC_DATA_OPEN_WRITER = 30,
     FSSPEC_DATA_WRITER_STATE = 40,
     FSSPEC_DATA_WRITE_BATCH = 41,

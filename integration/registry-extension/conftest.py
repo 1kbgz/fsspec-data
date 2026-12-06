@@ -23,6 +23,8 @@ def extension():
     library.fixture_watch_async.restype = ctypes.c_int64
     library.fixture_watch.argtypes = [ctypes.c_char_p]
     library.fixture_watch.restype = ctypes.c_int64
+    library.fixture_array_async.argtypes = [ctypes.c_char_p]
+    library.fixture_array_async.restype = ctypes.c_int64
     library.fixture_array.argtypes = [ctypes.c_char_p]
     library.fixture_array.restype = ctypes.c_int64
     library.fixture_scan_async.argtypes = [ctypes.c_char_p]

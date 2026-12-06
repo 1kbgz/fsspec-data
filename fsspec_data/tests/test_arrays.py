@@ -124,3 +124,55 @@ def test_invalid_storage_metadata_is_rejected():
     metadata[b"fsspec_data.array_table"] = json.dumps(document).encode()
     with pytest.raises(ValueError, match="version"):
         ArrayBlock.from_table(table.replace_schema_metadata(metadata))
+
+
+@pytest.mark.parametrize("stop", ["cancel", "deadline"])
+def test_async_array_provider_pending_read_cleanup(stop):
+    import asyncio
+
+    from fsspec_data import DataSource
+    from fsspec_data.interchange import _rust
+    from fsspec_data.registration import _NativeSource
+
+    async def run():
+        entered = asyncio.Event()
+        closed = asyncio.Event()
+
+        class Provider(DataSource):
+            async def read_array_async(self, path, selection, **options):
+                entered.set()
+                try:
+                    await asyncio.Future()
+                finally:
+                    closed.set()
+
+        source = _NativeSource(_rust.wrap_data_source(Provider()))
+        deadline = asyncio.get_running_loop().time() + 0.25 if stop == "deadline" else None
+        reading = asyncio.create_task(source.read_array_async("rows", deadline=deadline))
+        await asyncio.wait_for(entered.wait(), 5)
+        if stop == "cancel":
+            reading.cancel()
+        with pytest.raises(asyncio.CancelledError if stop == "cancel" else TimeoutError):
+            await reading
+        await asyncio.wait_for(closed.wait(), 5)
+
+    asyncio.run(run())
+
+
+def test_async_zarr_returns_sync_selection_for_compressed_chunks(tmp_path):
+    import asyncio
+
+    from fsspec.implementations.local import LocalFileSystem
+
+    data = np.arange(24, dtype="int64").reshape(4, 6)
+    zarr.create_array(tmp_path, data=data, chunks=(2, 3), dimension_names=["x", "y"])
+    source = ZarrDataSource(FileDataSource(LocalFileSystem()), str(tmp_path))
+
+    async def run():
+        selection = {"x": [3, 0, 3], "y": slice(2, None, 2)}
+        block = await source.read_array_async("", selection)
+        np.testing.assert_array_equal(block.to_numpy(), data[[3, 0, 3], 2::2])
+        with pytest.raises(ValueError, match="limit"):
+            await source.read_array_async("", selection, max_elements=2)
+
+    asyncio.run(run())

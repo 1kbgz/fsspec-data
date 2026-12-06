@@ -113,6 +113,7 @@ fn source(capabilities: Value, fail: bool) -> (ForeignSource, Calls, Arc<AtomicU
             watching: false,
             async_watching: false,
             arrays: false,
+            async_arrays: false,
             asynchronous: false,
             handle,
             capabilities: scans::Capabilities::parse(capabilities).unwrap(),
@@ -460,6 +461,7 @@ fn array_facets_cross_the_registry_without_changing_legacy_sources() {
         capabilities: None,
         asynchronous: false,
         arrays: true,
+        async_arrays: false,
     };
     assert!(source.describe("a").unwrap().has(Facet::Array));
     assert_eq!(source.array_info("a").unwrap().shape, vec![3]);
@@ -493,11 +495,21 @@ fn array_facets_cross_the_registry_without_changing_legacy_sources() {
             }
         )
         .is_err());
+    let source = Arc::new(source);
+    let adapted = futures::executor::block_on(source.clone().read_array_async(
+        "a".into(),
+        selection.clone(),
+        Default::default(),
+        Default::default(),
+    ))
+    .unwrap();
+    assert_eq!(adapted.values(), block.values());
     let legacy = ForeignSource {
         watching: false,
         async_watching: false,
         arrays: false,
-        ..source
+        async_arrays: false,
+        ..Arc::try_unwrap(source).ok().unwrap()
     };
     assert!(matches!(
         legacy.array_info("a"),
@@ -519,6 +531,7 @@ fn synchronous_watch_capability_uses_managed_async_fallback() {
             watching: true,
             async_watching: false,
             arrays: false,
+            async_arrays: false,
             asynchronous: false,
             capabilities: None,
         });

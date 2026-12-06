@@ -54,7 +54,7 @@ pub(super) fn source_response(
 ) -> Result<Response> {
     super::dispatch::object_response(
         Object::Source(source),
-        json!({"path":path,"async_scan":1,"array":1,"watch":1,"async_watch":1,"scan_request":Capabilities {
+        json!({"path":path,"async_scan":1,"array":1,"async_array":1,"watch":1,"async_watch":1,"scan_request":Capabilities {
             version: 1,
             literal_types: vec!["date".into(), "timestamp".into(), "decimal".into()],
         }}),

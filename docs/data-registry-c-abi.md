@@ -143,7 +143,15 @@ contains dimensions, shape, dtype, coordinates, and nullable chunk shape.
 metadata contains the selected `ArrayInfo`. Nulls, dtype/shape mismatches,
 nonidentity tensor permutations, and extra or missing batches are errors.
 Output limits are checked by both the exporter and importing adapter. Stream
-ownership follows the existing Arrow release rules. Calls are synchronous.
+ownership follows the existing Arrow release rules.
+
+Factories can also advertise `"async_array": 1`. `READ_ARRAY_ASYNC` (114)
+accepts the same fields as `READ_ARRAY` plus optional `timeout_ms` from
+submission. It returns an operation handle. Taking the result returns a stream
+with one tensor batch. The operation supports the same cancel, notification
+and drain calls as an [async scan](#asynchronous-source-scans). A consumer
+can adapt an older provider with `"array": 1` by calling `READ_ARRAY` on a
+blocking worker.
 
 ## Sink and writer operations
 

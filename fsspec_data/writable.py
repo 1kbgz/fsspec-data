@@ -93,6 +93,9 @@ class SinkDataSource(DataSource):
     def array_info(self, path):
         return self.source.array_info(path)
 
+    async def read_array_async(self, path, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024, deadline=None):
+        return await self.source.read_array_async(path, selection, max_elements=max_elements, max_bytes=max_bytes, deadline=deadline)
+
     def read_array(self, path, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024):
         return self.source.read_array(path, selection, max_elements=max_elements, max_bytes=max_bytes)
 

@@ -93,13 +93,20 @@ pub(super) fn open<'py>(
     })
 }
 
-struct PythonReader {
+pub(super) struct PythonReader {
     provider: Arc<Py<PyAny>>,
     locals: TaskLocals,
     closed: bool,
 }
 impl PythonReader {
-    fn call(
+    pub(super) fn new(provider: Py<PyAny>, locals: TaskLocals) -> Self {
+        Self {
+            provider: Arc::new(provider),
+            locals,
+            closed: false,
+        }
+    }
+    pub(super) fn call(
         &self,
         name: &str,
     ) -> PyResult<impl std::future::Future<Output = PyResult<Py<PyAny>>> + Send> {

@@ -151,8 +151,8 @@ fn zarr_reads_only_selected_chunks_and_enforces_limits() {
         .unwrap_err()
         .to_string()
         .contains("limit"));
-    let store = source.store(16);
-    let array = source.open("data", source.store(1024)).unwrap();
+    let store = source.store(16, None);
+    let array = source.open("data", source.store(1024, None)).unwrap();
     assert!(read(
         &array,
         &store,
@@ -178,7 +178,7 @@ fn zarr_reads_only_selected_chunks_and_enforces_limits() {
     let key = StoreKey::new("data/zarr.json").unwrap();
     assert!(store.get(&key).is_err());
     assert_eq!(
-        source.store(1024).size_key(&key).unwrap(),
+        source.store(1024, None).size_key(&key).unwrap(),
         Some(fs.cat_file("/z/data/zarr.json", None, None).unwrap().len() as u64)
     );
     assert!(store
@@ -345,7 +345,7 @@ fn zarr_v2_big_endian_and_generated_dimension_names() {
     assert_eq!(block.info.dimensions, vec!["t"]);
     fs.pipe_file("/legacy/a/.zattrs", b"{}").unwrap();
     assert_eq!(source.array_info("a").unwrap().dimensions, vec!["dim_0"]);
-    let store = source.store(1024);
+    let store = source.store(1024, None);
     let key = StoreKey::new("a/0").unwrap();
     assert_eq!(
         store
@@ -378,4 +378,94 @@ fn zarr_rejects_malformed_group_metadata() {
         kind(&source.describe("legacy").unwrap_err()),
         ErrorKind::Corrupt
     );
+}
+
+#[test]
+fn async_array_selection_preserves_order_and_checks_control() {
+    futures::executor::block_on(async {
+        let (_, source) = source();
+        let source = Arc::new(source);
+        let selection: ArraySelection = [(
+            "x".into(),
+            AxisSelection::Indices {
+                indices: vec![2, 0, 2],
+            },
+        )]
+        .into();
+        let expected = source
+            .read_array("data", &selection, Default::default())
+            .unwrap();
+        let actual = source
+            .clone()
+            .read_array_async(
+                "data".into(),
+                selection.clone(),
+                Default::default(),
+                Default::default(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(ints(&actual), ints(&expected));
+        for timeout in [false, true] {
+            let mut control = crate::ArrayReadControl::default();
+            if timeout {
+                control.deadline = Some(std::time::Instant::now());
+            } else {
+                control.cancellation.cancel();
+            }
+            let result = source
+                .clone()
+                .read_array_async(
+                    "missing".into(),
+                    selection.clone(),
+                    Default::default(),
+                    control,
+                )
+                .await;
+            assert!(matches!(
+                (timeout, result),
+                (true, Err(InterchangeError::StreamDeadlineExceeded))
+                    | (false, Err(InterchangeError::StreamCancelled))
+            ));
+        }
+    });
+}
+
+#[test]
+fn cancelling_mid_read_stops_before_the_next_zarr_chunk() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    struct CancelAtChunk {
+        inner: FileDataSource,
+        token: CancellationToken,
+        chunks: Arc<AtomicUsize>,
+    }
+    impl DataSource for CancelAtChunk {
+        fn describe(&self, path: &str) -> Result<Node> {
+            self.inner.describe(path)
+        }
+        fn open_raw(&self, path: &str) -> Result<Box<dyn CodecReader>> {
+            if path.contains("/c/") {
+                self.chunks.fetch_add(1, Ordering::SeqCst);
+                self.token.cancel();
+            }
+            self.inner.open_raw(path)
+        }
+    }
+    let (fs, _) = source();
+    let control = crate::ArrayReadControl::default();
+    let chunks = Arc::new(AtomicUsize::new(0));
+    let raw = CancelAtChunk {
+        inner: FileDataSource::new(fs),
+        token: control.cancellation.clone(),
+        chunks: chunks.clone(),
+    };
+    let source = Arc::new(ZarrDataSource::new(Arc::new(raw), "/z").unwrap());
+    let result = futures::executor::block_on(source.read_array_async(
+        "data".into(),
+        Default::default(),
+        Default::default(),
+        control,
+    ));
+    assert!(matches!(result, Err(InterchangeError::StreamCancelled)));
+    assert_eq!(chunks.load(Ordering::SeqCst), 1);
 }
