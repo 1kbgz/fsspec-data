@@ -9,6 +9,7 @@ from .converters import (
     register_converter,
 )
 from .describe import DataSource, Facet, FacetNotSupportedError, FileDataSource, Node
+from .growing_zarr import GrowingZarr
 from .interchange import (
     DEFAULT_REGISTRY,
     Codec,
@@ -122,6 +123,7 @@ __all__ = [
     "FieldMapping",
     "FileDataSource",
     "FilterPlan",
+    "GrowingZarr",
     "InterchangePlan",
     "InterchangeRequest",
     "ManifestTable",

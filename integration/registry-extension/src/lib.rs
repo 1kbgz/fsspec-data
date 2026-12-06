@@ -650,3 +650,31 @@ pub unsafe extern "C" fn fixture_array_async(url: *const c_char) -> i64 {
         -1
     })
 }
+
+#[no_mangle]
+pub unsafe extern "C" fn fixture_copy_watch(
+    source_url: *const c_char,
+    sink_url: *const c_char,
+) -> i64 {
+    let result = (|| -> Result<i64> {
+        let options = FsOptions::default();
+        let (source, path) = open_source(CStr::from_ptr(source_url).to_str().unwrap(), &options)?;
+        let sink = open_sink(CStr::from_ptr(sink_url).to_str().unwrap(), &options)?;
+        let stream = source.watch(&path, WatchRequest::default(), CancellationToken::new())?;
+        let mut writer = sink.open_writer(
+            stream.schema.clone(),
+            WriteMode::Append,
+            serde_json::json!({}),
+        )?;
+        for item in stream {
+            let position = writer.position();
+            writer.write_batch(position, &position.to_string(), &item?.batch)?;
+        }
+        writer.finish()?;
+        Ok(writer.position() as i64)
+    })();
+    result.unwrap_or_else(|e| {
+        eprintln!("{e}");
+        -1
+    })
+}

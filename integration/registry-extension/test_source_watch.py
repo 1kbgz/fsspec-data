@@ -80,3 +80,39 @@ def test_python_watch_callback_can_reenter_through_detached_foreign_module(exten
     protocol = "watch-reentrant-" + uuid4().hex
     register_source(protocol, lambda url, options: (Reentrant(), "rows"))
     assert extension.fixture_watch(f"{protocol}://rows".encode()) == 1
+
+
+def test_installed_growing_zarr_writer_and_watch_in_rust(extension, tmp_path):
+    import json
+
+    import numpy as np
+
+    from fsspec_data import ArrayInfo, open_sink
+
+    url = (tmp_path / "sensor").as_uri().replace("file:", "growing-zarr:", 1)
+    layout = ArrayInfo(["time"], [0], "int64", chunk_shape=[3])
+    options = {"layout": json.dumps(layout.to_dict())}
+    open_sink(url, options=options)
+    source, path = open_source(url)
+    assert extension.fixture_write(url.encode(), json.dumps(options).encode()) == 2
+    # The Rust writer committed and left the dataset open. Complete it from Python.
+    with open_sink(url).open_writer(mode="append") as writer:
+        writer.finish()
+    assert extension.fixture_watch(url.encode()) == 2
+    np.testing.assert_array_equal(source.read_array(path).to_numpy(), [11, 22])
+
+    url = (tmp_path / "matrix").as_uri().replace("file:", "growing-zarr:", 1)
+    layout = ArrayInfo(["x", "y"], [0, 2], "int64", chunk_shape=[2, 2])
+    with open_sink(url, options={"layout": layout.to_dict()}).open_writer() as writer:
+        writer.append(np.array([[1, 2], [3, 4]], dtype="int64"), expected_position=0, key="matrix")
+        writer.finish()
+    open_source(url)
+    assert extension.fixture_array(url.encode()) == 7
+    assert extension.fixture_watch(url.encode()) == 2
+
+    copied_url = (tmp_path / "copied").as_uri().replace("file:", "growing-zarr:", 1)
+    with open_sink(copied_url, options={"layout": layout.to_dict()}).open_writer():
+        pass
+    assert extension.fixture_copy_watch(url.encode(), copied_url.encode()) == 2
+    copied, path = open_source(copied_url)
+    np.testing.assert_array_equal(copied.read_array(path).to_numpy(), [[1, 2], [3, 4]])
