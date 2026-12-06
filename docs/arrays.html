@@ -224,6 +224,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/growing_zarr/index.html">
+      <span class="fd-link-text">fsspec_data.growing_zarr</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/interchange/index.html">
       <span class="fd-link-text">fsspec_data.interchange</span>
     </a>
@@ -356,6 +361,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_filter_plans/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_filter_plans</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_growing_zarr/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_growing_zarr</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -594,7 +604,8 @@ a Zarr version or provide snapshot isolation against concurrent writes.</p>
 <p>Groups expose <code class="docutils literal notranslate"><span class="pre">children</span></code> and <code class="docutils literal notranslate"><span class="pre">metadata</span></code>. Arrays expose <code class="docutils literal notranslate"><span class="pre">array</span></code>, <code class="docutils literal notranslate"><span class="pre">table</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">metadata</span></code>. Metadata returns Zarr attributes. Table scans materialize the array
 within the default array limits before applying tabular scan operations. Column
-filters on a table scan do not become array selections. Array writes are unsupported.</p>
+filters on a table scan do not become array selections. For versioned local writes, see
+<a class="reference internal" href="how-to-append-zarr.html"><span class="std std-doc">Append and watch measurements in Zarr</span></a>.</p>
 </section>
 <section id="asynchronous-reads">
 <h2>Asynchronous reads<a class="headerlink" href="#asynchronous-reads" title="Link to this heading">¶</a></h2>

@@ -1,0 +1,289 @@
+fsspec_data.growing_zarr
+========================
+
+.. py:module:: fsspec_data.growing_zarr
+
+.. autoapi-nested-parse::
+
+   Append along the leading dimension of a versioned local Zarr v3 array.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   fsspec_data.growing_zarr._LAYOUT
+   fsspec_data.growing_zarr._DIGEST_BYTES
+   fsspec_data.growing_zarr._OFFSET_BYTES
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.growing_zarr.ZarrSnapshot
+   fsspec_data.growing_zarr.GrowingZarr
+   fsspec_data.growing_zarr._ZarrWatch
+   fsspec_data.growing_zarr.ZarrSink
+   fsspec_data.growing_zarr.ZarrWriter
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.growing_zarr._schema
+   fsspec_data.growing_zarr._batch
+   fsspec_data.growing_zarr._digests
+   fsspec_data.growing_zarr._dataset_from_url
+   fsspec_data.growing_zarr.source_from_url
+   fsspec_data.growing_zarr.sink_from_url
+   fsspec_data.growing_zarr._serialized
+
+
+Module Contents
+---------------
+
+.. py:data:: _LAYOUT
+   :value: b'fsspec_data.growing_zarr.v1'
+
+
+.. py:data:: _DIGEST_BYTES
+   :value: 1
+
+
+.. py:data:: _OFFSET_BYTES
+   :value: 4
+
+
+.. py:function:: _schema(info)
+
+.. py:function:: _batch(values, schema)
+
+.. py:function:: _digests(values)
+
+.. py:class:: ZarrSnapshot
+
+   .. py:attribute:: path
+      :type:  pathlib.Path
+
+
+   .. py:attribute:: generation
+      :type:  int
+
+
+   .. py:attribute:: progress
+      :type:  int
+
+
+   .. py:attribute:: complete
+      :type:  bool
+
+
+   .. py:attribute:: layout
+      :type:  fsspec_data.arrays.ArrayInfo
+
+
+   .. py:method:: as_source()
+
+      Read this generation through the native Rust Zarr reader.
+
+
+
+.. py:class:: GrowingZarr(root)
+
+   Bases: :py:obj:`fsspec_data.describe.DataSource`
+
+
+   Local Zarr generations published by a create-if-absent manifest.
+
+
+   .. py:attribute:: root
+
+
+   .. py:attribute:: _journal
+
+
+   .. py:method:: snapshot(generation=None)
+
+
+   .. py:method:: sink(layout)
+
+      Configure a sink with an empty append dimension and fixed trailing axes.
+
+
+
+   .. py:method:: recover(token, *, retry=False, options=None)
+
+
+   .. py:method:: describe(path)
+
+      Describes the node at ``path``, including paths that no listing returns.
+
+
+
+   .. py:method:: array_info(path)
+
+
+   .. py:method:: read_array(path, selection=None, **limits)
+
+
+   .. py:method:: watch(path='value', *, request=None)
+
+
+.. py:class:: _ZarrWatch(dataset, watch, schema, columns)
+
+   .. py:attribute:: dataset
+
+
+   .. py:attribute:: watch
+
+
+   .. py:attribute:: columns
+
+
+   .. py:attribute:: _schema
+
+
+   .. py:attribute:: schema
+
+
+   .. py:attribute:: position
+
+
+   .. py:attribute:: _snapshot
+      :value: None
+
+
+
+   .. py:property:: end_reason
+
+
+   .. py:method:: __iter__()
+
+
+   .. py:method:: __next__()
+
+
+   .. py:method:: cancel()
+
+
+   .. py:method:: close()
+
+
+   .. py:method:: __enter__()
+
+
+   .. py:method:: __exit__(*args)
+
+
+.. py:function:: _dataset_from_url(url)
+
+.. py:function:: source_from_url(url, options)
+
+.. py:function:: sink_from_url(url, options)
+
+.. py:class:: ZarrSink(dataset, layout)
+
+   .. py:attribute:: dataset
+
+
+   .. py:attribute:: layout
+
+
+   .. py:attribute:: schema
+
+
+   .. py:method:: open_writer(schema=None, *, mode='create', options=None)
+
+
+.. py:function:: _serialized(method)
+
+.. py:class:: ZarrWriter(sink, journal, schema, limit, mode, step_bytes)
+
+   .. py:attribute:: _lock
+
+
+   .. py:attribute:: sink
+
+
+   .. py:attribute:: schema
+
+
+   .. py:attribute:: progress_unit
+
+
+   .. py:attribute:: _journal
+
+
+   .. py:attribute:: _step_bytes
+
+
+   .. py:attribute:: _limit
+
+
+   .. py:attribute:: _inherit
+
+
+   .. py:attribute:: _array
+      :value: None
+
+
+
+   .. py:attribute:: _closed
+      :value: False
+
+
+
+   .. py:property:: position
+
+
+   .. py:property:: recovery_token
+
+
+   .. py:method:: _stage()
+
+
+   .. py:method:: _check_size(rows)
+
+
+   .. py:method:: append(values, *, expected_position, key)
+
+
+   .. py:method:: write_batch(batch, *, expected_position, key)
+
+
+   .. py:method:: flush()
+
+
+   .. py:method:: _accept(receipt)
+
+
+   .. py:method:: _publish(complete)
+
+
+   .. py:method:: commit()
+
+
+   .. py:method:: finish()
+
+
+   .. py:method:: resolve(*, retry=False)
+
+
+   .. py:method:: abort()
+
+
+   .. py:attribute:: close
+
+
+   .. py:method:: __enter__()
+
+
+   .. py:method:: __exit__(exc_type, exc, traceback)
+
+

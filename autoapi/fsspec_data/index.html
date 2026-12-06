@@ -226,6 +226,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="growing_zarr/index.html">
+      <span class="fd-link-text">fsspec_data.growing_zarr</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="interchange/index.html">
       <span class="fd-link-text">fsspec_data.interchange</span>
     </a>
@@ -358,6 +363,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="tests/test_filter_plans/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_filter_plans</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="tests/test_growing_zarr/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_growing_zarr</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -877,6 +887,36 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.Node.has">Node.has()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.GrowingZarr">GrowingZarr</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.root">GrowingZarr.root</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr._journal">GrowingZarr._journal</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.snapshot">GrowingZarr.snapshot()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.sink">GrowingZarr.sink()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.recover">GrowingZarr.recover()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.describe">GrowingZarr.describe()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.array_info">GrowingZarr.array_info()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.read_array">GrowingZarr.read_array()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.watch">GrowingZarr.watch()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.DEFAULT_REGISTRY">DEFAULT_REGISTRY</a>
@@ -2276,6 +2316,7 @@
 <li class="toctree-l1"><a class="reference internal" href="confluent/index.html">fsspec_data.confluent</a></li>
 <li class="toctree-l1"><a class="reference internal" href="converters/index.html">fsspec_data.converters</a></li>
 <li class="toctree-l1"><a class="reference internal" href="describe/index.html">fsspec_data.describe</a></li>
+<li class="toctree-l1"><a class="reference internal" href="growing_zarr/index.html">fsspec_data.growing_zarr</a></li>
 <li class="toctree-l1"><a class="reference internal" href="interchange/index.html">fsspec_data.interchange</a></li>
 <li class="toctree-l1"><a class="reference internal" href="json_schema/index.html">fsspec_data.json_schema</a></li>
 <li class="toctree-l1"><a class="reference internal" href="registration/index.html">fsspec_data.registration</a></li>
@@ -2412,157 +2453,160 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.Node" title="fsspec_data.Node"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Node</span></code></a></p></td>
 <td><p>A node in a backend's namespace and the facets it offers. <code class="docutils literal notranslate"><span class="pre">native_format</span></code> is the</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.Codec" title="fsspec_data.Codec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Codec</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.GrowingZarr" title="fsspec_data.GrowingZarr"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GrowingZarr</span></code></a></p></td>
+<td><p>Local Zarr generations published by a create-if-absent manifest.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.Codec" title="fsspec_data.Codec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Codec</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.CodecCapabilities" title="fsspec_data.CodecCapabilities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CodecCapabilities</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.CodecCapabilities" title="fsspec_data.CodecCapabilities"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CodecCapabilities</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.CodecRegistry" title="fsspec_data.CodecRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CodecRegistry</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.CodecRegistry" title="fsspec_data.CodecRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CodecRegistry</span></code></a></p></td>
 <td><p>Independent codec registrations; the default registry is shared with Rust.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataFormat" title="fsspec_data.DataFormat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataFormat</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataFormat" title="fsspec_data.DataFormat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataFormat</span></code></a></p></td>
 <td><p>str(object='') -&gt; str</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DecodedBatches" title="fsspec_data.DecodedBatches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DecodedBatches</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DecodedBatches" title="fsspec_data.DecodedBatches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DecodedBatches</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DecodedBatchStream" title="fsspec_data.DecodedBatchStream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DecodedBatchStream</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DecodedBatchStream" title="fsspec_data.DecodedBatchStream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DecodedBatchStream</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.Encoding" title="fsspec_data.Encoding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Encoding</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.Encoding" title="fsspec_data.Encoding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Encoding</span></code></a></p></td>
 <td><p>A codec name and a copied, JSON-serializable set of options.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.FieldAddition" title="fsspec_data.FieldAddition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldAddition</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.FieldAddition" title="fsspec_data.FieldAddition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldAddition</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.FieldMapping" title="fsspec_data.FieldMapping"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldMapping</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.FieldMapping" title="fsspec_data.FieldMapping"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldMapping</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.InterchangePlan" title="fsspec_data.InterchangePlan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InterchangePlan</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.InterchangePlan" title="fsspec_data.InterchangePlan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InterchangePlan</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.InterchangeRequest" title="fsspec_data.InterchangeRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InterchangeRequest</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.InterchangeRequest" title="fsspec_data.InterchangeRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InterchangeRequest</span></code></a></p></td>
 <td><p>A conversion request. Either schema may be a PyArrow schema or a schema reference;</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.PlannedBatchStream" title="fsspec_data.PlannedBatchStream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PlannedBatchStream</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.PlannedBatchStream" title="fsspec_data.PlannedBatchStream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PlannedBatchStream</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaPolicy" title="fsspec_data.SchemaPolicy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaPolicy</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaPolicy" title="fsspec_data.SchemaPolicy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaPolicy</span></code></a></p></td>
 <td><p>str(object='') -&gt; str</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataSinkRegistry" title="fsspec_data.DataSinkRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSinkRegistry</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataSinkRegistry" title="fsspec_data.DataSinkRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSinkRegistry</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataSourceRegistry" title="fsspec_data.DataSourceRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSourceRegistry</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataSourceRegistry" title="fsspec_data.DataSourceRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSourceRegistry</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ViewRendererRegistry" title="fsspec_data.ViewRendererRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewRendererRegistry</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ViewRendererRegistry" title="fsspec_data.ViewRendererRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewRendererRegistry</span></code></a></p></td>
 <td><p>Named document renderers. Callbacks receive JSON-compatible data and return bytes.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.S3ParquetSource" title="fsspec_data.S3ParquetSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3ParquetSource</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.S3ParquetSource" title="fsspec_data.S3ParquetSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3ParquetSource</span></code></a></p></td>
 <td><p>Async Parquet source retaining one native client and credential-context identity.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.FilterPlan" title="fsspec_data.FilterPlan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FilterPlan</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.FilterPlan" title="fsspec_data.FilterPlan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FilterPlan</span></code></a></p></td>
 <td><p>Partition a filter into exact backend work and a local residual.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ScanRequest" title="fsspec_data.ScanRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanRequest</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ScanRequest" title="fsspec_data.ScanRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanRequest</span></code></a></p></td>
 <td><p>Filter rows, skip matching rows, then project and apply output limits.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ScanIdentity" title="fsspec_data.ScanIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanIdentity</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ScanIdentity" title="fsspec_data.ScanIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanIdentity</span></code></a></p></td>
 <td><p>Compare resolved scan requests without exposing contents in repr.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourceIdentity" title="fsspec_data.SourceIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceIdentity</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourceIdentity" title="fsspec_data.SourceIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceIdentity</span></code></a></p></td>
 <td><p>One source configuration and credential context; retain this token for reuse.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ResolvedSchema" title="fsspec_data.ResolvedSchema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ResolvedSchema</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ResolvedSchema" title="fsspec_data.ResolvedSchema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ResolvedSchema</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaDocument" title="fsspec_data.SchemaDocument"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaDocument</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaDocument" title="fsspec_data.SchemaDocument"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaDocument</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaFormat</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaFormat</span></code></a></p></td>
 <td><p>str(object='') -&gt; str</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaProvenance" title="fsspec_data.SchemaProvenance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaProvenance</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaProvenance" title="fsspec_data.SchemaProvenance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaProvenance</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaRef" title="fsspec_data.SchemaRef"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaRef</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaRef" title="fsspec_data.SchemaRef"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaRef</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaResolverRegistry" title="fsspec_data.SchemaResolverRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaResolverRegistry</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaResolverRegistry" title="fsspec_data.SchemaResolverRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaResolverRegistry</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataSink" title="fsspec_data.DataSink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSink</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataSink" title="fsspec_data.DataSink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSink</span></code></a></p></td>
 <td><p>One configured table destination; existing ManifestTable conforms structurally.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataWriter" title="fsspec_data.DataWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataWriter</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataWriter" title="fsspec_data.DataWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataWriter</span></code></a></p></td>
 <td><p>Positioned Arrow writes; receipts and recovery stay backend-specific.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourcePosition" title="fsspec_data.SourcePosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourcePosition</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourcePosition" title="fsspec_data.SourcePosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourcePosition</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourceWatchBatch" title="fsspec_data.SourceWatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatchBatch</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourceWatchBatch" title="fsspec_data.SourceWatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatchBatch</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourceWatcher" title="fsspec_data.SourceWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatcher</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourceWatcher" title="fsspec_data.SourceWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatcher</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchRequest" title="fsspec_data.WatchRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchRequest</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchRequest" title="fsspec_data.WatchRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchRequest</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.AsyncTableWatcher" title="fsspec_data.AsyncTableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AsyncTableWatcher</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.AsyncTableWatcher" title="fsspec_data.AsyncTableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AsyncTableWatcher</span></code></a></p></td>
 <td><p>Async batches with resumable checkpoints. Closing drains in-flight work.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.BatchReceipt" title="fsspec_data.BatchReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BatchReceipt</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.BatchReceipt" title="fsspec_data.BatchReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BatchReceipt</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.CleanupReport" title="fsspec_data.CleanupReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CleanupReport</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.CleanupReport" title="fsspec_data.CleanupReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CleanupReport</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ManifestTable" title="fsspec_data.ManifestTable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ManifestTable</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ManifestTable" title="fsspec_data.ManifestTable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ManifestTable</span></code></a></p></td>
 <td><p>One partition on native local or S3 storage, with retained saved generations.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.OrphanCollector" title="fsspec_data.OrphanCollector"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OrphanCollector</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.OrphanCollector" title="fsspec_data.OrphanCollector"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OrphanCollector</span></code></a></p></td>
 <td><p>Observe abandoned files and remove them after retention in occupied generations.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.PublicationReceipt" title="fsspec_data.PublicationReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublicationReceipt</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.PublicationReceipt" title="fsspec_data.PublicationReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublicationReceipt</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.RecoveryToken" title="fsspec_data.RecoveryToken"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RecoveryToken</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.RecoveryToken" title="fsspec_data.RecoveryToken"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RecoveryToken</span></code></a></p></td>
 <td><p>Persist before publication; restore using the same storage configuration.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SinkOptions" title="fsspec_data.SinkOptions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkOptions</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SinkOptions" title="fsspec_data.SinkOptions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkOptions</span></code></a></p></td>
 <td><p>Part buffering and publication limits; memory_limit is not a process RSS cap.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.TableSnapshot" title="fsspec_data.TableSnapshot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableSnapshot</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.TableSnapshot" title="fsspec_data.TableSnapshot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableSnapshot</span></code></a></p></td>
 <td><p>Frozen published metadata and checksum-verified, demand-driven part reads.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.TableWatcher" title="fsspec_data.TableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWatcher</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.TableWatcher" title="fsspec_data.TableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWatcher</span></code></a></p></td>
 <td><p>Iterator of batches and checkpoints. Inspect end_reason after exhaustion.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.TableWriter" title="fsspec_data.TableWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWriter</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.TableWriter" title="fsspec_data.TableWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWriter</span></code></a></p></td>
 <td><p>Positioned Arrow writes; clean context exit commits, exceptional exit aborts.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchBatch" title="fsspec_data.WatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchBatch</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchBatch" title="fsspec_data.WatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchBatch</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchEnd" title="fsspec_data.WatchEnd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchEnd</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchEnd" title="fsspec_data.WatchEnd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchEnd</span></code></a></p></td>
 <td><p>Enum where members are also (and must be) strings</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchPosition" title="fsspec_data.WatchPosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchPosition</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchPosition" title="fsspec_data.WatchPosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchPosition</span></code></a></p></td>
 <td><p>Serializable checkpoint for the same source location and saved table generation.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataViewFileSystem" title="fsspec_data.DataViewFileSystem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataViewFileSystem</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataViewFileSystem" title="fsspec_data.DataViewFileSystem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataViewFileSystem</span></code></a></p></td>
 <td><p>View of a data source, rendering each node's facets as files.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ViewEntry" title="fsspec_data.ViewEntry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewEntry</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ViewEntry" title="fsspec_data.ViewEntry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewEntry</span></code></a></p></td>
 <td><p>A file or directory of a data view and what it renders. <code class="docutils literal notranslate"><span class="pre">facet</span></code> is <code class="docutils literal notranslate"><span class="pre">children</span></code>,</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SinkBinding" title="fsspec_data.SinkBinding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkBinding</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SinkBinding" title="fsspec_data.SinkBinding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkBinding</span></code></a></p></td>
 <td><p>A configured sink with an explicit subset of its supported write modes.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SinkDataSource" title="fsspec_data.SinkDataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkDataSource</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SinkDataSource" title="fsspec_data.SinkDataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkDataSource</span></code></a></p></td>
 <td><p>Delegate reads to a source and bind selected logical paths to table sinks.</p></td>
 </tr>
 </tbody>
@@ -3262,6 +3306,60 @@ encoding of the raw bytes when they hold the node’s rows, such as a CSV object
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.Node.has">
 <span class="sig-name descname"><span class="pre">has</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">facet</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.Facet" title="fsspec_data.Facet"><span class="pre">Facet</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/describe.html#Node.has"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.Node.has" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.GrowingZarr">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">GrowingZarr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/growing_zarr.html#GrowingZarr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.GrowingZarr" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="describe/index.html#fsspec_data.describe.DataSource" title="fsspec_data.describe.DataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec_data.describe.DataSource</span></code></a></p>
+<p>Local Zarr generations published by a create-if-absent manifest.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.GrowingZarr.root">
+<span class="sig-name descname"><span class="pre">root</span></span><a class="headerlink" href="#fsspec_data.GrowingZarr.root" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.GrowingZarr._journal">
+<span class="sig-name descname"><span class="pre">_journal</span></span><a class="headerlink" href="#fsspec_data.GrowingZarr._journal" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.GrowingZarr.snapshot">
+<span class="sig-name descname"><span class="pre">snapshot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">generation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.snapshot"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.GrowingZarr.snapshot" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.GrowingZarr.sink">
+<span class="sig-name descname"><span class="pre">sink</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">layout</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.sink"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.GrowingZarr.sink" title="Link to this definition">¶</a></dt>
+<dd><p>Configure a sink with an empty append dimension and fixed trailing axes.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.GrowingZarr.recover">
+<span class="sig-name descname"><span class="pre">recover</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">token</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">retry</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.recover"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.GrowingZarr.recover" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.GrowingZarr.describe">
+<span class="sig-name descname"><span class="pre">describe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.describe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.GrowingZarr.describe" title="Link to this definition">¶</a></dt>
+<dd><p>Describes the node at <code class="docutils literal notranslate"><span class="pre">path</span></code>, including paths that no listing returns.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.GrowingZarr.array_info">
+<span class="sig-name descname"><span class="pre">array_info</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.array_info"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.GrowingZarr.array_info" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.GrowingZarr.read_array">
+<span class="sig-name descname"><span class="pre">read_array</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">selection</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">limits</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.read_array"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.GrowingZarr.read_array" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.GrowingZarr.watch">
+<span class="sig-name descname"><span class="pre">watch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'value'</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.watch"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.GrowingZarr.watch" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
@@ -6295,6 +6393,36 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.Node.has">Node.has()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.GrowingZarr">GrowingZarr</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.root">GrowingZarr.root</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr._journal">GrowingZarr._journal</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.snapshot">GrowingZarr.snapshot()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.sink">GrowingZarr.sink()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.recover">GrowingZarr.recover()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.describe">GrowingZarr.describe()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.array_info">GrowingZarr.array_info()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.read_array">GrowingZarr.read_array()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.watch">GrowingZarr.watch()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.DEFAULT_REGISTRY">DEFAULT_REGISTRY</a>

@@ -1,0 +1,46 @@
+fsspec_data.tests.test_growing_zarr
+===================================
+
+.. py:module:: fsspec_data.tests.test_growing_zarr
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_growing_zarr.layout
+   fsspec_data.tests.test_growing_zarr.test_published_chunks_coordinates_and_resume
+   fsspec_data.tests.test_growing_zarr.test_process_exit_after_staging_and_retry
+   fsspec_data.tests.test_growing_zarr.test_publishers_race_and_replacement_ends_watch
+   fsspec_data.tests.test_growing_zarr.test_failed_append_and_abort_leave_published_values_intact
+   fsspec_data.tests.test_growing_zarr.test_positions_layout_and_bounds
+   fsspec_data.tests.test_growing_zarr.test_arrow_tensor_slice_and_checksums
+   fsspec_data.tests.test_growing_zarr.test_watch_preserves_float_bits_in_fill_chunks
+   fsspec_data.tests.test_growing_zarr.test_invalid_append_layout_leaves_destination_unpublished
+   fsspec_data.tests.test_growing_zarr.test_registered_source_exposes_published_array_and_watch
+
+
+Module Contents
+---------------
+
+.. py:function:: layout(dtype='int64')
+
+.. py:function:: test_published_chunks_coordinates_and_resume(tmp_path)
+
+.. py:function:: test_process_exit_after_staging_and_retry(tmp_path)
+
+.. py:function:: test_publishers_race_and_replacement_ends_watch(tmp_path)
+
+.. py:function:: test_failed_append_and_abort_leave_published_values_intact(tmp_path, monkeypatch)
+
+.. py:function:: test_positions_layout_and_bounds(tmp_path)
+
+.. py:function:: test_arrow_tensor_slice_and_checksums(tmp_path)
+
+.. py:function:: test_watch_preserves_float_bits_in_fill_chunks(tmp_path)
+
+.. py:function:: test_invalid_append_layout_leaves_destination_unpublished(tmp_path, dimensions, shape, chunks, coords, reason)
+
+.. py:function:: test_registered_source_exposes_published_array_and_watch(tmp_path)
+

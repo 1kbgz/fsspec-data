@@ -1,0 +1,74 @@
+# Append and watch measurements in Zarr
+
+Install `fsspec-data[zarr]` and choose a local directory on a filesystem with
+hard links. Describe the array with a zero-length leading dimension. Each write
+appends complete steps along this dimension. Dtype, trailing shape and coordinate
+labels stay fixed for an append. Use `replace` to start a different dataset at
+the same location.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+import zarr
+from fsspec_data import ArrayInfo, SourcePosition, WatchEnd, WatchRequest, open_sink, open_source
+
+with TemporaryDirectory() as directory:
+    url = (Path(directory) / "prices").as_uri().replace("file:", "growing-zarr:", 1)
+    layout = ArrayInfo(["time", "asset"], [0, 2], "float64", {"asset": [10, 20]}, [2, 2])
+    with open_sink(url, options={"layout": layout.to_dict()}).open_writer() as writer:
+        writer.append(np.array([[1.0, 2.0]]), expected_position=0, key="opening")
+
+    source, path = open_source(url)
+    opening = source.snapshot()
+    with source.watch(path) as watch:
+        item = next(watch)
+        np.testing.assert_array_equal(item.batch.column("value").to_numpy_ndarray(), [[1, 2]])
+        checkpoint = item.position.to_json()
+
+    updates = np.array([[3.0, 4.0], [5.0, 6.0]])
+    with open_sink(url).open_writer(mode="append") as writer:
+        writer.append(updates, expected_position=1, key="midday")
+        writer.append(updates, expected_position=1, key="midday")
+        writer.finish()
+
+    request = WatchRequest(start=SourcePosition.from_json(checkpoint))
+    with source.watch(path, request=request) as watch:
+        received = [item.batch.column("value").to_numpy_ndarray() for item in watch]
+        np.testing.assert_array_equal(np.concatenate(received), updates)
+        assert watch.end_reason == WatchEnd.COMPLETE
+
+    pinned = source.snapshot(opening.generation)
+    group = zarr.open_group(pinned.path, mode="r")
+    assert group["value"].shape == (1, 2)
+    assert source.read_array(path).shape == (3, 2)
+```
+
+Keep a stable key and expected position for each input batch. Progress counts
+time steps in this example. A watch produces one Arrow row per step, containing
+a scalar for a one-dimensional array or a fixed-shape tensor for its trailing
+axes. Save the position after processing the batch. A replacement ends a resumed
+watch with `WatchEnd.REPLACED`.
+
+Use `commit()` to publish and continue writing, `finish()` to publish the last
+measurements and mark the array complete, and `abort()` to discard pending work.
+A clean context exit commits. Save `writer.recovery_token` before publishing.
+If the outcome is uncertain, call `source.recover(token, retry=True)` to resolve
+that publication. After a process exits during staging, reopen the last published
+generation and replay the input using the same position and key.
+
+Open published Zarr groups read-only. A generation links unchanged chunk files
+from its predecessor, so editing them with another tool can damage historical
+versions. Publication writes new shape metadata, walks the previous group's files and
+copies any partial final chunk. Abandoned version directories use disk
+space until removed offline. Use the manifest-backed source to discover
+published generations.
+
+Pass a NumPy array or a named `ArrayBlock` to `append`.
+Configure chunk length with `chunk_shape[0]`. Each chunk spans the remaining
+dimensions. The append axis uses positional indices. Fixed axes accept numeric
+or boolean coordinates. `SinkOptions.memory_limit` bounds the size of an append,
+its checksum column and the uncompressed chunk. NumPy, Arrow, Zarr and Parquet
+can allocate additional working memory. Publication and recovery cover writer
+process failures on local storage.

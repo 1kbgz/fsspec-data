@@ -18,6 +18,7 @@ Submodules
    /autoapi/fsspec_data/confluent/index
    /autoapi/fsspec_data/converters/index
    /autoapi/fsspec_data/describe/index
+   /autoapi/fsspec_data/growing_zarr/index
    /autoapi/fsspec_data/interchange/index
    /autoapi/fsspec_data/json_schema/index
    /autoapi/fsspec_data/registration/index
@@ -88,6 +89,7 @@ Classes
    fsspec_data.Facet
    fsspec_data.FileDataSource
    fsspec_data.Node
+   fsspec_data.GrowingZarr
    fsspec_data.Codec
    fsspec_data.CodecCapabilities
    fsspec_data.CodecRegistry
@@ -730,6 +732,47 @@ Package Contents
 
 
    .. py:method:: has(facet: Facet | str) -> bool
+
+
+.. py:class:: GrowingZarr(root)
+
+   Bases: :py:obj:`fsspec_data.describe.DataSource`
+
+
+   Local Zarr generations published by a create-if-absent manifest.
+
+
+   .. py:attribute:: root
+
+
+   .. py:attribute:: _journal
+
+
+   .. py:method:: snapshot(generation=None)
+
+
+   .. py:method:: sink(layout)
+
+      Configure a sink with an empty append dimension and fixed trailing axes.
+
+
+
+   .. py:method:: recover(token, *, retry=False, options=None)
+
+
+   .. py:method:: describe(path)
+
+      Describes the node at ``path``, including paths that no listing returns.
+
+
+
+   .. py:method:: array_info(path)
+
+
+   .. py:method:: read_array(path, selection=None, **limits)
+
+
+   .. py:method:: watch(path='value', *, request=None)
 
 
 .. py:data:: DEFAULT_REGISTRY
