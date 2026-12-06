@@ -172,3 +172,24 @@ def test_arrays_cross_independent_rust_python_and_c_boundaries(extension, legacy
 
     with pytest.raises(ValueError, match="no array facet"):
         legacy.array_info(path)
+
+
+def test_partition_union_provenance_reaches_rust_batches(extension, tmp_path):
+    from fsspec_data import ManifestTable, PartitionUnion
+
+    members = {}
+    for name, values in [("live", [1]), ("archive", [3, 4])]:
+        table = ManifestTable(tmp_path / name)
+        batch = pa.record_batch({"value": values})
+        with table.open_writer(batch.schema) as writer:
+            writer.write_batch(batch, expected_position=0, key="rows")
+            if name == "archive":
+                writer.finish()
+        members[name] = {"day": table.snapshot}
+    union = PartitionUnion(members)
+    protocol = "partitions-" + uuid4().hex
+    register_source(protocol, lambda url, options: (union, "day"))
+    url = f"{protocol}://day".encode()
+    expected = {"partition": "day", "member": "archive", "generation": 0, "complete": True, "reason": "complete"}
+    assert extension.fixture_scan_metadata(url, b"fsspec_data.partition_resolution", json.dumps(expected).encode()) == 2
+    assert extension.fixture_scan_request(url, b'{"columns":["value"],"row_offset":1}') == 4
