@@ -201,3 +201,47 @@ def test_watch_preserves_float_bits_in_fill_chunks(tmp_path):
     with dataset.watch() as watch:
         result = np.concatenate([item.batch.column(0).to_numpy() for item in watch])
     np.testing.assert_array_equal(result.view("uint64"), values.view("uint64"))
+
+
+@pytest.mark.parametrize(
+    ("dimensions", "shape", "chunks", "coords", "reason"),
+    [
+        (["time"], [1], [1], {}, "empty leading dimension"),
+        (["time", "asset"], [0, 2], [2, 1], {}, "span the trailing dimensions"),
+        (["time"], [0], [1], {"time": []}, "positional coordinates"),
+        (["time", "Value"], [0, 2], [2, 2], {}, "dimension names"),
+        (["time", "asset"], [0, 2], [2, 2], {"asset": ["A", "B"]}, "numeric or boolean"),
+    ],
+)
+def test_invalid_append_layout_leaves_destination_unpublished(tmp_path, dimensions, shape, chunks, coords, reason):
+    dataset = GrowingZarr(tmp_path)
+    with pytest.raises(ValueError, match=reason):
+        dataset.sink(ArrayInfo(dimensions, shape, "int64", coords, chunks))
+    with pytest.raises(FileNotFoundError):
+        dataset.snapshot()
+
+
+def test_registered_source_exposes_published_array_and_watch(tmp_path):
+    from fsspec_data import Facet, open_sink, open_source
+
+    url = tmp_path.as_uri().replace("file:", "growing-zarr:", 1)
+    with pytest.raises(ValueError, match="connection options"):
+        open_source(url, options={"endpoint": "remote"})
+    with pytest.raises(ValueError, match="layout option"):
+        open_sink(url, options={"endpoint": "remote"})
+    with pytest.raises(ValueError, match="absolute/path"):
+        open_source("growing-zarr://remote/path")
+
+    with open_sink(url, options={"layout": layout().to_dict()}).open_writer() as writer:
+        writer.append(np.array([[1, 2]], dtype="int64"), expected_position=0, key="first")
+    source, path = open_source(url)
+    assert source.describe(path).facets == {Facet.ARRAY, Facet.WATCH}
+    assert source.array_info(path).shape == (1, 2)
+    for lookup in [source.describe, source.array_info, source.read_array, source.watch]:
+        with pytest.raises(FileNotFoundError):
+            lookup("missing")
+    with pytest.raises(ValueError, match="watch columns"):
+        source.watch(path, request=WatchRequest(columns=["missing"]))
+    with source.watch(path) as watch:
+        watch.cancel()
+        assert list(watch) == [] and watch.end_reason == WatchEnd.CANCELLED
