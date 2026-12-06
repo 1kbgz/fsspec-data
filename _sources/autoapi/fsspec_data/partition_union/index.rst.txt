@@ -1,0 +1,236 @@
+fsspec_data.partition_union
+===========================
+
+.. py:module:: fsspec_data.partition_union
+
+.. autoapi-nested-parse::
+
+   Resolve each table partition to a frozen snapshot from one member catalog.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   fsspec_data.partition_union._RESOLUTION
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.partition_union._Snapshot
+   fsspec_data.partition_union.DatePin
+   fsspec_data.partition_union.PartitionResolution
+   fsspec_data.partition_union._ResolvedStream
+   fsspec_data.partition_union.PartitionUnion
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.partition_union._annotate
+
+
+Module Contents
+---------------
+
+.. py:data:: _RESOLUTION
+   :value: b'fsspec_data.partition_resolution'
+
+
+.. py:class:: _Snapshot
+
+   Bases: :py:obj:`Protocol`
+
+
+   Base class for protocol classes.
+
+   Protocol classes are defined as::
+
+       class Proto(Protocol):
+           def meth(self) -> int:
+               ...
+
+   Such classes are primarily used with static type checkers that recognize
+   structural subtyping (static duck-typing).
+
+   For example::
+
+       class C:
+           def meth(self) -> int:
+               return 0
+
+       def func(x: Proto) -> int:
+           return x.meth()
+
+       func(C())  # Passes static type check
+
+   See PEP 544 for details. Protocol classes decorated with
+   @typing.runtime_checkable act as simple-minded runtime protocols that check
+   only the presence of given attributes, ignoring their type signatures.
+   Protocol classes can be generic, they are defined as::
+
+       class GenProto(Protocol[T]):
+           def meth(self) -> T:
+               ...
+
+
+   .. py:property:: complete
+      :type: bool
+
+
+
+   .. py:property:: generation
+      :type: int | str
+
+
+
+   .. py:property:: schema
+      :type: pyarrow.Schema
+
+
+
+   .. py:method:: scan(*, request: fsspec_data.scan.ScanRequest, batch_size: int, row_limit: int | None, byte_limit: int | None) -> fsspec_data.interchange.DecodedBatchStream
+
+
+.. py:class:: DatePin
+
+   Assign ISO date partitions in [start, stop) to a named member.
+
+
+   .. py:attribute:: member
+      :type:  str
+
+
+   .. py:attribute:: start
+      :type:  datetime.date
+
+
+   .. py:attribute:: stop
+      :type:  datetime.date
+
+
+   .. py:method:: __post_init__()
+
+
+.. py:class:: PartitionResolution
+
+   .. py:attribute:: partition
+      :type:  str
+
+
+   .. py:attribute:: member
+      :type:  str
+
+
+   .. py:attribute:: generation
+      :type:  int | str
+
+
+   .. py:attribute:: complete
+      :type:  bool
+
+
+   .. py:attribute:: reason
+      :type:  str
+
+
+.. py:class:: _ResolvedStream(stream, resolution, identity)
+
+   Bases: :py:obj:`fsspec_data.interchange.DecodedBatchStream`
+
+
+   .. py:attribute:: resolution
+
+
+   .. py:method:: __next__()
+
+
+.. py:function:: _annotate(schema, resolution)
+
+.. py:class:: PartitionUnion(members: collections.abc.Mapping[str, collections.abc.Mapping[str, collections.abc.Callable[[], _Snapshot]]], *, pins: collections.abc.Sequence[DatePin] = ())
+
+   Bases: :py:obj:`fsspec_data.describe.DataSource`
+
+
+   Read flat table partitions from ordered catalogs of snapshot openers.
+
+   Construction copies catalog membership. The first successful resolution of each
+   partition pins its snapshot for this instance. Construct a new union to refresh.
+   ManifestTable.snapshot implements the opener contract.
+
+
+   .. py:attribute:: _partitions
+      :type:  dict[str, dict[str, collections.abc.Callable[[], _Snapshot]]]
+
+
+   .. py:attribute:: _pins
+
+
+   .. py:attribute:: _locks
+
+
+   .. py:attribute:: _resolved
+      :type:  dict[str, tuple[PartitionResolution, _Snapshot]]
+
+
+   .. py:attribute:: _identity
+
+
+   .. py:method:: _choose(path)
+
+
+   .. py:method:: _get(path)
+
+
+   .. py:method:: resolve(path: str) -> PartitionResolution
+
+
+   .. py:method:: describe(path)
+
+      Describes the node at ``path``, including paths that no listing returns.
+
+
+
+   .. py:method:: children(path)
+
+      The children of a container. Encoded aliases of other nodes are left out, so a
+      view does not show the same rows twice.
+
+
+
+   .. py:method:: metadata(path)
+
+
+   .. py:method:: schema(path)
+
+
+   .. py:method:: scan(path, *, batch_size=1024, row_limit=None, byte_limit=None)
+
+
+   .. py:method:: scan_columns(path, columns, **limits)
+
+      Scan top-level columns in requested order, preserving duplicates and row counts.
+
+      Existing backends use batch projection. Output limits apply after projection.
+
+
+
+   .. py:method:: scan_selected(path, *, columns=None, row_offset=0, **limits)
+
+      Select columns and skip source rows before enforcing output limits.
+
+
+
+   .. py:method:: scan_request(path, request, *, batch_size=1024, row_limit=None, byte_limit=None)
+
+      Execute the full request, using local filtering for existing backends.
+
+
+

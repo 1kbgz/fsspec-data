@@ -1,0 +1,49 @@
+fsspec_data.tests.test_partition_union
+======================================
+
+.. py:module:: fsspec_data.tests.test_partition_union
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_partition_union.publish
+   fsspec_data.tests.test_partition_union.test_combined_inventory_ties_and_read_provenance
+   fsspec_data.tests.test_partition_union.test_ties_among_incomplete_sources_keep_first
+   fsspec_data.tests.test_partition_union.test_date_pins_precede_completeness_and_never_substitute
+   fsspec_data.tests.test_partition_union.test_member_failure_is_scoped_to_partition_and_payload_never_falls_back
+   fsspec_data.tests.test_partition_union.test_selection_identity_empty_projection_and_async_scan
+   fsspec_data.tests.test_partition_union.test_concurrent_operations_pin_one_snapshot
+   fsspec_data.tests.test_partition_union.test_rejects_invalid_catalogs_and_pins
+   fsspec_data.tests.test_partition_union.test_reserved_schema_metadata_fails_without_overwriting
+   fsspec_data.tests.test_partition_union.test_invalid_member_state_fails_partition
+   fsspec_data.tests.test_partition_union.test_data_view_parquet_retains_resolution
+
+
+Module Contents
+---------------
+
+.. py:function:: publish(root, values, *, complete=False, mode='create', metadata=None)
+
+.. py:function:: test_combined_inventory_ties_and_read_provenance(tmp_path)
+
+.. py:function:: test_ties_among_incomplete_sources_keep_first(tmp_path)
+
+.. py:function:: test_date_pins_precede_completeness_and_never_substitute(tmp_path)
+
+.. py:function:: test_member_failure_is_scoped_to_partition_and_payload_never_falls_back(tmp_path)
+
+.. py:function:: test_selection_identity_empty_projection_and_async_scan(tmp_path)
+
+.. py:function:: test_concurrent_operations_pin_one_snapshot(tmp_path)
+
+.. py:function:: test_rejects_invalid_catalogs_and_pins(tmp_path)
+
+.. py:function:: test_reserved_schema_metadata_fails_without_overwriting(tmp_path)
+
+.. py:function:: test_invalid_member_state_fails_partition(complete, generation)
+
+.. py:function:: test_data_view_parquet_retains_resolution(tmp_path)
+

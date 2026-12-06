@@ -241,6 +241,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="partition_union/index.html">
+      <span class="fd-link-text">fsspec_data.partition_union</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="registration/index.html">
       <span class="fd-link-text">fsspec_data.registration</span>
     </a>
@@ -368,6 +373,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="tests/test_growing_zarr/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_growing_zarr</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="tests/test_partition_union/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_partition_union</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -1256,6 +1266,90 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.json_schema_to_arrow">json_schema_to_arrow()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.DatePin">DatePin</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DatePin.member">DatePin.member</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DatePin.start">DatePin.start</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DatePin.stop">DatePin.stop</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DatePin.__post_init__">DatePin.__post_init__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.PartitionResolution">PartitionResolution</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionResolution.partition">PartitionResolution.partition</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionResolution.member">PartitionResolution.member</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionResolution.generation">PartitionResolution.generation</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionResolution.complete">PartitionResolution.complete</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionResolution.reason">PartitionResolution.reason</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.PartitionUnion">PartitionUnion</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._partitions">PartitionUnion._partitions</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._pins">PartitionUnion._pins</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._locks">PartitionUnion._locks</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._resolved">PartitionUnion._resolved</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._identity">PartitionUnion._identity</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._choose">PartitionUnion._choose()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._get">PartitionUnion._get()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.resolve">PartitionUnion.resolve()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.describe">PartitionUnion.describe()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.children">PartitionUnion.children()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.metadata">PartitionUnion.metadata()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.schema">PartitionUnion.schema()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.scan">PartitionUnion.scan()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.scan_columns">PartitionUnion.scan_columns()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.scan_selected">PartitionUnion.scan_selected()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.scan_request">PartitionUnion.scan_request()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.DEFAULT_SINKS">DEFAULT_SINKS</a>
@@ -2319,6 +2413,7 @@
 <li class="toctree-l1"><a class="reference internal" href="growing_zarr/index.html">fsspec_data.growing_zarr</a></li>
 <li class="toctree-l1"><a class="reference internal" href="interchange/index.html">fsspec_data.interchange</a></li>
 <li class="toctree-l1"><a class="reference internal" href="json_schema/index.html">fsspec_data.json_schema</a></li>
+<li class="toctree-l1"><a class="reference internal" href="partition_union/index.html">fsspec_data.partition_union</a></li>
 <li class="toctree-l1"><a class="reference internal" href="registration/index.html">fsspec_data.registration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="renderers/index.html">fsspec_data.renderers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="s3/index.html">fsspec_data.s3</a></li>
@@ -2495,118 +2590,127 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaPolicy" title="fsspec_data.SchemaPolicy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaPolicy</span></code></a></p></td>
 <td><p>str(object='') -&gt; str</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataSinkRegistry" title="fsspec_data.DataSinkRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSinkRegistry</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DatePin" title="fsspec_data.DatePin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DatePin</span></code></a></p></td>
+<td><p>Assign ISO date partitions in [start, stop) to a named member.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.PartitionResolution" title="fsspec_data.PartitionResolution"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PartitionResolution</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataSourceRegistry" title="fsspec_data.DataSourceRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSourceRegistry</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.PartitionUnion" title="fsspec_data.PartitionUnion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PartitionUnion</span></code></a></p></td>
+<td><p>Read flat table partitions from ordered catalogs of snapshot openers.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataSinkRegistry" title="fsspec_data.DataSinkRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSinkRegistry</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ViewRendererRegistry" title="fsspec_data.ViewRendererRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewRendererRegistry</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataSourceRegistry" title="fsspec_data.DataSourceRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSourceRegistry</span></code></a></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ViewRendererRegistry" title="fsspec_data.ViewRendererRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewRendererRegistry</span></code></a></p></td>
 <td><p>Named document renderers. Callbacks receive JSON-compatible data and return bytes.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.S3ParquetSource" title="fsspec_data.S3ParquetSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3ParquetSource</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.S3ParquetSource" title="fsspec_data.S3ParquetSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3ParquetSource</span></code></a></p></td>
 <td><p>Async Parquet source retaining one native client and credential-context identity.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.FilterPlan" title="fsspec_data.FilterPlan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FilterPlan</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.FilterPlan" title="fsspec_data.FilterPlan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FilterPlan</span></code></a></p></td>
 <td><p>Partition a filter into exact backend work and a local residual.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ScanRequest" title="fsspec_data.ScanRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanRequest</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ScanRequest" title="fsspec_data.ScanRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanRequest</span></code></a></p></td>
 <td><p>Filter rows, skip matching rows, then project and apply output limits.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ScanIdentity" title="fsspec_data.ScanIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanIdentity</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ScanIdentity" title="fsspec_data.ScanIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanIdentity</span></code></a></p></td>
 <td><p>Compare resolved scan requests without exposing contents in repr.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourceIdentity" title="fsspec_data.SourceIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceIdentity</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourceIdentity" title="fsspec_data.SourceIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceIdentity</span></code></a></p></td>
 <td><p>One source configuration and credential context; retain this token for reuse.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ResolvedSchema" title="fsspec_data.ResolvedSchema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ResolvedSchema</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ResolvedSchema" title="fsspec_data.ResolvedSchema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ResolvedSchema</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaDocument" title="fsspec_data.SchemaDocument"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaDocument</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaDocument" title="fsspec_data.SchemaDocument"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaDocument</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaFormat</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaFormat</span></code></a></p></td>
 <td><p>str(object='') -&gt; str</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaProvenance" title="fsspec_data.SchemaProvenance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaProvenance</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaProvenance" title="fsspec_data.SchemaProvenance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaProvenance</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaRef" title="fsspec_data.SchemaRef"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaRef</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaRef" title="fsspec_data.SchemaRef"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaRef</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaResolverRegistry" title="fsspec_data.SchemaResolverRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaResolverRegistry</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaResolverRegistry" title="fsspec_data.SchemaResolverRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaResolverRegistry</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataSink" title="fsspec_data.DataSink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSink</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataSink" title="fsspec_data.DataSink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSink</span></code></a></p></td>
 <td><p>One configured table destination; existing ManifestTable conforms structurally.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataWriter" title="fsspec_data.DataWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataWriter</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataWriter" title="fsspec_data.DataWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataWriter</span></code></a></p></td>
 <td><p>Positioned Arrow writes; receipts and recovery stay backend-specific.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourcePosition" title="fsspec_data.SourcePosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourcePosition</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourcePosition" title="fsspec_data.SourcePosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourcePosition</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourceWatchBatch" title="fsspec_data.SourceWatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatchBatch</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourceWatchBatch" title="fsspec_data.SourceWatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatchBatch</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourceWatcher" title="fsspec_data.SourceWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatcher</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourceWatcher" title="fsspec_data.SourceWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatcher</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchRequest" title="fsspec_data.WatchRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchRequest</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchRequest" title="fsspec_data.WatchRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchRequest</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.AsyncTableWatcher" title="fsspec_data.AsyncTableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AsyncTableWatcher</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.AsyncTableWatcher" title="fsspec_data.AsyncTableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AsyncTableWatcher</span></code></a></p></td>
 <td><p>Async batches with resumable checkpoints. Closing drains in-flight work.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.BatchReceipt" title="fsspec_data.BatchReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BatchReceipt</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.BatchReceipt" title="fsspec_data.BatchReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BatchReceipt</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.CleanupReport" title="fsspec_data.CleanupReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CleanupReport</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.CleanupReport" title="fsspec_data.CleanupReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CleanupReport</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ManifestTable" title="fsspec_data.ManifestTable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ManifestTable</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ManifestTable" title="fsspec_data.ManifestTable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ManifestTable</span></code></a></p></td>
 <td><p>One partition on native local or S3 storage, with retained saved generations.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.OrphanCollector" title="fsspec_data.OrphanCollector"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OrphanCollector</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.OrphanCollector" title="fsspec_data.OrphanCollector"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OrphanCollector</span></code></a></p></td>
 <td><p>Observe abandoned files and remove them after retention in occupied generations.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.PublicationReceipt" title="fsspec_data.PublicationReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublicationReceipt</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.PublicationReceipt" title="fsspec_data.PublicationReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublicationReceipt</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.RecoveryToken" title="fsspec_data.RecoveryToken"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RecoveryToken</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.RecoveryToken" title="fsspec_data.RecoveryToken"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RecoveryToken</span></code></a></p></td>
 <td><p>Persist before publication; restore using the same storage configuration.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SinkOptions" title="fsspec_data.SinkOptions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkOptions</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SinkOptions" title="fsspec_data.SinkOptions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkOptions</span></code></a></p></td>
 <td><p>Part buffering and publication limits; memory_limit is not a process RSS cap.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.TableSnapshot" title="fsspec_data.TableSnapshot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableSnapshot</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.TableSnapshot" title="fsspec_data.TableSnapshot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableSnapshot</span></code></a></p></td>
 <td><p>Frozen published metadata and checksum-verified, demand-driven part reads.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.TableWatcher" title="fsspec_data.TableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWatcher</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.TableWatcher" title="fsspec_data.TableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWatcher</span></code></a></p></td>
 <td><p>Iterator of batches and checkpoints. Inspect end_reason after exhaustion.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.TableWriter" title="fsspec_data.TableWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWriter</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.TableWriter" title="fsspec_data.TableWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWriter</span></code></a></p></td>
 <td><p>Positioned Arrow writes; clean context exit commits, exceptional exit aborts.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchBatch" title="fsspec_data.WatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchBatch</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchBatch" title="fsspec_data.WatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchBatch</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchEnd" title="fsspec_data.WatchEnd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchEnd</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchEnd" title="fsspec_data.WatchEnd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchEnd</span></code></a></p></td>
 <td><p>Enum where members are also (and must be) strings</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchPosition" title="fsspec_data.WatchPosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchPosition</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchPosition" title="fsspec_data.WatchPosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchPosition</span></code></a></p></td>
 <td><p>Serializable checkpoint for the same source location and saved table generation.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataViewFileSystem" title="fsspec_data.DataViewFileSystem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataViewFileSystem</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataViewFileSystem" title="fsspec_data.DataViewFileSystem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataViewFileSystem</span></code></a></p></td>
 <td><p>View of a data source, rendering each node's facets as files.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ViewEntry" title="fsspec_data.ViewEntry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewEntry</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ViewEntry" title="fsspec_data.ViewEntry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewEntry</span></code></a></p></td>
 <td><p>A file or directory of a data view and what it renders. <code class="docutils literal notranslate"><span class="pre">facet</span></code> is <code class="docutils literal notranslate"><span class="pre">children</span></code>,</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SinkBinding" title="fsspec_data.SinkBinding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkBinding</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SinkBinding" title="fsspec_data.SinkBinding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkBinding</span></code></a></p></td>
 <td><p>A configured sink with an explicit subset of its supported write modes.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SinkDataSource" title="fsspec_data.SinkDataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkDataSource</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SinkDataSource" title="fsspec_data.SinkDataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkDataSource</span></code></a></p></td>
 <td><p>Delegate reads to a source and bind selected logical paths to table sinks.</p></td>
 </tr>
 </tbody>
@@ -3968,6 +4072,159 @@ provided field must be used or dropped unless <code class="docutils literal notr
 <dt class="sig sig-object py" id="fsspec_data.json_schema_to_arrow">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">json_schema_to_arrow</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">pyarrow.Schema</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/json_schema.html#json_schema_to_arrow"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.json_schema_to_arrow" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.DatePin">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">DatePin</span></span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#DatePin"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DatePin" title="Link to this definition">¶</a></dt>
+<dd><p>Assign ISO date partitions in [start, stop) to a named member.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.DatePin.member">
+<span class="sig-name descname"><span class="pre">member</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.DatePin.member" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.DatePin.start">
+<span class="sig-name descname"><span class="pre">start</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">datetime.date</span></em><a class="headerlink" href="#fsspec_data.DatePin.start" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.DatePin.stop">
+<span class="sig-name descname"><span class="pre">stop</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">datetime.date</span></em><a class="headerlink" href="#fsspec_data.DatePin.stop" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.DatePin.__post_init__">
+<span class="sig-name descname"><span class="pre">__post_init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#DatePin.__post_init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DatePin.__post_init__" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.PartitionResolution">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">PartitionResolution</span></span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionResolution"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionResolution" title="Link to this definition">¶</a></dt>
+<dd><dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.PartitionResolution.partition">
+<span class="sig-name descname"><span class="pre">partition</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.PartitionResolution.partition" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.PartitionResolution.member">
+<span class="sig-name descname"><span class="pre">member</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.PartitionResolution.member" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.PartitionResolution.generation">
+<span class="sig-name descname"><span class="pre">generation</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.PartitionResolution.generation" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.PartitionResolution.complete">
+<span class="sig-name descname"><span class="pre">complete</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></em><a class="headerlink" href="#fsspec_data.PartitionResolution.complete" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.PartitionResolution.reason">
+<span class="sig-name descname"><span class="pre">reason</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.PartitionResolution.reason" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">PartitionUnion</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">members</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">collections.abc.Callable</span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="partition_union/index.html#fsspec_data.partition_union._Snapshot" title="fsspec_data.partition_union._Snapshot"><span class="pre">_Snapshot</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">pins</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Sequence</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#fsspec_data.DatePin" title="fsspec_data.DatePin"><span class="pre">DatePin</span></a><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionUnion"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionUnion" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="describe/index.html#fsspec_data.describe.DataSource" title="fsspec_data.describe.DataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec_data.describe.DataSource</span></code></a></p>
+<p>Read flat table partitions from ordered catalogs of snapshot openers.</p>
+<p>Construction copies catalog membership. The first successful resolution of each
+partition pins its snapshot for this instance. Construct a new union to refresh.
+ManifestTable.snapshot implements the opener contract.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion._partitions">
+<span class="sig-name descname"><span class="pre">_partitions</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">collections.abc.Callable</span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">[</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="partition_union/index.html#fsspec_data.partition_union._Snapshot" title="fsspec_data.partition_union._Snapshot"><span class="pre">_Snapshot</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data.PartitionUnion._partitions" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion._pins">
+<span class="sig-name descname"><span class="pre">_pins</span></span><a class="headerlink" href="#fsspec_data.PartitionUnion._pins" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion._locks">
+<span class="sig-name descname"><span class="pre">_locks</span></span><a class="headerlink" href="#fsspec_data.PartitionUnion._locks" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion._resolved">
+<span class="sig-name descname"><span class="pre">_resolved</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#fsspec_data.PartitionResolution" title="fsspec_data.PartitionResolution"><span class="pre">PartitionResolution</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="partition_union/index.html#fsspec_data.partition_union._Snapshot" title="fsspec_data.partition_union._Snapshot"><span class="pre">_Snapshot</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data.PartitionUnion._resolved" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion._identity">
+<span class="sig-name descname"><span class="pre">_identity</span></span><a class="headerlink" href="#fsspec_data.PartitionUnion._identity" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion._choose">
+<span class="sig-name descname"><span class="pre">_choose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionUnion._choose"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionUnion._choose" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion._get">
+<span class="sig-name descname"><span class="pre">_get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionUnion._get"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionUnion._get" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion.resolve">
+<span class="sig-name descname"><span class="pre">resolve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#fsspec_data.PartitionResolution" title="fsspec_data.PartitionResolution"><span class="pre">PartitionResolution</span></a></span></span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionUnion.resolve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionUnion.resolve" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion.describe">
+<span class="sig-name descname"><span class="pre">describe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionUnion.describe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionUnion.describe" title="Link to this definition">¶</a></dt>
+<dd><p>Describes the node at <code class="docutils literal notranslate"><span class="pre">path</span></code>, including paths that no listing returns.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion.children">
+<span class="sig-name descname"><span class="pre">children</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionUnion.children"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionUnion.children" title="Link to this definition">¶</a></dt>
+<dd><p>The children of a container. Encoded aliases of other nodes are left out, so a
+view does not show the same rows twice.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion.metadata">
+<span class="sig-name descname"><span class="pre">metadata</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionUnion.metadata"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionUnion.metadata" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion.schema">
+<span class="sig-name descname"><span class="pre">schema</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionUnion.schema"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionUnion.schema" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion.scan">
+<span class="sig-name descname"><span class="pre">scan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1024</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">row_limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">byte_limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionUnion.scan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionUnion.scan" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion.scan_columns">
+<span class="sig-name descname"><span class="pre">scan_columns</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">columns</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">limits</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionUnion.scan_columns"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionUnion.scan_columns" title="Link to this definition">¶</a></dt>
+<dd><p>Scan top-level columns in requested order, preserving duplicates and row counts.</p>
+<p>Existing backends use batch projection. Output limits apply after projection.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion.scan_selected">
+<span class="sig-name descname"><span class="pre">scan_selected</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">columns</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">row_offset</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">limits</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionUnion.scan_selected"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionUnion.scan_selected" title="Link to this definition">¶</a></dt>
+<dd><p>Select columns and skip source rows before enforcing output limits.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion.scan_request">
+<span class="sig-name descname"><span class="pre">scan_request</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1024</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">row_limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">byte_limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionUnion.scan_request"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionUnion.scan_request" title="Link to this definition">¶</a></dt>
+<dd><p>Execute the full request, using local filtering for existing backends.</p>
+</dd></dl>
+
+</dd></dl>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="fsspec_data.DEFAULT_SINKS">
@@ -6762,6 +7019,90 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.json_schema_to_arrow">json_schema_to_arrow()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.DatePin">DatePin</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DatePin.member">DatePin.member</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DatePin.start">DatePin.start</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DatePin.stop">DatePin.stop</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DatePin.__post_init__">DatePin.__post_init__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.PartitionResolution">PartitionResolution</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionResolution.partition">PartitionResolution.partition</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionResolution.member">PartitionResolution.member</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionResolution.generation">PartitionResolution.generation</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionResolution.complete">PartitionResolution.complete</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionResolution.reason">PartitionResolution.reason</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.PartitionUnion">PartitionUnion</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._partitions">PartitionUnion._partitions</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._pins">PartitionUnion._pins</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._locks">PartitionUnion._locks</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._resolved">PartitionUnion._resolved</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._identity">PartitionUnion._identity</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._choose">PartitionUnion._choose()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._get">PartitionUnion._get()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.resolve">PartitionUnion.resolve()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.describe">PartitionUnion.describe()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.children">PartitionUnion.children()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.metadata">PartitionUnion.metadata()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.schema">PartitionUnion.schema()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.scan">PartitionUnion.scan()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.scan_columns">PartitionUnion.scan_columns()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.scan_selected">PartitionUnion.scan_selected()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion.scan_request">PartitionUnion.scan_request()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.DEFAULT_SINKS">DEFAULT_SINKS</a>

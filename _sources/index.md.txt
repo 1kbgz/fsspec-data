@@ -62,6 +62,7 @@ For application work, [connect a batch producer or consumer](docs/how-to-integra
 [resolve schemas from files and registries](docs/how-to-resolve-schemas.md).
 [Write and read saved table versions](docs/how-to-write-tables.md) covers manifest-published
 Parquet tables, positioned writes, and recovery.
+[Read partitions from live and archived tables](docs/how-to-read-partition-unions.md) covers member selection and pinned reads.
 [Use a sink through a data view](docs/how-to-bind-sinks.md) connects configured table writers
 to logical source paths while preserving their backend options and receipts.
 [Use data views from Rust](docs/how-to-use-native-views.md) covers native rendering, registration, and sink writes.
