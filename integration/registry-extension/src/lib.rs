@@ -678,3 +678,36 @@ pub unsafe extern "C" fn fixture_copy_watch(
         -1
     })
 }
+
+#[no_mangle]
+pub unsafe extern "C" fn fixture_scan_metadata(
+    url: *const c_char,
+    key: *const c_char,
+    value: *const c_char,
+) -> i64 {
+    let result = (|| -> Result<i64> {
+        let (source, path) = open_source(CStr::from_ptr(url).to_str().unwrap(), &FsOptions::new())?;
+        let key = CStr::from_ptr(key).to_str().unwrap();
+        let value = CStr::from_ptr(value).to_str().unwrap();
+        let matches = |schema: &arrow::datatypes::Schema| {
+            schema.metadata().get(key).map(String::as_str) == Some(value)
+        };
+        let stream = source.scan(&path, StreamOptions::default(), CancellationToken::new())?;
+        if !matches(source.schema(&path)?.as_ref()) || !matches(&stream.schema) {
+            return Ok(-1);
+        }
+        let mut rows = 0;
+        for batch in stream {
+            let batch = batch?;
+            if !matches(&batch.schema()) {
+                return Ok(-1);
+            }
+            rows += batch.num_rows() as i64;
+        }
+        Ok(rows)
+    })();
+    result.unwrap_or_else(|e| {
+        eprintln!("{e}");
+        -1
+    })
+}

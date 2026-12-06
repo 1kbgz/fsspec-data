@@ -29,6 +29,7 @@ from .interchange import (
     register_codec,
 )
 from .json_schema import json_schema_to_arrow
+from .partition_union import DatePin, PartitionResolution, PartitionUnion
 from .registration import (
     DEFAULT_SINKS,
     DEFAULT_SOURCES,
@@ -114,6 +115,7 @@ __all__ = [
     "DataSourceRegistry",
     "DataViewFileSystem",
     "DataWriter",
+    "DatePin",
     "DecodedBatchStream",
     "DecodedBatches",
     "Encoding",
@@ -129,6 +131,8 @@ __all__ = [
     "ManifestTable",
     "Node",
     "OrphanCollector",
+    "PartitionResolution",
+    "PartitionUnion",
     "PlannedBatchStream",
     "PublicationReceipt",
     "RecoveryToken",

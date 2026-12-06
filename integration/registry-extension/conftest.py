@@ -31,6 +31,8 @@ def extension():
     library.fixture_array.restype = ctypes.c_int64
     library.fixture_scan_async.argtypes = [ctypes.c_char_p]
     library.fixture_scan_async.restype = ctypes.c_int64
+    library.fixture_scan_metadata.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p]
+    library.fixture_scan_metadata.restype = ctypes.c_int64
     library.fixture_scan.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
     library.fixture_scan.restype = ctypes.c_int64
     library.fixture_scan_request.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
