@@ -1,7 +1,7 @@
-"""Independent Python reference for the documented version-one byte protocol.
+"""Independent Python reference for the documented batch fingerprint protocols.
 
 Run without arguments to verify fixtures; --write updates expected digests.
-No Python binding or Arrow dependency is needed for these scalar fixtures.
+No Python binding or Arrow dependency is needed for these fixtures.
 """
 
 import hashlib
@@ -11,7 +11,8 @@ from pathlib import Path
 
 
 def fingerprint(case):
-    h = hashlib.sha256(b"fsspec-data/batch/1\0")
+    version = case.get("version", 1)
+    h = hashlib.sha256(f"fsspec-data/batch/{version}\0".encode())
 
     def integer(value, size=8, signed=False):
         h.update(value.to_bytes(size, "little", signed=signed))
@@ -31,33 +32,47 @@ def fingerprint(case):
     integer(len(case["columns"][0]["values"]))
     integer(len(case["columns"]))
     metadata(case["metadata"])
-    for column in case["columns"]:
+    def field(column):
         blob(column["name"].encode())
-        blob(json.dumps(column["data_type"], ensure_ascii=False, separators=(",", ":")).encode())
+        dtype = column["data_type"]
+        if isinstance(dtype, dict) and "List" in dtype:
+            blob(b"List")
+            field(dtype["List"])
+        else:
+            blob(json.dumps(dtype, ensure_ascii=False, separators=(",", ":")).encode())
         integer(int(column["nullable"]), 1)
         metadata(column["metadata"])
+
+    def item(dtype, value):
+        integer(int(value is not None), 1)
+        if value is None:
+            return
+        if dtype == "Int64":
+            integer(value, signed=True)
+        elif dtype == "Utf8":
+            blob(value.encode())
+        elif dtype == "Boolean":
+            integer(int(value), 1)
+        elif dtype == "Float64":
+            integer(int(value, 16))
+        elif dtype == "Binary":
+            blob(bytes.fromhex(value))
+        elif isinstance(dtype, dict) and "Timestamp" in dtype:
+            integer(value, signed=True)
+        elif isinstance(dtype, dict) and "Decimal128" in dtype:
+            integer(value, 16, signed=True)
+        elif isinstance(dtype, dict) and "List" in dtype:
+            integer(len(value))
+            for child in value:
+                item(dtype["List"]["data_type"], child)
+        else:
+            raise ValueError(dtype)
+
     for column in case["columns"]:
-        dtype = column["data_type"]
+        field(column)
+    for column in case["columns"]:
         for value in column["values"]:
-            integer(int(value is not None), 1)
-            if value is None:
-                continue
-            if dtype == "Int64":
-                integer(value, signed=True)
-            elif dtype == "Utf8":
-                blob(value.encode())
-            elif dtype == "Boolean":
-                integer(int(value), 1)
-            elif dtype == "Float64":
-                integer(int(value, 16))
-            elif dtype == "Binary":
-                blob(bytes.fromhex(value))
-            elif isinstance(dtype, dict) and "Timestamp" in dtype:
-                integer(value, signed=True)
-            elif isinstance(dtype, dict) and "Decimal128" in dtype:
-                integer(value, 16, signed=True)
-            else:
-                raise ValueError(dtype)
+            item(column["data_type"], value)
     return h.hexdigest()
 
 

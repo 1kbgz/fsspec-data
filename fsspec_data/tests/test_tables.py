@@ -74,6 +74,84 @@ def test_retry_keys_positions_and_reopen(tmp_path):
     assert not table.snapshot().complete
 
 
+@pytest.mark.parametrize("sorted_keys", [False, True])
+def test_nested_manifest_round_trip_and_replay(tmp_path, sorted_keys):
+    table = ManifestTable(tmp_path)
+    samples = pa.large_list(pa.field("sample", pa.int64(), metadata={"unit": "ms"}))
+    payload = pa.struct([("samples", samples), ("tags", pa.list_(pa.string()))])
+    headers = pa.map_(pa.string(), pa.binary(), keys_sorted=sorted_keys)
+    schema = pa.schema([("payload", payload), ("headers", headers)])
+    rows: list[dict[str, object]] = [
+        {"payload": None, "headers": []},
+        {"payload": {"samples": [], "tags": None}, "headers": None},
+        {"payload": {"samples": [1, None], "tags": ["ok"]}, "headers": [("x", b""), ("x", None)]},
+    ]
+    data = pa.RecordBatch.from_pylist(rows, schema=schema)
+    with table.open_writer(schema) as writer:
+        receipt = writer.write_batch(data, expected_position=0, key="events")
+
+    with table.open_writer(schema, mode="append") as writer:
+        sliced = pa.RecordBatch.from_pylist([rows[-1], *rows], schema=schema).slice(1)
+        assert writer.write_batch(sliced, expected_position=0, key="events") == receipt
+        for index, change in [
+            (0, {"headers": None}),
+            (2, {"headers": [("x", None), ("x", b"")]}),
+            (2, {"payload": {"samples": [1, 2], "tags": ["ok"]}}),
+        ]:
+            changed = list(rows)
+            changed[index] = {**rows[index], **change}
+            with pytest.raises(OSError) as error:
+                writer.write_batch(pa.RecordBatch.from_pylist(changed, schema=schema), expected_position=0, key="events")
+            assert getattr(error.value, "kind", None) == "conflict"
+        assert writer.position == len(rows)
+        writer.finish()
+
+    snapshot = table.snapshot()
+    assert snapshot.schema.equals(schema, check_metadata=True)
+    result = pa.Table.from_batches(list(snapshot.scan(batch_size=1)))
+    assert result.equals(pa.Table.from_batches([data]), check_metadata=True)
+    assert values(snapshot, columns=["headers"]) == {"headers": data.column(1).to_pylist()}
+
+
+def test_nested_nulls_ignore_hidden_children(tmp_path):
+    table = ManifestTable(tmp_path)
+    field = pa.field("value", pa.int64())
+    mask = pa.array([True, False])
+
+    def hidden(value):
+        child = pa.array([value, 7])
+        struct = pa.StructArray.from_arrays([child], fields=[field], mask=mask)
+        items = pa.ListArray.from_arrays([0, 1, 2], child, mask=mask)
+        return pa.record_batch({"struct": struct, "items": items})
+
+    with table.open_writer(hidden(1).schema) as writer:
+        receipt = writer.write_batch(hidden(1), expected_position=0, key="key")
+        assert writer.write_batch(hidden(2), expected_position=0, key="key") == receipt
+    assert values(table.snapshot()) == {"struct": [None, {"value": 7}], "items": [None, [7]]}
+
+
+@pytest.mark.parametrize("unsupported", [pa.list_(pa.dictionary(pa.int8(), pa.string())), pa.struct([])])
+def test_unsupported_nested_schema_fails_before_publication(tmp_path, unsupported):
+    with pytest.raises(NotImplementedError) as error:
+        ManifestTable(tmp_path).open_writer(pa.schema([("unsupported", unsupported)]))
+    assert getattr(error.value, "kind", None) == "not_supported"
+    assert not list(tmp_path.iterdir())
+
+
+def test_nested_schema_depth_preserves_readable_manifests(tmp_path):
+    field_type = pa.int64()
+    for _ in range(32):
+        field_type = pa.struct([("child", field_type)])
+    schema = pa.schema([("tree", field_type)])
+    table = ManifestTable(tmp_path)
+    with table.open_writer(schema):
+        pass
+    assert table.snapshot().schema == schema
+    with pytest.raises(NotImplementedError, match="32 nesting levels"):
+        table.open_writer(pa.schema([("tree", pa.list_(field_type))]), mode="replace")
+    assert table.snapshot().generation == 0
+
+
 def test_abort_close_drop_and_context_exception_preserve_prior_commits(tmp_path):
     table = ManifestTable(tmp_path)
     with pytest.raises(RuntimeError, match="stop"), table.open_writer(batch().schema) as writer:
