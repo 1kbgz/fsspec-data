@@ -31,6 +31,7 @@ Functions
    fsspec_data.tests.test_scan_filters.test_requests_copy_inputs_and_validate_expression_shape
    fsspec_data.tests.test_scan_filters.test_limits_and_cancellation
    fsspec_data.tests.test_scan_filters.test_source_errors_are_not_hidden
+   fsspec_data.tests.test_scan_filters.test_legacy_provider_can_name_its_request_argument
    fsspec_data.tests.test_scan_filters.test_sink_wrapper_preserves_request_dispatch
    fsspec_data.tests.test_scan_filters.test_parquet_prunes_reads_without_projecting_filter_columns
    fsspec_data.tests.test_scan_filters.test_parquet_pruning_preserves_scalar_semantics
@@ -96,6 +97,8 @@ Module Contents
 .. py:function:: test_limits_and_cancellation(table)
 
 .. py:function:: test_source_errors_are_not_hidden(table)
+
+.. py:function:: test_legacy_provider_can_name_its_request_argument(table)
 
 .. py:function:: test_sink_wrapper_preserves_request_dispatch(table)
 

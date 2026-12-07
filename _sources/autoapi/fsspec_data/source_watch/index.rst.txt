@@ -49,7 +49,11 @@ Module Contents
 
 
 
-.. py:class:: WatchRequest
+.. py:class:: WatchRequest(start: SourcePosition | None = None, columns: list[str] | None = None, batch_size: int = 1024, max_batch_bytes: int = 64 * 1024 * 1024, poll_interval_ms: int | None = None, idle_timeout_ms: int | None = None, *, poll_interval: float | None = None, idle_timeout: float | None = None)
+
+   
+   Set intervals in seconds. The serialized form uses whole milliseconds.
+
 
    .. py:attribute:: start
       :type:  SourcePosition | None

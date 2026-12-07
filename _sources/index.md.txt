@@ -28,6 +28,8 @@ docs/manifest-tables.md
 
 docs/api.md
 
+docs/extensions.md
+
 docs/resources.md
 
 docs/explanation.md
@@ -44,16 +46,23 @@ Convert tabular formats and reconcile Arrow schemas over fsspec.
 [![License](https://img.shields.io/github/license/1kbgz/fsspec-data)](https://github.com/1kbgz/fsspec-data)
 [![PyPI](https://img.shields.io/pypi/v/fsspec-data.svg)](https://pypi.python.org/pypi/fsspec-data)
 
-`fsspec-data` plans schema mappings and executes them over Arrow record batches.
-Codecs handle Arrow IPC, Parquet, CSV, and JSONL. The `dataview` filesystem
-exposes converted files, schemas, and metadata of any source and passes writes to raw files
-through to it. Bound table sinks accept Arrow IPC, Parquet, CSV, JSONL, and Avro file writes. A separate converter
-registry handles resources such as Xarray datasets and Zarr stores.
-
 ## Start here
 
-[Convert CSV identifiers to Parquet](docs/tutorial.md) walks through planning,
-batch iteration, and encoded output.
+Open a source by URL and scan its Arrow record batches. A `ScanRequest` selects columns, filters rows and skips matching rows.
+
+```python
+from fsspec_data import ScanRequest, open_source
+
+source, path = open_source("file:///data/orders.parquet")
+for batch in source.scan(path, request=ScanRequest(columns=["order_id"]), row_limit=100):
+    print(batch.column(0))
+```
+
+Use `open_sink(url).open_writer(schema)` for positioned writes to a configured destination.
+Use `source.watch(path)` on a source with the watch facet to read new batches and save a resume position.
+The [table writer guide](docs/how-to-write-tables.md) and [watch reference](docs/source-watches.md) cover publication and recovery.
+
+[Convert CSV identifiers to Parquet](docs/tutorial.md) walks through schema mapping and encoded output.
 
 ## How-to guides
 
@@ -71,9 +80,6 @@ append retries, and publication recovery.
 [Convert Xarray and Zarr resources](docs/how-to-convert-resources.md) covers native
 resource routes and converter registration.
 
-[Register data backends](docs/how-to-register-data-backends.md) covers URL factories,
-package entry points, and registrations shared with Rust extensions.
-
 ## Reference and explanation
 
 [Array reference](docs/arrays.md) describes native Zarr sources, dimension selection,
@@ -83,11 +89,6 @@ The [interchange API reference](docs/api.md) covers codecs, policies, limits, an
 planning. [Schema and converter reference](docs/resources.md) describes resolution
 and resource routes. Read [Interchange design](docs/explanation.md) for the
 boundaries between schemas, data, and consumers.
-[Data registry C ABI](docs/data-registry-c-abi.md) specifies handle ownership and Arrow interchange.
-
-- [How to register a codec](docs/how-to-register-codecs.md)
-- [Codec registry reference](docs/codec-registry.md)
-- [How to register view renderers](docs/how-to-register-view-renderers.md)
-- [View renderer reference](docs/view-renderers.md)
-
-Registered sources can expose resumable table watches through Rust, Python and C. See the [source watch reference](docs/source-watches.md).
+For backend and plugin authors, the [extension reference](docs/extensions.md) lists
+registries, package entry points and provider hooks. The [data registry C ABI](docs/data-registry-c-abi.md)
+specifies handle ownership and Arrow interchange.

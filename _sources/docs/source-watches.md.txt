@@ -6,7 +6,13 @@
 
 `SourcePosition` contains `source`, `path`, `generation` and a provider-owned JSON `cursor`. Source identity is a stable, non-secret identifier for the configured source. Positions contain no credentials and do not authorize access. Providers validate the generation and cursor on resume; a consumer must not substitute a row count for an opaque cursor.
 
-`WatchRequest` has the same fields in Rust, Python and the C JSON protocol:
+In Python, pass `poll_interval` and `idle_timeout` in seconds, as for
+`ManifestTable.watch`. Positive fractions round up to the next whole millisecond.
+The legacy `*_ms` arguments and saved JSON use milliseconds. Supply one unit per
+interval. An idle timeout of zero checks for available work and ends immediately
+when idle.
+
+The stored fields shared by Python, Rust and the C JSON protocol are:
 
 | Field              | Default | Meaning                                                      |
 | ------------------ | ------- | ------------------------------------------------------------ |
@@ -29,7 +35,7 @@ The byte limit is a returned-batch bound, not a process-memory cap. Provider rea
 from fsspec_data import ManifestTable, WatchRequest
 
 source = ManifestTable("/archive/orders/0").as_source("orders")
-with source.watch("orders", request=WatchRequest(idle_timeout_ms=1000)) as watcher:
+with source.watch("orders", request=WatchRequest(idle_timeout=1.0)) as watcher:
     for item in watcher:
         process(item.batch)
         save_checkpoint(item.position.to_json())

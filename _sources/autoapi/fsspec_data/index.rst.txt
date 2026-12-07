@@ -474,6 +474,11 @@ Package Contents
    their defaults, which raise ``FacetNotSupportedError``.
 
 
+   .. py:method:: __init_subclass__(**kwargs)
+      :classmethod:
+
+
+
    .. py:method:: watch_async(path: str, *, request=None, deadline=None)
       :async:
 
@@ -514,7 +519,7 @@ Package Contents
    .. py:method:: schema(path: str) -> pyarrow.Schema
 
 
-   .. py:method:: scan(path: str, *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
+   .. py:method:: scan(path: str, *, request: fsspec_data.scan.ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
 
 
    .. py:method:: scan_columns(path: str, columns: collections.abc.Sequence[str], *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
@@ -671,7 +676,7 @@ Package Contents
    .. py:method:: schema(path: str) -> pyarrow.Schema
 
 
-   .. py:method:: scan(path: str, *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
+   .. py:method:: scan(path: str, *, request: fsspec_data.scan.ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
 
 
    .. py:method:: scan_columns(path: str, columns: collections.abc.Sequence[str], *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
@@ -1386,7 +1391,7 @@ Package Contents
    .. py:method:: schema(path)
 
 
-   .. py:method:: scan(path, *, batch_size=1024, row_limit=None, byte_limit=None)
+   .. py:method:: scan(path, *, request=None, batch_size=1024, row_limit=None, byte_limit=None)
 
 
    .. py:method:: scan_columns(path, columns, **limits)
@@ -1994,7 +1999,11 @@ Package Contents
    .. py:method:: __exit__(*args)
 
 
-.. py:class:: WatchRequest
+.. py:class:: WatchRequest(start: SourcePosition | None = None, columns: list[str] | None = None, batch_size: int = 1024, max_batch_bytes: int = 64 * 1024 * 1024, poll_interval_ms: int | None = None, idle_timeout_ms: int | None = None, *, poll_interval: float | None = None, idle_timeout: float | None = None)
+
+   
+   Set intervals in seconds. The serialized form uses whole milliseconds.
+
 
    .. py:attribute:: start
       :type:  SourcePosition | None
@@ -3104,7 +3113,7 @@ Package Contents
    .. py:method:: schema(path: str) -> pyarrow.Schema
 
 
-   .. py:method:: scan(path: str, *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
+   .. py:method:: scan(path: str, *, request: fsspec_data.scan.ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
 
 
    .. py:method:: scan_columns(path: str, columns: collections.abc.Sequence[str], *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream

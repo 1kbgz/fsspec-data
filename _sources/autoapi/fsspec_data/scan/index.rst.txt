@@ -23,7 +23,7 @@ Functions
 
 .. autoapisummary::
 
-   fsspec_data.scan._request_json
+   fsspec_data.scan._normalize_request
 
 
 Module Contents
@@ -86,5 +86,5 @@ Module Contents
 
 
 
-.. py:function:: _request_json(request: ScanRequest | None, columns: collections.abc.Sequence[str] | None, row_offset: int) -> str | None
+.. py:function:: _normalize_request(request: ScanRequest | None, columns: collections.abc.Sequence[str] | None = None, row_offset: int = 0) -> ScanRequest
 

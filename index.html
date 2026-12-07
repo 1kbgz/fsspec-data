@@ -132,6 +132,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="docs/extensions.html">
+      <span class="fd-link-text">Extension reference</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="docs/resources.html">
       <span class="fd-link-text">Schema and converter reference</span>
     </a>
@@ -529,15 +534,20 @@
 <a class="reference external" href="https://codecov.io/gh/1kbgz/fsspec-data"><img alt="codecov" src="https://codecov.io/gh/1kbgz/fsspec-data/branch/main/graph/badge.svg" /></a>
 <a class="reference external" href="https://github.com/1kbgz/fsspec-data"><img alt="License" src="https://img.shields.io/github/license/1kbgz/fsspec-data" /></a>
 <a class="reference external" href="https://pypi.python.org/pypi/fsspec-data"><img alt="PyPI" src="https://img.shields.io/pypi/v/fsspec-data.svg" /></a></p>
-<p><code class="docutils literal notranslate"><span class="pre">fsspec-data</span></code> plans schema mappings and executes them over Arrow record batches.
-Codecs handle Arrow IPC, Parquet, CSV, and JSONL. The <code class="docutils literal notranslate"><span class="pre">dataview</span></code> filesystem
-exposes converted files, schemas, and metadata of any source and passes writes to raw files
-through to it. Bound table sinks accept Arrow IPC, Parquet, CSV, JSONL, and Avro file writes. A separate converter
-registry handles resources such as Xarray datasets and Zarr stores.</p>
 <section id="start-here">
 <h2>Start here<a class="headerlink" href="#start-here" title="Link to this heading">¶</a></h2>
-<p><a class="reference internal" href="docs/tutorial.html"><span class="std std-doc">Convert CSV identifiers to Parquet</span></a> walks through planning,
-batch iteration, and encoded output.</p>
+<p>Open a source by URL and scan its Arrow record batches. A <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> selects columns, filters rows and skips matching rows.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span><span class="p">,</span> <span class="n">open_source</span>
+
+<span class="n">source</span><span class="p">,</span> <span class="n">path</span> <span class="o">=</span> <span class="n">open_source</span><span class="p">(</span><span class="s2">"file:///data/orders.parquet"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">scan</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">request</span><span class="o">=</span><span class="n">ScanRequest</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"order_id"</span><span class="p">]),</span> <span class="n">row_limit</span><span class="o">=</span><span class="mi">100</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">open_sink(url).open_writer(schema)</span></code> for positioned writes to a configured destination.
+Use <code class="docutils literal notranslate"><span class="pre">source.watch(path)</span></code> on a source with the watch facet to read new batches and save a resume position.
+The <a class="reference internal" href="docs/how-to-write-tables.html"><span class="std std-doc">table writer guide</span></a> and <a class="reference internal" href="docs/source-watches.html"><span class="std std-doc">watch reference</span></a> cover publication and recovery.</p>
+<p><a class="reference internal" href="docs/tutorial.html"><span class="std std-doc">Convert CSV identifiers to Parquet</span></a> walks through schema mapping and encoded output.</p>
 </section>
 <section id="how-to-guides">
 <h2>How-to guides<a class="headerlink" href="#how-to-guides" title="Link to this heading">¶</a></h2>
@@ -554,8 +564,6 @@ to logical source paths while preserving their backend options and receipts.
 append retries, and publication recovery.
 <a class="reference internal" href="docs/how-to-convert-resources.html"><span class="std std-doc">Convert Xarray and Zarr resources</span></a> covers native
 resource routes and converter registration.</p>
-<p><a class="reference internal" href="docs/how-to-register-data-backends.html"><span class="std std-doc">Register data backends</span></a> covers URL factories,
-package entry points, and registrations shared with Rust extensions.</p>
 </section>
 <section id="reference-and-explanation">
 <h2>Reference and explanation<a class="headerlink" href="#reference-and-explanation" title="Link to this heading">¶</a></h2>
@@ -565,14 +573,9 @@ and Arrow tensor and NumPy conversion.</p>
 planning. <a class="reference internal" href="docs/resources.html"><span class="std std-doc">Schema and converter reference</span></a> describes resolution
 and resource routes. Read <a class="reference internal" href="docs/explanation.html"><span class="std std-doc">Interchange design</span></a> for the
 boundaries between schemas, data, and consumers.
-<a class="reference internal" href="docs/data-registry-c-abi.html"><span class="std std-doc">Data registry C ABI</span></a> specifies handle ownership and Arrow interchange.</p>
-<ul class="simple">
-<li><p><a class="reference internal" href="docs/how-to-register-codecs.html"><span class="std std-doc">How to register a codec</span></a></p></li>
-<li><p><a class="reference internal" href="docs/codec-registry.html"><span class="std std-doc">Codec registry reference</span></a></p></li>
-<li><p><a class="reference internal" href="docs/how-to-register-view-renderers.html"><span class="std std-doc">How to register view renderers</span></a></p></li>
-<li><p><a class="reference internal" href="docs/view-renderers.html"><span class="std std-doc">View renderer reference</span></a></p></li>
-</ul>
-<p>Registered sources can expose resumable table watches through Rust, Python and C. See the <a class="reference internal" href="docs/source-watches.html"><span class="std std-doc">source watch reference</span></a>.</p>
+For backend and plugin authors, the <a class="reference internal" href="docs/extensions.html"><span class="std std-doc">extension reference</span></a> lists
+registries, package entry points and provider hooks. The <a class="reference internal" href="docs/data-registry-c-abi.html"><span class="std std-doc">data registry C ABI</span></a>
+specifies handle ownership and Arrow interchange.</p>
 </section>
 </section>
 

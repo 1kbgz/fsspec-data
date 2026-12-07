@@ -537,6 +537,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../docs/extensions.html">
+      <span class="fd-link-text">Extension reference</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../docs/resources.html">
       <span class="fd-link-text">Schema and converter reference</span>
     </a>
@@ -1020,16 +1025,16 @@ window.runMermaid = runMermaid;</script>
 
 
 
-<div class="viewcode-block" id="_request_json">
-<a class="viewcode-back" href="../../autoapi/fsspec_data/scan/index.html#fsspec_data._request_json">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">_request_json</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">ScanRequest</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">columns</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+<div class="viewcode-block" id="_normalize_request">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/scan/index.html#fsspec_data._normalize_request">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_normalize_request</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">ScanRequest</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">columns</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ScanRequest</span><span class="p">:</span>
     <span class="k">if</span> <span class="n">request</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="kc">None</span>
+        <span class="k">return</span> <span class="n">ScanRequest</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="o">=</span><span class="n">row_offset</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">ScanRequest</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"request must be a ScanRequest"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">columns</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">row_offset</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"request cannot be combined with columns or row_offset"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">request</span><span class="o">.</span><span class="n">_json</span></div>
+    <span class="k">return</span> <span class="n">request</span></div>
 
 </pre></div>
 

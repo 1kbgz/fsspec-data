@@ -133,6 +133,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="extensions.html">
+      <span class="fd-link-text">Extension reference</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="resources.html">
       <span class="fd-link-text">Schema and converter reference</span>
     </a>
@@ -596,7 +601,7 @@ the stream when the consumer stops early.</p>
         <span class="p">],</span>
     <span class="p">},</span>
 <span class="p">)</span>
-<span class="n">stream</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">scan_request</span><span class="p">(</span><span class="s2">"orders.parquet"</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+<span class="n">stream</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">scan</span><span class="p">(</span><span class="s2">"orders.parquet"</span><span class="p">,</span> <span class="n">request</span><span class="o">=</span><span class="n">request</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
 <span class="k">try</span><span class="p">:</span>
     <span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">stream</span><span class="p">:</span>
         <span class="n">consumer</span><span class="o">.</span><span class="n">accept</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span>
@@ -788,7 +793,7 @@ Use the async context manager to drain pending reads when stopping early.</p>
         <span class="p">],</span>
     <span class="p">},</span>
 <span class="p">)</span>
-<span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">scan_request</span><span class="p">(</span><span class="s2">"orders.parquet"</span><span class="p">,</span> <span class="n">request</span><span class="p">):</span>
+<span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">scan</span><span class="p">(</span><span class="s2">"orders.parquet"</span><span class="p">,</span> <span class="n">request</span><span class="o">=</span><span class="n">request</span><span class="p">):</span>
     <span class="n">consume</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span>
 </pre></div>
 </div>

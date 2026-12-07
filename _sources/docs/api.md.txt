@@ -465,36 +465,25 @@ paths that no listing returns.
 Any node may offer metadata, including directories and the root. A method for a facet the
 node does not offer raises `FacetNotSupportedError` (Rust: returns
 `InterchangeError::FacetNotSupported`). Rust facet names are `Children`, `Table`, `Raw`, and
-`Metadata`. Python `scan` takes keyword arguments `batch_size`, `row_limit`, and
-`byte_limit`; Rust `scan` takes `StreamOptions` and a `CancellationToken`.
-
-`scan_columns(path, columns, *, batch_size=1024, row_limit=None, byte_limit=None)` returns
-selected top-level columns in requested order, including duplicates. Empty selections
-preserve row counts; unknown names raise `ValueError`. The default calls the backend's
-existing `scan` and projects batches before enforcing output limits. `FileDataSource`
-pushes Parquet selection into decoding. Rust exposes
-`DataSource::scan_columns(path, columns, options, cancellation)`, where `columns` is
-`&[String]`; existing `scan` and `StreamOptions` signatures are unchanged.
-
-`scan_selected(path, *, columns=None, row_offset=0, batch_size=1024, row_limit=None, byte_limit=None)` combines column selection with a zero-based row offset. The limit applies
-after the offset, and cancellation propagates to the source. Existing Python backends
-inherit a fallback through their current `scan` or `scan_columns`; they do not need to
-accept a new keyword argument. `FileDataSource` delegates selection to the codec.
-
-Rust exposes `DataSource::scan_selected(path, &ScanSelection, options, cancellation)` with
-the same behavior and a default implementation for existing backends.
-
-```python
-stream = source.scan_selected(
-    "events.parquet", columns=["timestamp", "value"], row_offset=100_000, row_limit=1_000
-)
-```
+`Metadata`. Python `scan(path, *, request=None, batch_size=1024, row_limit=None, byte_limit=None)`
+reads a finite stream. For asynchronous reads use `await source.scan_async(path, request=request)`
+and iterate the result in an async context manager. File and S3 Parquet readers support
+`max_range_bytes` and `read_chunk_size`. Registered and worker-backed source scans
+reject non-default values for these physical I/O controls. They accept `max_batch_bytes`
+as a bound on returned batches. Rust `scan` takes `StreamOptions` and a `CancellationToken`.
 
 ### Structured scan requests
 
 `ScanRequest(*, columns=None, row_offset=0, filter=None)` copies a JSON-compatible filter
-and column list. Its properties return immutable values or copies. A request is executed
-by `source.scan_request(path, request, *, batch_size=1024, row_limit=None, byte_limit=None)`.
+and column list. Its properties return immutable values or copies.
+
+```python
+from fsspec_data import ScanRequest
+
+request = ScanRequest(columns=["timestamp", "value"], row_offset=100_000)
+stream = source.scan("events.parquet", request=request, row_limit=1_000)
+```
+
 The returned stream applies the complete query in this order:
 
 1. Evaluate the filter; only rows where it is true survive.

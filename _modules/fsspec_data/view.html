@@ -537,6 +537,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../docs/extensions.html">
+      <span class="fd-link-text">Extension reference</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../docs/resources.html">
       <span class="fd-link-text">Schema and converter reference</span>
     </a>
@@ -1372,7 +1377,6 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../autoapi/fsspec_data/view/index.html#fsspec_data.DataViewFileSystem._rows">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_rows</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">node</span><span class="p">:</span> <span class="n">Node</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">pa</span><span class="o">.</span><span class="n">Schema</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""The schema and batches a table renders, after the view's schema options."""</span>
-        <span class="n">limits</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"batch_size"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span><span class="p">,</span> <span class="s2">"row_limit"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">row_limit</span><span class="p">,</span> <span class="s2">"byte_limit"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">byte_limit</span><span class="p">}</span>
         <span class="n">provided</span> <span class="o">=</span> <span class="n">resolve_schema</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">provided_schema</span><span class="p">)</span>
         <span class="n">requested</span> <span class="o">=</span> <span class="n">resolve_schema</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">requested_schema</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">provided_schema_provenance</span> <span class="o">=</span> <span class="n">provided</span><span class="o">.</span><span class="n">provenance</span> <span class="k">if</span> <span class="n">provided</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
@@ -1386,7 +1390,7 @@ window.runMermaid = runMermaid;</script>
                 <span class="n">byte_limit</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">byte_limit</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="n">decoded</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">scan</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">limits</span><span class="p">)</span>
+            <span class="n">decoded</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">scan</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">byte_limit</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">provided</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">decoded</span><span class="o">.</span><span class="n">schema</span><span class="o">.</span><span class="n">equals</span><span class="p">(</span><span class="n">provided</span><span class="o">.</span><span class="n">schema</span><span class="p">,</span> <span class="n">check_metadata</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"provided schema does not match the source schema"</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">converts</span><span class="p">:</span>

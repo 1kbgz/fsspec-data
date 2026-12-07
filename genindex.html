@@ -537,6 +537,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="docs/extensions.html">
+      <span class="fd-link-text">Extension reference</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="docs/resources.html">
       <span class="fd-link-text">Schema and converter reference</span>
     </a>
@@ -1070,6 +1075,12 @@ window.runMermaid = runMermaid;</script>
       </ul></li>
       <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view._InvalidatingFile.__getattr__">__getattr__() (fsspec_data.view._InvalidatingFile method)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DataSource.__init_subclass__">__init_subclass__() (fsspec_data.DataSource class method)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/describe/index.html#fsspec_data.describe.DataSource.__init_subclass__">(fsspec_data.describe.DataSource class method)</a>
+</li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/index.html#fsspec_data.DecodedBatchStream.__iter__">__iter__() (fsspec_data.DecodedBatchStream method)</a>
 
       <ul>
@@ -1454,10 +1465,10 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view.DataViewFileSystem._info">(fsspec_data.view.DataViewFileSystem method)</a>
 </li>
       </ul></li>
-      <li><a href="autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.ZarrWriter._inherit">_inherit (fsspec_data.growing_zarr.ZarrWriter attribute)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.ZarrWriter._inherit">_inherit (fsspec_data.growing_zarr.ZarrWriter attribute)</a>
+</li>
       <li><a href="autoapi/fsspec_data/backends/base/index.html#fsspec_data.backends.base.BaseBufferedFile._initiate_upload">_initiate_upload() (fsspec_data.backends.base.BaseBufferedFile method)</a>
 </li>
       <li><a href="autoapi/fsspec_data/view_write/index.html#fsspec_data.view_write.EncodedTableFile._invalidate">_invalidate (fsspec_data.view_write.EncodedTableFile attribute)</a>
@@ -1680,6 +1691,8 @@ window.runMermaid = runMermaid;</script>
       </ul></li>
       <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema._normalize_name">_normalize_name() (in module fsspec_data.schema)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/scan/index.html#fsspec_data.scan._normalize_request">_normalize_request() (in module fsspec_data.scan)</a>
+</li>
       <li><a href="autoapi/fsspec_data/converters/index.html#fsspec_data.converters._normalize_type">_normalize_type() (in module fsspec_data.converters)</a>
 </li>
       <li><a href="autoapi/fsspec_data/json_schema/index.html#fsspec_data.json_schema._object_fields">_object_fields() (in module fsspec_data.json_schema)</a>
@@ -1818,8 +1831,6 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view.DataViewFileSystem._render_node">(fsspec_data.view.DataViewFileSystem method)</a>
 </li>
       </ul></li>
-      <li><a href="autoapi/fsspec_data/scan/index.html#fsspec_data.scan._request_json">_request_json() (in module fsspec_data.scan)</a>
-</li>
       <li><a href="autoapi/fsspec_data/partition_union/index.html#fsspec_data.partition_union._RESOLUTION">_RESOLUTION (in module fsspec_data.partition_union)</a>
 </li>
       <li><a href="autoapi/fsspec_data/schema/index.html#fsspec_data.schema._resolve_confluent_document">_resolve_confluent_document() (in module fsspec_data.schema)</a>
@@ -6001,10 +6012,12 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_arrays/index.html#fsspec_data.tests.test_arrays.test_invalid_storage_metadata_is_rejected">test_invalid_storage_metadata_is_rejected() (in module fsspec_data.tests.test_arrays)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="autoapi/fsspec_data/tests/test_source_watch/index.html#fsspec_data.tests.test_source_watch.test_invalid_watch_intervals">test_invalid_watch_intervals() (in module fsspec_data.tests.test_source_watch)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_watch/index.html#fsspec_data.tests.test_watch.test_invalid_watch_options">test_invalid_watch_options() (in module fsspec_data.tests.test_watch)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/tests/test_tables/index.html#fsspec_data.tests.test_tables.test_invalid_writer_limits">test_invalid_writer_limits() (in module fsspec_data.tests.test_tables)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_schema/index.html#fsspec_data.tests.test_schema.test_json_schema_maps_structural_types_and_nullability">test_json_schema_maps_structural_types_and_nullability() (in module fsspec_data.tests.test_schema)</a>
@@ -6043,6 +6056,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/tests/test_renderers/index.html#fsspec_data.tests.test_renderers.test_lazy_entry_points_and_explicit_precedence">test_lazy_entry_points_and_explicit_precedence() (in module fsspec_data.tests.test_renderers)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_registration/index.html#fsspec_data.tests.test_registration.test_lazy_entry_points_explicit_precedence_and_isolation">test_lazy_entry_points_explicit_precedence_and_isolation() (in module fsspec_data.tests.test_registration)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_scan_filters/index.html#fsspec_data.tests.test_scan_filters.test_legacy_provider_can_name_its_request_argument">test_legacy_provider_can_name_its_request_argument() (in module fsspec_data.tests.test_scan_filters)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_scan_filters/index.html#fsspec_data.tests.test_scan_filters.test_limits_and_cancellation">test_limits_and_cancellation() (in module fsspec_data.tests.test_scan_filters)</a>
 </li>
@@ -6252,6 +6267,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_tables/index.html#fsspec_data.tests.test_tables.test_scan_rejects_unsupported_encoding_options">test_scan_rejects_unsupported_encoding_options() (in module fsspec_data.tests.test_tables)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/tests/test_partition_union/index.html#fsspec_data.tests.test_partition_union.test_scan_selection_matches_across_sync_and_async_sources">test_scan_selection_matches_across_sync_and_async_sources() (in module fsspec_data.tests.test_partition_union)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_schema_registration/index.html#fsspec_data.tests.test_schema_registration.test_schema_entry_points_are_lazy_and_explicit_wins">test_schema_entry_points_are_lazy_and_explicit_wins() (in module fsspec_data.tests.test_schema_registration)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_tables/index.html#fsspec_data.tests.test_tables.test_schema_metadata_round_trip">test_schema_metadata_round_trip() (in module fsspec_data.tests.test_tables)</a>
@@ -6265,6 +6282,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/tests/test_schema/index.html#fsspec_data.tests.test_schema.test_schema_reference_requires_format_for_ambiguous_extension">test_schema_reference_requires_format_for_ambiguous_extension() (in module fsspec_data.tests.test_schema)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_schema/index.html#fsspec_data.tests.test_schema.test_schema_resolution_precedes_source_read">test_schema_resolution_precedes_source_read() (in module fsspec_data.tests.test_schema)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_source_watch/index.html#fsspec_data.tests.test_source_watch.test_seconds_and_legacy_watch_requests_share_wire_format">test_seconds_and_legacy_watch_requests_share_wire_format() (in module fsspec_data.tests.test_source_watch)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_describe/index.html#fsspec_data.tests.test_describe.test_selected_scan_falls_back_to_existing_backend_signature">test_selected_scan_falls_back_to_existing_backend_signature() (in module fsspec_data.tests.test_describe)</a>
 </li>

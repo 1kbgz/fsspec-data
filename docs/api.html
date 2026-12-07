@@ -27,7 +27,7 @@
     <script src="../_static/js/custom.js?v=956e5d78"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Schema and converter reference" href="resources.html" />
+    <link rel="next" title="Extension reference" href="extensions.html" />
     <link rel="prev" title="Manifest table reference" href="manifest-tables.html" />
     <script>
       (function () {
@@ -130,6 +130,11 @@
   <li class="fd-tree-item">
     <a class="fd-link fd-current" href="#">
       <span class="fd-link-text">Interchange API reference</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="extensions.html">
+      <span class="fd-link-text">Extension reference</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -1197,32 +1202,23 @@ paths that no listing returns.</p>
 <p>Any node may offer metadata, including directories and the root. A method for a facet the
 node does not offer raises <code class="docutils literal notranslate"><span class="pre">FacetNotSupportedError</span></code> (Rust: returns
 <code class="docutils literal notranslate"><span class="pre">InterchangeError::FacetNotSupported</span></code>). Rust facet names are <code class="docutils literal notranslate"><span class="pre">Children</span></code>, <code class="docutils literal notranslate"><span class="pre">Table</span></code>, <code class="docutils literal notranslate"><span class="pre">Raw</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">Metadata</span></code>. Python <code class="docutils literal notranslate"><span class="pre">scan</span></code> takes keyword arguments <code class="docutils literal notranslate"><span class="pre">batch_size</span></code>, <code class="docutils literal notranslate"><span class="pre">row_limit</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">byte_limit</span></code>; Rust <code class="docutils literal notranslate"><span class="pre">scan</span></code> takes <code class="docutils literal notranslate"><span class="pre">StreamOptions</span></code> and a <code class="docutils literal notranslate"><span class="pre">CancellationToken</span></code>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">scan_columns(path,</span> <span class="pre">columns,</span> <span class="pre">*,</span> <span class="pre">batch_size=1024,</span> <span class="pre">row_limit=None,</span> <span class="pre">byte_limit=None)</span></code> returns
-selected top-level columns in requested order, including duplicates. Empty selections
-preserve row counts; unknown names raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. The default calls the backend’s
-existing <code class="docutils literal notranslate"><span class="pre">scan</span></code> and projects batches before enforcing output limits. <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code>
-pushes Parquet selection into decoding. Rust exposes
-<code class="docutils literal notranslate"><span class="pre">DataSource::scan_columns(path,</span> <span class="pre">columns,</span> <span class="pre">options,</span> <span class="pre">cancellation)</span></code>, where <code class="docutils literal notranslate"><span class="pre">columns</span></code> is
-<code class="docutils literal notranslate"><span class="pre">&amp;[String]</span></code>; existing <code class="docutils literal notranslate"><span class="pre">scan</span></code> and <code class="docutils literal notranslate"><span class="pre">StreamOptions</span></code> signatures are unchanged.</p>
-<p><code class="docutils literal notranslate"><span class="pre">scan_selected(path,</span> <span class="pre">*,</span> <span class="pre">columns=None,</span> <span class="pre">row_offset=0,</span> <span class="pre">batch_size=1024,</span> <span class="pre">row_limit=None,</span> <span class="pre">byte_limit=None)</span></code> combines column selection with a zero-based row offset. The limit applies
-after the offset, and cancellation propagates to the source. Existing Python backends
-inherit a fallback through their current <code class="docutils literal notranslate"><span class="pre">scan</span></code> or <code class="docutils literal notranslate"><span class="pre">scan_columns</span></code>; they do not need to
-accept a new keyword argument. <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code> delegates selection to the codec.</p>
-<p>Rust exposes <code class="docutils literal notranslate"><span class="pre">DataSource::scan_selected(path,</span> <span class="pre">&amp;ScanSelection,</span> <span class="pre">options,</span> <span class="pre">cancellation)</span></code> with
-the same behavior and a default implementation for existing backends.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">stream</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">scan_selected</span><span class="p">(</span>
-    <span class="s2">"events.parquet"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"timestamp"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">],</span> <span class="n">row_offset</span><span class="o">=</span><span class="mi">100_000</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="mi">1_000</span>
-<span class="p">)</span>
-</pre></div>
-</div>
+<code class="docutils literal notranslate"><span class="pre">Metadata</span></code>. Python <code class="docutils literal notranslate"><span class="pre">scan(path,</span> <span class="pre">*,</span> <span class="pre">request=None,</span> <span class="pre">batch_size=1024,</span> <span class="pre">row_limit=None,</span> <span class="pre">byte_limit=None)</span></code>
+reads a finite stream. For asynchronous reads use <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">source.scan_async(path,</span> <span class="pre">request=request)</span></code>
+and iterate the result in an async context manager. File and S3 Parquet readers support
+<code class="docutils literal notranslate"><span class="pre">max_range_bytes</span></code> and <code class="docutils literal notranslate"><span class="pre">read_chunk_size</span></code>. Registered and worker-backed source scans
+reject non-default values for these physical I/O controls. They accept <code class="docutils literal notranslate"><span class="pre">max_batch_bytes</span></code>
+as a bound on returned batches. Rust <code class="docutils literal notranslate"><span class="pre">scan</span></code> takes <code class="docutils literal notranslate"><span class="pre">StreamOptions</span></code> and a <code class="docutils literal notranslate"><span class="pre">CancellationToken</span></code>.</p>
 <section id="structured-scan-requests">
 <h3>Structured scan requests<a class="headerlink" href="#structured-scan-requests" title="Link to this heading">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">ScanRequest(*,</span> <span class="pre">columns=None,</span> <span class="pre">row_offset=0,</span> <span class="pre">filter=None)</span></code> copies a JSON-compatible filter
-and column list. Its properties return immutable values or copies. A request is executed
-by <code class="docutils literal notranslate"><span class="pre">source.scan_request(path,</span> <span class="pre">request,</span> <span class="pre">*,</span> <span class="pre">batch_size=1024,</span> <span class="pre">row_limit=None,</span> <span class="pre">byte_limit=None)</span></code>.
-The returned stream applies the complete query in this order:</p>
+and column list. Its properties return immutable values or copies.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span>
+
+<span class="n">request</span> <span class="o">=</span> <span class="n">ScanRequest</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"timestamp"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">],</span> <span class="n">row_offset</span><span class="o">=</span><span class="mi">100_000</span><span class="p">)</span>
+<span class="n">stream</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">scan</span><span class="p">(</span><span class="s2">"events.parquet"</span><span class="p">,</span> <span class="n">request</span><span class="o">=</span><span class="n">request</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="mi">1_000</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The returned stream applies the complete query in this order:</p>
 <ol class="arabic simple">
 <li><p>Evaluate the filter; only rows where it is true survive.</p></li>
 <li><p>Skip <code class="docutils literal notranslate"><span class="pre">row_offset</span></code> matching rows.</p></li>
@@ -2332,10 +2328,10 @@ The C operations and ownership rules are in the <a class="reference internal" hr
       <span class="fd-pagination-title">Manifest table reference</span>
     </span>
   </a>
-  <a class="fd-pagination-card fd-pagination-next" href="resources.html" title="Next: Schema and converter reference">
+  <a class="fd-pagination-card fd-pagination-next" href="extensions.html" title="Next: Extension reference">
     <span class="fd-pagination-text">
       <span class="fd-pagination-label">Next</span>
-      <span class="fd-pagination-title">Schema and converter reference</span>
+      <span class="fd-pagination-title">Extension reference</span>
     </span>
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="m9 18 6-6-6-6"/></svg>
   </a>

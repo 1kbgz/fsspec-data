@@ -537,6 +537,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../docs/extensions.html">
+      <span class="fd-link-text">Extension reference</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../docs/resources.html">
       <span class="fd-link-text">Schema and converter reference</span>
     </a>
@@ -935,7 +940,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec</span><span class="w"> </span><span class="kn">import</span> <span class="n">AbstractFileSystem</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">.scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span><span class="p">,</span> <span class="n">_request_json</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span><span class="p">,</span> <span class="n">_normalize_request</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.scan_identity</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanIdentity</span>
 
 <span class="n">_rust</span> <span class="o">=</span> <span class="n">import_module</span><span class="p">(</span><span class="s2">".fsspec_data"</span><span class="p">,</span> <span class="n">__package__</span><span class="p">)</span>
@@ -1102,13 +1107,13 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    by the scan; its reads and close must be awaitable, its size known, and seeks</span>
 <span class="sd">    must be asynchronous or operate on a cached cursor without I/O.</span>
 <span class="sd">    """</span>
-    <span class="n">request_json</span> <span class="o">=</span> <span class="n">_request_json</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">)</span>
+    <span class="n">request</span> <span class="o">=</span> <span class="n">_normalize_request</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">deadline</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">deadline</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"deadline must be finite"</span><span class="p">)</span>
     <span class="n">loop</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_running_loop</span><span class="p">()</span>
     <span class="n">arguments</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="kc">None</span> <span class="k">if</span> <span class="n">columns</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">columns</span><span class="p">),</span>
-        <span class="n">row_offset</span><span class="p">,</span>
+        <span class="kc">None</span><span class="p">,</span>
+        <span class="mi">0</span><span class="p">,</span>
         <span class="n">batch_size</span><span class="p">,</span>
         <span class="n">row_limit</span><span class="p">,</span>
         <span class="n">byte_limit</span><span class="p">,</span>
@@ -1130,7 +1135,7 @@ window.runMermaid = runMermaid;</script>
             <span class="k">if</span> <span class="n">size</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"async file size must be nonnegative"</span><span class="p">)</span>
             <span class="n">timeout</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">deadline</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">deadline</span> <span class="o">-</span> <span class="n">loop</span><span class="o">.</span><span class="n">time</span><span class="p">())</span>
-            <span class="n">native</span> <span class="o">=</span> <span class="n">_rust</span><span class="o">.</span><span class="n">async_parquet_file</span><span class="p">(</span><span class="n">provider</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="o">*</span><span class="n">arguments</span><span class="p">,</span> <span class="n">timeout</span><span class="p">,</span> <span class="n">request_json</span><span class="p">)</span>
+            <span class="n">native</span> <span class="o">=</span> <span class="n">_rust</span><span class="o">.</span><span class="n">async_parquet_file</span><span class="p">(</span><span class="n">provider</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="o">*</span><span class="n">arguments</span><span class="p">,</span> <span class="n">timeout</span><span class="p">,</span> <span class="n">request</span><span class="o">.</span><span class="n">_json</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
             <span class="k">with</span> <span class="n">suppress</span><span class="p">(</span><span class="ne">Exception</span><span class="p">,</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">CancelledError</span><span class="p">):</span>
                 <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">shield</span><span class="p">(</span><span class="n">provider</span><span class="o">.</span><span class="n">_close</span><span class="p">())</span>
@@ -1144,7 +1149,7 @@ window.runMermaid = runMermaid;</script>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"S3 URL must include a bucket and object key"</span><span class="p">)</span>
         <span class="n">options</span> <span class="o">=</span> <span class="n">_s3_options</span><span class="p">(</span><span class="n">storage_options</span><span class="p">)</span>
         <span class="n">timeout</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">deadline</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">deadline</span> <span class="o">-</span> <span class="n">loop</span><span class="o">.</span><span class="n">time</span><span class="p">())</span>
-        <span class="n">native</span> <span class="o">=</span> <span class="n">_rust</span><span class="o">.</span><span class="n">async_parquet_scan</span><span class="p">(</span><span class="n">bucket</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"s3://</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">options</span><span class="p">,</span> <span class="o">*</span><span class="n">arguments</span><span class="p">,</span> <span class="n">timeout</span><span class="p">,</span> <span class="n">request_json</span><span class="p">)</span>
+        <span class="n">native</span> <span class="o">=</span> <span class="n">_rust</span><span class="o">.</span><span class="n">async_parquet_scan</span><span class="p">(</span><span class="n">bucket</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"s3://</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">options</span><span class="p">,</span> <span class="o">*</span><span class="n">arguments</span><span class="p">,</span> <span class="n">timeout</span><span class="p">,</span> <span class="n">request</span><span class="o">.</span><span class="n">_json</span><span class="p">)</span>
     <span class="k">return</span> <span class="k">await</span> <span class="n">_open_scan</span><span class="p">(</span><span class="n">native</span><span class="p">)</span></div>
 
 

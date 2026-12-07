@@ -537,6 +537,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../docs/extensions.html">
+      <span class="fd-link-text">Extension reference</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../docs/resources.html">
       <span class="fd-link-text">Schema and converter reference</span>
     </a>
@@ -934,7 +939,7 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.describe</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSource</span><span class="p">,</span> <span class="n">Facet</span><span class="p">,</span> <span class="n">Node</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.interchange</span><span class="w"> </span><span class="kn">import</span> <span class="n">DecodedBatchStream</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span><span class="p">,</span> <span class="n">_normalize_request</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.scan_identity</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanIdentity</span><span class="p">,</span> <span class="n">SourceIdentity</span>
 
 <span class="n">_RESOLUTION</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"fsspec_data.partition_resolution"</span>
@@ -1135,8 +1140,8 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="PartitionUnion.scan">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/partition_union/index.html#fsspec_data.PartitionUnion.scan">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">scan</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">byte_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">scan_request</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">ScanRequest</span><span class="p">(),</span> <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="o">=</span><span class="n">byte_limit</span><span class="p">)</span></div>
+    <span class="k">def</span><span class="w"> </span><span class="nf">scan</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">request</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">byte_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">scan_request</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">_normalize_request</span><span class="p">(</span><span class="n">request</span><span class="p">),</span> <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="o">=</span><span class="n">byte_limit</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="PartitionUnion.scan_columns">

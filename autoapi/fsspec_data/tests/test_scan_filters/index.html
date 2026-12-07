@@ -133,6 +133,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../../../docs/extensions.html">
+      <span class="fd-link-text">Extension reference</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../../../docs/resources.html">
       <span class="fd-link-text">Schema and converter reference</span>
     </a>
@@ -572,6 +577,9 @@
     <a href="#fsspec_data.tests.test_scan_filters.test_source_errors_are_not_hidden">test_source_errors_are_not_hidden()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_scan_filters.test_legacy_provider_can_name_its_request_argument">test_legacy_provider_can_name_its_request_argument()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_scan_filters.test_sink_wrapper_preserves_request_dispatch">test_sink_wrapper_preserves_request_dispatch()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -683,34 +691,37 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_source_errors_are_not_hidden" title="fsspec_data.tests.test_scan_filters.test_source_errors_are_not_hidden"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_source_errors_are_not_hidden</span></code></a>(table)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_sink_wrapper_preserves_request_dispatch" title="fsspec_data.tests.test_scan_filters.test_sink_wrapper_preserves_request_dispatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_sink_wrapper_preserves_request_dispatch</span></code></a>(table)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_legacy_provider_can_name_its_request_argument" title="fsspec_data.tests.test_scan_filters.test_legacy_provider_can_name_its_request_argument"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_legacy_provider_can_name_its_request_argument</span></code></a>(table)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_parquet_prunes_reads_without_projecting_filter_columns" title="fsspec_data.tests.test_scan_filters.test_parquet_prunes_reads_without_projecting_filter_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_prunes_reads_without_projecting_filter_columns</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_sink_wrapper_preserves_request_dispatch" title="fsspec_data.tests.test_scan_filters.test_sink_wrapper_preserves_request_dispatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_sink_wrapper_preserves_request_dispatch</span></code></a>(table)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_parquet_pruning_preserves_scalar_semantics" title="fsspec_data.tests.test_scan_filters.test_parquet_pruning_preserves_scalar_semantics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_pruning_preserves_scalar_semantics</span></code></a>(...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_parquet_prunes_reads_without_projecting_filter_columns" title="fsspec_data.tests.test_scan_filters.test_parquet_prunes_reads_without_projecting_filter_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_prunes_reads_without_projecting_filter_columns</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_ambiguous_filter_field_cannot_be_hidden_by_projection" title="fsspec_data.tests.test_scan_filters.test_ambiguous_filter_field_cannot_be_hidden_by_projection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_ambiguous_filter_field_cannot_be_hidden_by_projection</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_parquet_pruning_preserves_scalar_semantics" title="fsspec_data.tests.test_scan_filters.test_parquet_pruning_preserves_scalar_semantics"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_pruning_preserves_scalar_semantics</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_batch_schema_changes_fail_instead_of_misreading_columns" title="fsspec_data.tests.test_scan_filters.test_batch_schema_changes_fail_instead_of_misreading_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_batch_schema_changes_fail_instead_of_misreading_columns</span></code></a>(table)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_ambiguous_filter_field_cannot_be_hidden_by_projection" title="fsspec_data.tests.test_scan_filters.test_ambiguous_filter_field_cannot_be_hidden_by_projection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_ambiguous_filter_field_cannot_be_hidden_by_projection</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_indexed_scalar_filters_match_arrow" title="fsspec_data.tests.test_scan_filters.test_indexed_scalar_filters_match_arrow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_indexed_scalar_filters_match_arrow</span></code></a>(tmp_path, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_batch_schema_changes_fail_instead_of_misreading_columns" title="fsspec_data.tests.test_scan_filters.test_batch_schema_changes_fail_instead_of_misreading_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_batch_schema_changes_fail_instead_of_misreading_columns</span></code></a>(table)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.typed_cases" title="fsspec_data.tests.test_scan_filters.typed_cases"><code class="xref py py-obj docutils literal notranslate"><span class="pre">typed_cases</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_indexed_scalar_filters_match_arrow" title="fsspec_data.tests.test_scan_filters.test_indexed_scalar_filters_match_arrow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_indexed_scalar_filters_match_arrow</span></code></a>(tmp_path, ...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_typed_filters_match_arrow" title="fsspec_data.tests.test_scan_filters.test_typed_filters_match_arrow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_typed_filters_match_arrow</span></code></a>(tmp_path, dtype, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.typed_cases" title="fsspec_data.tests.test_scan_filters.typed_cases"><code class="xref py py-obj docutils literal notranslate"><span class="pre">typed_cases</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_typed_literals_reject_loss_and_type_mismatches" title="fsspec_data.tests.test_scan_filters.test_typed_literals_reject_loss_and_type_mismatches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_typed_literals_reject_loss_and_type_mismatches</span></code></a>(...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_typed_filters_match_arrow" title="fsspec_data.tests.test_scan_filters.test_typed_filters_match_arrow"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_typed_filters_match_arrow</span></code></a>(tmp_path, dtype, ...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_typed_decimal_negative_scale_and_timestamp_exact_rescaling" title="fsspec_data.tests.test_scan_filters.test_typed_decimal_negative_scale_and_timestamp_exact_rescaling"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_typed_decimal_negative_scale_and_timestamp_exact_rescaling</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_typed_literals_reject_loss_and_type_mismatches" title="fsspec_data.tests.test_scan_filters.test_typed_literals_reject_loss_and_type_mismatches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_typed_literals_reject_loss_and_type_mismatches</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_scan_filters.test_typed_decimal_negative_scale_and_timestamp_exact_rescaling" title="fsspec_data.tests.test_scan_filters.test_typed_decimal_negative_scale_and_timestamp_exact_rescaling"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_typed_decimal_negative_scale_and_timestamp_exact_rescaling</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -814,6 +825,11 @@ their defaults, which raise <code class="docutils literal notranslate"><span cla
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_scan_filters.test_source_errors_are_not_hidden">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_scan_filters.</span></span><span class="sig-name descname"><span class="pre">test_source_errors_are_not_hidden</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">table</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_scan_filters.test_source_errors_are_not_hidden" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_scan_filters.test_legacy_provider_can_name_its_request_argument">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_scan_filters.</span></span><span class="sig-name descname"><span class="pre">test_legacy_provider_can_name_its_request_argument</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">table</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_scan_filters.test_legacy_provider_can_name_its_request_argument" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -967,6 +983,9 @@ their defaults, which raise <code class="docutils literal notranslate"><span cla
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_scan_filters.test_source_errors_are_not_hidden">test_source_errors_are_not_hidden()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_scan_filters.test_legacy_provider_can_name_its_request_argument">test_legacy_provider_can_name_its_request_argument()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_scan_filters.test_sink_wrapper_preserves_request_dispatch">test_sink_wrapper_preserves_request_dispatch()</a>

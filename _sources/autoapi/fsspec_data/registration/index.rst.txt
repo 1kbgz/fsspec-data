@@ -208,7 +208,7 @@ Module Contents
    .. py:method:: schema(path)
 
 
-   .. py:method:: scan(path, *, batch_size=1024, row_limit=None, byte_limit=None)
+   .. py:method:: scan(path, *, request=None, batch_size=1024, row_limit=None, byte_limit=None)
 
 
    .. py:method:: scan_columns(path, columns, *, batch_size=1024, row_limit=None, byte_limit=None)

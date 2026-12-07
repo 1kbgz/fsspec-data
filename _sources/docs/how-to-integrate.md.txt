@@ -59,7 +59,7 @@ request = ScanRequest(
         ],
     },
 )
-stream = source.scan_request("orders.parquet", request, batch_size=1024, row_limit=100)
+stream = source.scan("orders.parquet", request=request, batch_size=1024, row_limit=100)
 try:
     for batch in stream:
         consumer.accept(batch)
@@ -276,7 +276,7 @@ request = ScanRequest(
         ],
     },
 )
-for batch in source.scan_request("orders.parquet", request):
+for batch in source.scan("orders.parquet", request=request):
     consume(batch)
 ```
 

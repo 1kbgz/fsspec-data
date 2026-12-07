@@ -537,6 +537,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../docs/extensions.html">
+      <span class="fd-link-text">Extension reference</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../docs/resources.html">
       <span class="fd-link-text">Schema and converter reference</span>
     </a>
@@ -934,6 +939,7 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.describe</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSource</span><span class="p">,</span> <span class="n">FileDataSource</span><span class="p">,</span> <span class="n">Node</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.interchange</span><span class="w"> </span><span class="kn">import</span> <span class="n">DecodedBatchStream</span><span class="p">,</span> <span class="n">_rust</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">_normalize_request</span>
 
 <span class="n">SOURCE_ENTRY_POINT_GROUP</span> <span class="o">=</span> <span class="s2">"fsspec_data.sources"</span>
 <span class="n">SINK_ENTRY_POINT_GROUP</span> <span class="o">=</span> <span class="s2">"fsspec_data.sinks"</span>
@@ -1217,7 +1223,9 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="_NativeSource.scan">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/registration/index.html#fsspec_data._NativeSource.scan">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">scan</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">byte_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">scan</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">request</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">byte_limit</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">request</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">scan_request</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">_normalize_request</span><span class="p">(</span><span class="n">request</span><span class="p">),</span> <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="o">=</span><span class="n">byte_limit</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">scan_selected</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="o">=</span><span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="o">=</span><span class="n">byte_limit</span><span class="p">)</span></div>
 
 
@@ -1262,13 +1270,14 @@ window.runMermaid = runMermaid;</script>
         <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 
         <span class="kn">from</span><span class="w"> </span><span class="nn">.async_scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncDecodedBatchStream</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">.scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">_request_json</span>
 
+        <span class="k">if</span> <span class="n">max_range_bytes</span> <span class="o">!=</span> <span class="mi">64</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span> <span class="ow">or</span> <span class="n">read_chunk_size</span> <span class="o">!=</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span><span class="s2">"registered source scans cannot set max_range_bytes or read_chunk_size"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">deadline</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">deadline</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"deadline must be finite"</span><span class="p">)</span>
         <span class="n">timeout</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">deadline</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">deadline</span> <span class="o">-</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">get_running_loop</span><span class="p">()</span><span class="o">.</span><span class="n">time</span><span class="p">())</span>
         <span class="n">schema</span><span class="p">,</span> <span class="n">native</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="o">.</span><span class="n">scan_async</span><span class="p">(</span>
-            <span class="n">path</span><span class="p">,</span> <span class="n">_request_json</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"</span><span class="si">{}</span><span class="s2">"</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="p">,</span> <span class="n">max_batch_bytes</span><span class="p">,</span> <span class="n">timeout</span>
+            <span class="n">path</span><span class="p">,</span> <span class="n">_normalize_request</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">row_offset</span><span class="p">)</span><span class="o">.</span><span class="n">_json</span><span class="p">,</span> <span class="n">batch_size</span><span class="p">,</span> <span class="n">row_limit</span><span class="p">,</span> <span class="n">byte_limit</span><span class="p">,</span> <span class="n">max_batch_bytes</span><span class="p">,</span> <span class="n">timeout</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">AsyncDecodedBatchStream</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">native</span><span class="p">)</span></div>
 

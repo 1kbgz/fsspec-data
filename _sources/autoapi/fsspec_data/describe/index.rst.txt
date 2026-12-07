@@ -124,6 +124,11 @@ Module Contents
    their defaults, which raise ``FacetNotSupportedError``.
 
 
+   .. py:method:: __init_subclass__(**kwargs)
+      :classmethod:
+
+
+
    .. py:method:: watch_async(path: str, *, request=None, deadline=None)
       :async:
 
@@ -164,7 +169,7 @@ Module Contents
    .. py:method:: schema(path: str) -> pyarrow.Schema
 
 
-   .. py:method:: scan(path: str, *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
+   .. py:method:: scan(path: str, *, request: fsspec_data.scan.ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
 
 
    .. py:method:: scan_columns(path: str, columns: collections.abc.Sequence[str], *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
@@ -265,7 +270,7 @@ Module Contents
    .. py:method:: schema(path: str) -> pyarrow.Schema
 
 
-   .. py:method:: scan(path: str, *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
+   .. py:method:: scan(path: str, *, request: fsspec_data.scan.ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
 
 
    .. py:method:: scan_columns(path: str, columns: collections.abc.Sequence[str], *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> fsspec_data.interchange.DecodedBatchStream
