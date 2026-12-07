@@ -97,3 +97,20 @@ def test_invalid_python_watch_metadata_closes_provider():
     with pytest.raises((TypeError, ValueError, OSError)):
         source.watch("rows")
     assert reader.closed == 1
+
+
+def test_seconds_and_legacy_watch_requests_share_wire_format():
+    seconds = WatchRequest(poll_interval=0.015, idle_timeout=0)
+    legacy = WatchRequest(poll_interval_ms=15, idle_timeout_ms=0)
+    assert seconds == WatchRequest.from_json(legacy.to_json())
+    assert seconds.to_json() == legacy.to_json()
+    assert replace(seconds, batch_size=1).poll_interval_ms == 15
+    assert WatchRequest(poll_interval=0.0001).poll_interval_ms == 1
+
+
+@pytest.mark.parametrize(
+    "options", [{"idle_timeout": -1}, {"poll_interval": 0}, {"poll_interval": float("nan")}, {"idle_timeout_ms": 0, "idle_timeout": 0}]
+)
+def test_invalid_watch_intervals(options):
+    with pytest.raises(ValueError):
+        WatchRequest(**options)

@@ -394,7 +394,6 @@ class DataViewFileSystem(ChainedFileSystem):
 
     def _rows(self, node: Node) -> tuple[pa.Schema, Any]:
         """The schema and batches a table renders, after the view's schema options."""
-        limits = {"batch_size": self.batch_size, "row_limit": self.row_limit, "byte_limit": self.byte_limit}
         provided = resolve_schema(self.provided_schema)
         requested = resolve_schema(self.requested_schema)
         self.provided_schema_provenance = provided.provenance if provided is not None else None
@@ -408,7 +407,7 @@ class DataViewFileSystem(ChainedFileSystem):
                 byte_limit=self.byte_limit,
             )
         else:
-            decoded = self.source.scan(node.path, **limits)
+            decoded = self.source.scan(node.path, batch_size=self.batch_size, row_limit=self.row_limit, byte_limit=self.byte_limit)
         if provided is not None and not decoded.schema.equals(provided.schema, check_metadata=False):
             raise ValueError("provided schema does not match the source schema")
         if not self.converts:

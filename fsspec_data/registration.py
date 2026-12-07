@@ -14,6 +14,7 @@ from fsspec.core import url_to_fs
 
 from .describe import DataSource, FileDataSource, Node
 from .interchange import DecodedBatchStream, _rust
+from .scan import _normalize_request
 
 SOURCE_ENTRY_POINT_GROUP = "fsspec_data.sources"
 SINK_ENTRY_POINT_GROUP = "fsspec_data.sinks"
@@ -224,7 +225,9 @@ class _NativeSource(DataSource):
     def schema(self, path):
         return self._source.schema(path)
 
-    def scan(self, path, *, batch_size=1024, row_limit=None, byte_limit=None):
+    def scan(self, path, *, request=None, batch_size=1024, row_limit=None, byte_limit=None):
+        if request is not None:
+            return self.scan_request(path, _normalize_request(request), batch_size=batch_size, row_limit=row_limit, byte_limit=byte_limit)
         return self.scan_selected(path, batch_size=batch_size, row_limit=row_limit, byte_limit=byte_limit)
 
     def scan_columns(self, path, columns, *, batch_size=1024, row_limit=None, byte_limit=None):
@@ -257,13 +260,14 @@ class _NativeSource(DataSource):
         import math
 
         from .async_scan import AsyncDecodedBatchStream
-        from .scan import _request_json
 
+        if max_range_bytes != 64 * 1024 * 1024 or read_chunk_size != 1024 * 1024:
+            raise NotImplementedError("registered source scans cannot set max_range_bytes or read_chunk_size")
         if deadline is not None and not math.isfinite(deadline):
             raise ValueError("deadline must be finite")
         timeout = None if deadline is None else max(0.0, deadline - asyncio.get_running_loop().time())
         schema, native = await self._source.scan_async(
-            path, _request_json(request, columns, row_offset) or "{}", batch_size, row_limit, byte_limit, max_batch_bytes, timeout
+            path, _normalize_request(request, columns, row_offset)._json, batch_size, row_limit, byte_limit, max_batch_bytes, timeout
         )
         return AsyncDecodedBatchStream(schema, native)
 

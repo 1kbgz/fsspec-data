@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -26,7 +27,7 @@ class SourcePosition:
         return cls(**json.loads(text))
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class WatchRequest:
     start: SourcePosition | None = None
     columns: list[str] | None = None
@@ -34,6 +35,36 @@ class WatchRequest:
     max_batch_bytes: int = 64 * 1024 * 1024
     poll_interval_ms: int = 100
     idle_timeout_ms: int | None = None
+
+    def __init__(
+        self,
+        start: SourcePosition | None = None,
+        columns: list[str] | None = None,
+        batch_size: int = 1024,
+        max_batch_bytes: int = 64 * 1024 * 1024,
+        poll_interval_ms: int | None = None,
+        idle_timeout_ms: int | None = None,
+        *,
+        poll_interval: float | None = None,
+        idle_timeout: float | None = None,
+    ):
+        """Set intervals in seconds. The serialized form uses whole milliseconds."""
+
+        def milliseconds(name, seconds, legacy, default):
+            if seconds is None:
+                return default if legacy is None else legacy
+            if legacy is not None:
+                raise ValueError(f"cannot combine {name} and {name}_ms")
+            if not math.isfinite(seconds) or seconds < 0 or (name == "poll_interval" and seconds == 0):
+                raise ValueError(f"invalid {name}")
+            return math.ceil(seconds * 1000)
+
+        object.__setattr__(self, "start", start)
+        object.__setattr__(self, "columns", columns)
+        object.__setattr__(self, "batch_size", batch_size)
+        object.__setattr__(self, "max_batch_bytes", max_batch_bytes)
+        object.__setattr__(self, "poll_interval_ms", milliseconds("poll_interval", poll_interval, poll_interval_ms, 100))
+        object.__setattr__(self, "idle_timeout_ms", milliseconds("idle_timeout", idle_timeout, idle_timeout_ms, None))
 
     def to_json(self):
         return json.dumps(asdict(self), allow_nan=False)
