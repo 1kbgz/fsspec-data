@@ -1,4 +1,4 @@
-"""Append along the leading dimension of a versioned local Zarr v3 array."""
+"""Append along the leading dimension of a versioned Zarr v3 array."""
 
 from __future__ import annotations
 
@@ -7,8 +7,9 @@ import json
 import math
 import os
 import shutil
+import tempfile
 import threading
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import wraps
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -17,6 +18,7 @@ from urllib.request import url2pathname
 import pyarrow as pa
 from fsspec.implementations.local import LocalFileSystem
 
+from ._zarr_objects import PinnedZarrFiles, upload_stage
 from .arrays import ArrayBlock, ArrayInfo, ZarrDataSource
 from .describe import DataSource, Facet, FileDataSource, Node
 from .source_watch import SourceWatchBatch, WatchRequest
@@ -59,30 +61,59 @@ def _digests(values):
 
 @dataclass(frozen=True)
 class ZarrSnapshot:
-    path: Path
+    path: Path | str
     generation: int
     progress: int
     complete: bool
     layout: ArrayInfo
+    _files: PinnedZarrFiles | None = field(default=None, repr=False, compare=False)
 
     def as_source(self):
         """Read this generation through the native Rust Zarr reader."""
+        if self._files is not None:
+            return ZarrDataSource(FileDataSource(self._files))
         return ZarrDataSource(FileDataSource(LocalFileSystem()), str(self.path))
+
+    def open_group(self):
+        """Open the pinned generation read-only with zarr-python."""
+        import zarr
+
+        if self._files is None:
+            return zarr.open_group(self.path, mode="r")
+        from zarr.storage import FsspecStore
+
+        store = FsspecStore.from_mapper(self._files.get_mapper(""), read_only=True)
+        return zarr.open_group(store=store, mode="r", zarr_format=3)
 
 
 class GrowingZarr(DataSource):
-    """Local Zarr generations published by a create-if-absent manifest."""
+    """Local or S3 Zarr generations published by a create-if-absent manifest."""
 
-    def __init__(self, root):
-        if "://" in os.fspath(root):
-            raise ValueError("GrowingZarr requires a local filesystem path")
-        self.root = Path(root).resolve()
-        self._journal = ManifestTable(self.root / "journal")
+    def __init__(self, root, *, storage_options=None):
+        root = os.fspath(root)
+        self._s3 = root.startswith("s3://")
+        if self._s3:
+            parts = urlsplit(root)
+            if not parts.netloc or parts.query or parts.fragment:
+                raise ValueError("expected an S3 bucket and optional prefix")
+            self.root = root.rstrip("/")
+            journal = self.root + "/journal"
+        else:
+            if "://" in root or storage_options:
+                raise ValueError("expected a local path or s3:// URL")
+            self.root = Path(root).resolve()
+            journal = self.root / "journal"
+        self._journal = ManifestTable(journal, storage_options=storage_options)
 
     def snapshot(self, generation=None):
         snap = self._journal.snapshot(generation)
         layout = ArrayInfo(**json.loads(snap.schema.metadata[_LAYOUT]))
-        path = self.root / "versions" / snap.metadata["publication_id"]
+        publication = snap.metadata["publication_id"]
+        if self._s3:
+            files = PinnedZarrFiles(self._journal._native, publication)
+            path = f"{self.root}/journal/zarr/indexes/{publication}"
+            return ZarrSnapshot(path, snap.generation, snap.progress, snap.complete, layout, files)
+        path = self.root / "versions" / publication
         return ZarrSnapshot(path, snap.generation, snap.progress, snap.complete, layout)
 
     def sink(self, layout):
@@ -161,14 +192,13 @@ class _ZarrWatch:
         return self
 
     def __next__(self):
-        import zarr
 
         item = next(self.watch)
         try:
             generation = int(item.position.generation)
             if self._snapshot is None or self._snapshot.generation != generation:
                 self._snapshot = self.dataset.snapshot(generation)
-                self._array = zarr.open_array(self._snapshot.path / "value", mode="r")
+                self._array = self._snapshot.open_group()["value"]
             end = item.position.cursor["progress"]
             values = self._array[end - item.batch.num_rows : end]
             if len(values) != item.batch.num_rows or not _digests(values).equals(item.batch.column(0)):
@@ -195,23 +225,28 @@ class _ZarrWatch:
         self.close()
 
 
-def _dataset_from_url(url):
+def _dataset_from_url(url, storage_options=None):
     parts = urlsplit(url)
+    if parts.scheme == "growing-zarr+s3":
+        return GrowingZarr("s3://" + url.split("://", 1)[1], storage_options=storage_options)
     if parts.netloc or parts.query or parts.fragment or not parts.path.startswith("/"):
         raise ValueError("expected a local growing-zarr:///absolute/path URL")
     return GrowingZarr(url2pathname(parts.path))
 
 
 def source_from_url(url, options):
+    if url.startswith("growing-zarr+s3://"):
+        return _dataset_from_url(url, options), "value"
     if options:
         raise ValueError("growing-zarr sources take no connection options")
     return _dataset_from_url(url), "value"
 
 
 def sink_from_url(url, options):
-    if options.keys() - {"layout"}:
+    remote = url.startswith("growing-zarr+s3://")
+    if not remote and options.keys() - {"layout"}:
         raise ValueError("growing-zarr sinks accept only the layout option")
-    dataset = _dataset_from_url(url)
+    dataset = _dataset_from_url(url, {k: v for k, v in options.items() if k != "layout"})
     if "layout" not in options:
         return dataset.sink(dataset.snapshot().layout)
     layout = options["layout"]
@@ -275,6 +310,8 @@ class ZarrWriter:
         self._step_bytes = step_bytes
         self._limit = limit
         self._inherit = mode == "append"
+        self._temporary = None
+        self._entries = {}
         self._array = None
         self._closed = False
 
@@ -296,8 +333,13 @@ class ZarrWriter:
             return self._array
         token = self.recovery_token
         layout = self.sink.layout
-        root = self.sink.dataset.root / "versions" / token.publication_id
-        root.mkdir(parents=True)
+        dataset = self.sink.dataset
+        if dataset._s3:
+            self._temporary = tempfile.TemporaryDirectory()
+            root = Path(self._temporary.name)
+        else:
+            root = dataset.root / "versions" / token.publication_id
+            root.mkdir(parents=True)
         base = self.sink.dataset.snapshot(token.generation - 1) if self._inherit else None
         length = base.progress if base else 0
         group = zarr.open_group(root, mode="w", zarr_format=3)
@@ -314,7 +356,15 @@ class ZarrWriter:
             config={"write_empty_chunks": True, "order": "C"},
             chunk_key_encoding={"name": "default", "separator": "/"},
         )
-        if base:
+        if base and base._files is not None:
+            self._entries = base._files.entries.copy()
+            complete, partial = divmod(length, layout.chunk_shape[0])
+            if partial:
+                key = "/".join(["value", "c", str(complete), *(["0"] * (len(layout.shape) - 1))])
+                boundary = root / key
+                boundary.parent.mkdir(parents=True)
+                boundary.write_bytes(base._files.cat_file(key))
+        elif base:
             for name in layout.coordinates:
                 shutil.copytree(base.path / name, root / name, copy_function=os.link)
             chunks = base.path / "value/c"
@@ -400,9 +450,18 @@ class ZarrWriter:
     @_serialized
     def flush(self):
         self._journal.flush()
+        if self._temporary is not None:
+            upload_stage(self.sink.dataset._journal._native, Path(self._temporary.name), self._entries)
+
+    def _clear_stage(self):
+        self._array = None
+        if self._temporary is not None:
+            self._temporary.cleanup()
+            self._temporary = None
+        self._entries = {}
 
     def _accept(self, receipt):
-        self._array = None
+        self._clear_stage()
         self._inherit = True
         self._closed = receipt.complete
         return receipt
@@ -412,6 +471,12 @@ class ZarrWriter:
         if not self._closed and self._array is None and (complete or not self._inherit):
             try:
                 self._stage()
+            except BaseException:
+                self.abort()
+                raise
+        if self._temporary is not None:
+            try:
+                upload_stage(self.sink.dataset._journal._native, Path(self._temporary.name), self._entries, self.recovery_token.publication_id)
             except BaseException:
                 self.abort()
                 raise
@@ -431,7 +496,7 @@ class ZarrWriter:
     def abort(self):
         self._journal.abort()
         self._closed = True
-        self._array = None
+        self._clear_stage()
 
     close = abort
 

@@ -1021,7 +1021,8 @@ fn check_options(fs: &SharedFileSystem, options: &SinkOptions) -> Result<()> {
 
 // The visibility decision always uses exact stored bytes. Absence after an
 // ambiguous result cannot prove that the submitted request will never complete.
-fn put_exact(fs: &SharedFileSystem, path: &str, bytes: &[u8]) -> Result<()> {
+/// Create an immutable object and resolve conflicting or uncertain writes by reading it back.
+pub fn put_exact(fs: &SharedFileSystem, path: &str, bytes: &[u8]) -> Result<()> {
     if let Some((parent, _)) = path.rsplit_once('/') {
         if let Err(e) = fs.mkdir(parent, true) {
             if e.kind() != ErrorKind::AlreadyExists {

@@ -73,8 +73,51 @@ pub(super) struct NativeManifestTable {
     pub(super) source: String,
     pub(super) async_storage: Option<(String, FsOptions)>,
 }
+impl NativeManifestTable {
+    fn zarr_path(&self, id: &str) -> PyResult<String> {
+        let dir = match id.len() {
+            32 => "indexes",
+            64 => "blobs",
+            _ => return Err(invalid("invalid Zarr object id")),
+        };
+        if !id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        {
+            return Err(invalid("invalid Zarr object id"));
+        }
+        Ok(format!(
+            "{}/zarr/{dir}/{id}",
+            self.root.trim_end_matches('/')
+        ))
+    }
+}
+
 #[pymethods]
 impl NativeManifestTable {
+    fn _put_zarr_object(&self, py: Python<'_>, id: &str, data: &[u8]) -> PyResult<()> {
+        let path = self.zarr_path(id)?;
+        py.detach(|| fsspec_data::sink::put_exact(&self.fs, &path, data))
+            .map_err(storage_error)
+    }
+
+    fn _read_zarr_object<'py>(
+        &self,
+        py: Python<'py>,
+        id: &str,
+        limit: usize,
+    ) -> PyResult<Bound<'py, pyo3::types::PyBytes>> {
+        let path = self.zarr_path(id)?;
+        let limit = limit.min(isize::MAX as usize);
+        let bytes = py
+            .detach(|| fsspec_data::manifest::bounded_read(&self.fs, &path, limit))
+            .map_err(storage_error)?;
+        if bytes.len() > limit {
+            return Err(invalid("Zarr object exceeds read limit"));
+        }
+        Ok(pyo3::types::PyBytes::new(py, &bytes))
+    }
+
     fn as_source(
         &self,
         py: Python<'_>,

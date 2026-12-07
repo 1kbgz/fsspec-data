@@ -815,10 +815,11 @@ pub(crate) fn join(root: &str, key: &str) -> String {
 
 // Read through a handle: the generic filesystem cat_file implementation can read an
 // unknown-size input completely before applying a requested range.
-pub(crate) fn bounded_read(fs: &SharedFileSystem, path: &str, limit: usize) -> Result<Vec<u8>> {
+/// Read up to `limit + 1` bytes so callers can distinguish an oversized object.
+pub fn bounded_read(fs: &SharedFileSystem, path: &str, limit: usize) -> Result<Vec<u8>> {
     let file = fs.open(path, OpenMode::Read, None)?;
     let mut bytes = Vec::new();
-    file.take(limit as u64 + 1)
+    file.take((limit as u64).saturating_add(1))
         .read_to_end(&mut bytes)
         .map_err(FsError::from)?;
     Ok(bytes)

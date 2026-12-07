@@ -6,11 +6,12 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
+import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from fsspec_data import ManifestTable, RecoveryToken, SinkOptions
+from fsspec_data import ArrayInfo, GrowingZarr, ManifestTable, RecoveryToken, SinkOptions
 
 
 def batch(start=0, count=5):
@@ -309,6 +310,8 @@ def s3_store():
             body = self.rfile.read(int(self.headers["Content-Length"]))
             assert self.headers.get("If-None-Match") == "*"
             with lock:
+                if "/zarr/blobs/" in key:
+                    state.setdefault("blob_puts", []).append(key.rsplit("/", 1)[1])
                 if key.endswith("/manifest.json") and state["defer_manifest"]:
                     status = 503
                 elif key.endswith("/_SUCCESS") and state["deny_marker"]:
@@ -364,6 +367,63 @@ def s3_store():
         server.shutdown()
         server.server_close()
         thread.join()
+
+
+def test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack(s3_store):
+    _, state, options = s3_store
+    dataset = GrowingZarr("s3://test/arrays", storage_options=options)
+    sink = dataset.sink(ArrayInfo(["time", "asset"], [0, 2], "int64", {"asset": [10, 20]}, [2, 2]))
+    values = np.arange(12, dtype="int64").reshape(6, 2)
+    with sink.open_writer() as writer:
+        first = writer.append(values[:3], expected_position=0, key="first")
+    pinned = dataset.snapshot()
+    digest = hashlib.sha256(values[:2].astype("<i8").tobytes()).hexdigest()
+    assert state["blob_puts"].count(digest) == 1
+
+    writer = sink.open_writer(mode="append")
+    assert writer.append(values[:3], expected_position=0, key="first") == first
+    writer.append(values[3:], expected_position=3, key="rest")
+    writer.flush()
+    np.testing.assert_array_equal(dataset.snapshot().open_group()["value"][:], values[:3])
+    state["lose_ack"] = True
+    with pytest.raises(OSError) as error:
+        writer.finish()
+    assert getattr(error.value, "kind", None) == "unknown_outcome"
+    state.update(lose_ack=False, hide_manifest=False)
+    assert dataset.recover(writer.recovery_token).complete
+    assert writer.resolve().complete
+    assert state["blob_puts"].count(digest) == 1
+    np.testing.assert_array_equal(pinned.as_source().read_array("value").to_numpy(), values[:3])
+    latest = dataset.snapshot()
+    np.testing.assert_array_equal(latest.open_group()["asset"][:], [10, 20])
+    np.testing.assert_array_equal(latest.as_source().read_array("value").to_numpy(), values)
+    with dataset.watch() as watcher:
+        np.testing.assert_array_equal(np.concatenate([item.batch.column(0).to_numpy_ndarray() for item in watcher]), values)
+
+
+def test_s3_zarr_racing_writers(s3_store):
+    _, _, options = s3_store
+    dataset = GrowingZarr("s3://test/race", storage_options=options)
+    sink = dataset.sink(ArrayInfo(["time"], [0], "int64", chunk_shape=[2]))
+    with sink.open_writer() as writer:
+        writer.append(np.array([0], dtype="int64"), expected_position=0, key="initial")
+    barrier = threading.Barrier(2)
+
+    def publish(n):
+        writer = sink.open_writer(mode="append")
+        writer.append(np.array([n], dtype="int64"), expected_position=1, key=str(n))
+        barrier.wait(timeout=10)
+        try:
+            writer.finish()
+            return n
+        except OSError as error:
+            assert getattr(error, "kind", None) == "conflict"
+            return None
+
+    with ThreadPoolExecutor(2) as pool:
+        [winner] = [n for n in pool.map(publish, [1, 2]) if n is not None]
+    assert dataset.snapshot(0).open_group()["value"][:].tolist() == [0]
+    assert dataset.snapshot().open_group()["value"][:].tolist() == [0, winner]
 
 
 def test_uncertain_publication_can_be_resolved_without_duplicate_rows(s3_store):
