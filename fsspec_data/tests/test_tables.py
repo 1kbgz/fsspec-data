@@ -407,11 +407,13 @@ def test_s3_zarr_racing_writers(s3_store):
     sink = dataset.sink(ArrayInfo(["time"], [0], "int64", chunk_shape=[2]))
     with sink.open_writer() as writer:
         writer.append(np.array([0], dtype="int64"), expected_position=0, key="initial")
+    with sink.open_writer(mode="append") as writer:
+        writer.append(np.array([1], dtype="int64"), expected_position=1, key="second")
     barrier = threading.Barrier(2)
 
     def publish(n):
         writer = sink.open_writer(mode="append")
-        writer.append(np.array([n], dtype="int64"), expected_position=1, key=str(n))
+        writer.append(np.array([n], dtype="int64"), expected_position=2, key=str(n))
         barrier.wait(timeout=10)
         try:
             writer.finish()
@@ -421,9 +423,10 @@ def test_s3_zarr_racing_writers(s3_store):
             return None
 
     with ThreadPoolExecutor(2) as pool:
-        [winner] = [n for n in pool.map(publish, [1, 2]) if n is not None]
+        [winner] = [n for n in pool.map(publish, [2, 3]) if n is not None]
     assert dataset.snapshot(0).open_group()["value"][:].tolist() == [0]
-    assert dataset.snapshot().open_group()["value"][:].tolist() == [0, winner]
+    assert dataset.snapshot(1).open_group()["value"][:].tolist() == [0, 1]
+    assert dataset.snapshot().open_group()["value"][:].tolist() == [0, 1, winner]
 
 
 def test_uncertain_publication_can_be_resolved_without_duplicate_rows(s3_store):
