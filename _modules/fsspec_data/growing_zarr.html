@@ -577,6 +577,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/_zarr_objects/index.html">
+      <span class="fd-link-text">fsspec_data._zarr_objects</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/arrays/index.html">
       <span class="fd-link-text">fsspec_data.arrays</span>
     </a>
@@ -923,7 +928,7 @@ window.runMermaid = runMermaid;</script>
 </nav>
       <div class="fd-prose">
   <h1>Source code for fsspec_data.growing_zarr</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""Append along the leading dimension of a versioned local Zarr v3 array."""</span>
+<span></span><span class="sd">"""Append along the leading dimension of a versioned Zarr v3 array."""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
@@ -932,8 +937,9 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">replace</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">replace</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">wraps</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlsplit</span>
@@ -942,6 +948,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec.implementations.local</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalFileSystem</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">._zarr_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">PinnedZarrFiles</span><span class="p">,</span> <span class="n">upload_stage</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArrayBlock</span><span class="p">,</span> <span class="n">ArrayInfo</span><span class="p">,</span> <span class="n">ZarrDataSource</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.describe</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSource</span><span class="p">,</span> <span class="n">Facet</span><span class="p">,</span> <span class="n">FileDataSource</span><span class="p">,</span> <span class="n">Node</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.source_watch</span><span class="w"> </span><span class="kn">import</span> <span class="n">SourceWatchBatch</span><span class="p">,</span> <span class="n">WatchRequest</span>
@@ -995,17 +1002,34 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.ZarrSnapshot">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">ZarrSnapshot</span><span class="p">:</span>
-    <span class="n">path</span><span class="p">:</span> <span class="n">Path</span>
+    <span class="n">path</span><span class="p">:</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">str</span>
     <span class="n">generation</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">progress</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">complete</span><span class="p">:</span> <span class="nb">bool</span>
     <span class="n">layout</span><span class="p">:</span> <span class="n">ArrayInfo</span>
+    <span class="n">_files</span><span class="p">:</span> <span class="n">PinnedZarrFiles</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">compare</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
 <div class="viewcode-block" id="ZarrSnapshot.as_source">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.ZarrSnapshot.as_source">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">as_source</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Read this generation through the native Rust Zarr reader."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_files</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">ZarrDataSource</span><span class="p">(</span><span class="n">FileDataSource</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_files</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">ZarrDataSource</span><span class="p">(</span><span class="n">FileDataSource</span><span class="p">(</span><span class="n">LocalFileSystem</span><span class="p">()),</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="ZarrSnapshot.open_group">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.ZarrSnapshot.open_group">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">open_group</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Open the pinned generation read-only with zarr-python."""</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">zarr</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_files</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">zarr</span><span class="o">.</span><span class="n">open_group</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"r"</span><span class="p">)</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">zarr.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">FsspecStore</span>
+
+        <span class="n">store</span> <span class="o">=</span> <span class="n">FsspecStore</span><span class="o">.</span><span class="n">from_mapper</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_files</span><span class="o">.</span><span class="n">get_mapper</span><span class="p">(</span><span class="s2">""</span><span class="p">),</span> <span class="n">read_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">zarr</span><span class="o">.</span><span class="n">open_group</span><span class="p">(</span><span class="n">store</span><span class="o">=</span><span class="n">store</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"r"</span><span class="p">,</span> <span class="n">zarr_format</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span></div>
 </div>
 
 
@@ -1013,20 +1037,35 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="GrowingZarr">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/index.html#fsspec_data.growing_zarr.GrowingZarr">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">GrowingZarr</span><span class="p">(</span><span class="n">DataSource</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Local Zarr generations published by a create-if-absent manifest."""</span>
+<span class="w">    </span><span class="sd">"""Local or S3 Zarr generations published by a create-if-absent manifest."""</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">root</span><span class="p">):</span>
-        <span class="k">if</span> <span class="s2">"://"</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">fspath</span><span class="p">(</span><span class="n">root</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"GrowingZarr requires a local filesystem path"</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_journal</span> <span class="o">=</span> <span class="n">ManifestTable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"journal"</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">storage_options</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="n">root</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">fspath</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_s3</span> <span class="o">=</span> <span class="n">root</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"s3://"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s3</span><span class="p">:</span>
+            <span class="n">parts</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">parts</span><span class="o">.</span><span class="n">netloc</span> <span class="ow">or</span> <span class="n">parts</span><span class="o">.</span><span class="n">query</span> <span class="ow">or</span> <span class="n">parts</span><span class="o">.</span><span class="n">fragment</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"expected an S3 bucket and optional prefix"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">=</span> <span class="n">root</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+            <span class="n">journal</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">+</span> <span class="s2">"/journal"</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="s2">"://"</span> <span class="ow">in</span> <span class="n">root</span> <span class="ow">or</span> <span class="n">storage_options</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"expected a local path or s3:// URL"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+            <span class="n">journal</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"journal"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_journal</span> <span class="o">=</span> <span class="n">ManifestTable</span><span class="p">(</span><span class="n">journal</span><span class="p">,</span> <span class="n">storage_options</span><span class="o">=</span><span class="n">storage_options</span><span class="p">)</span>
 
 <div class="viewcode-block" id="GrowingZarr.snapshot">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/index.html#fsspec_data.growing_zarr.GrowingZarr.snapshot">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">snapshot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">generation</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="n">snap</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_journal</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(</span><span class="n">generation</span><span class="p">)</span>
         <span class="n">layout</span> <span class="o">=</span> <span class="n">ArrayInfo</span><span class="p">(</span><span class="o">**</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">snap</span><span class="o">.</span><span class="n">schema</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="n">_LAYOUT</span><span class="p">]))</span>
-        <span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"versions"</span> <span class="o">/</span> <span class="n">snap</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"publication_id"</span><span class="p">]</span>
+        <span class="n">publication</span> <span class="o">=</span> <span class="n">snap</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"publication_id"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s3</span><span class="p">:</span>
+            <span class="n">files</span> <span class="o">=</span> <span class="n">PinnedZarrFiles</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_journal</span><span class="o">.</span><span class="n">_native</span><span class="p">,</span> <span class="n">publication</span><span class="p">)</span>
+            <span class="n">path</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="si">}</span><span class="s2">/journal/zarr/indexes/</span><span class="si">{</span><span class="n">publication</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">return</span> <span class="n">ZarrSnapshot</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">snap</span><span class="o">.</span><span class="n">generation</span><span class="p">,</span> <span class="n">snap</span><span class="o">.</span><span class="n">progress</span><span class="p">,</span> <span class="n">snap</span><span class="o">.</span><span class="n">complete</span><span class="p">,</span> <span class="n">layout</span><span class="p">,</span> <span class="n">files</span><span class="p">)</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"versions"</span> <span class="o">/</span> <span class="n">publication</span>
         <span class="k">return</span> <span class="n">ZarrSnapshot</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">snap</span><span class="o">.</span><span class="n">generation</span><span class="p">,</span> <span class="n">snap</span><span class="o">.</span><span class="n">progress</span><span class="p">,</span> <span class="n">snap</span><span class="o">.</span><span class="n">complete</span><span class="p">,</span> <span class="n">layout</span><span class="p">)</span></div>
 
 
@@ -1132,14 +1171,13 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="_ZarrWatch.__next__">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr._ZarrWatch.__next__">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="fm">__next__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="kn">import</span><span class="w"> </span><span class="nn">zarr</span>
 
         <span class="n">item</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">watch</span><span class="p">)</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">generation</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">position</span><span class="o">.</span><span class="n">generation</span><span class="p">)</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="o">.</span><span class="n">generation</span> <span class="o">!=</span> <span class="n">generation</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dataset</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(</span><span class="n">generation</span><span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_array</span> <span class="o">=</span> <span class="n">zarr</span><span class="o">.</span><span class="n">open_array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="o">.</span><span class="n">path</span> <span class="o">/</span> <span class="s2">"value"</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"r"</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_array</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_snapshot</span><span class="o">.</span><span class="n">open_group</span><span class="p">()[</span><span class="s2">"value"</span><span class="p">]</span>
             <span class="n">end</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">position</span><span class="o">.</span><span class="n">cursor</span><span class="p">[</span><span class="s2">"progress"</span><span class="p">]</span>
             <span class="n">values</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_array</span><span class="p">[</span><span class="n">end</span> <span class="o">-</span> <span class="n">item</span><span class="o">.</span><span class="n">batch</span><span class="o">.</span><span class="n">num_rows</span> <span class="p">:</span> <span class="n">end</span><span class="p">]</span>
             <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">!=</span> <span class="n">item</span><span class="o">.</span><span class="n">batch</span><span class="o">.</span><span class="n">num_rows</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">_digests</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">equals</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">batch</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="mi">0</span><span class="p">)):</span>
@@ -1182,8 +1220,10 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="_dataset_from_url">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr._dataset_from_url">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">_dataset_from_url</span><span class="p">(</span><span class="n">url</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_dataset_from_url</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">storage_options</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="n">parts</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">parts</span><span class="o">.</span><span class="n">scheme</span> <span class="o">==</span> <span class="s2">"growing-zarr+s3"</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">GrowingZarr</span><span class="p">(</span><span class="s2">"s3://"</span> <span class="o">+</span> <span class="n">url</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"://"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">],</span> <span class="n">storage_options</span><span class="o">=</span><span class="n">storage_options</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">parts</span><span class="o">.</span><span class="n">netloc</span> <span class="ow">or</span> <span class="n">parts</span><span class="o">.</span><span class="n">query</span> <span class="ow">or</span> <span class="n">parts</span><span class="o">.</span><span class="n">fragment</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">parts</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"expected a local growing-zarr:///absolute/path URL"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">GrowingZarr</span><span class="p">(</span><span class="n">url2pathname</span><span class="p">(</span><span class="n">parts</span><span class="o">.</span><span class="n">path</span><span class="p">))</span></div>
@@ -1193,6 +1233,8 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="source_from_url">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.source_from_url">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">source_from_url</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">options</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">url</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"growing-zarr+s3://"</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">_dataset_from_url</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">options</span><span class="p">),</span> <span class="s2">"value"</span>
     <span class="k">if</span> <span class="n">options</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"growing-zarr sources take no connection options"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">_dataset_from_url</span><span class="p">(</span><span class="n">url</span><span class="p">),</span> <span class="s2">"value"</span></div>
@@ -1202,9 +1244,10 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="sink_from_url">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.sink_from_url">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">sink_from_url</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">options</span><span class="p">):</span>
-    <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"layout"</span><span class="p">}:</span>
+    <span class="n">remote</span> <span class="o">=</span> <span class="n">url</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"growing-zarr+s3://"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">remote</span> <span class="ow">and</span> <span class="n">options</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"layout"</span><span class="p">}:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"growing-zarr sinks accept only the layout option"</span><span class="p">)</span>
-    <span class="n">dataset</span> <span class="o">=</span> <span class="n">_dataset_from_url</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+    <span class="n">dataset</span> <span class="o">=</span> <span class="n">_dataset_from_url</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"layout"</span><span class="p">})</span>
     <span class="k">if</span> <span class="s2">"layout"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">options</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">dataset</span><span class="o">.</span><span class="n">sink</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span><span class="o">.</span><span class="n">layout</span><span class="p">)</span>
     <span class="n">layout</span> <span class="o">=</span> <span class="n">options</span><span class="p">[</span><span class="s2">"layout"</span><span class="p">]</span>
@@ -1280,6 +1323,8 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">_step_bytes</span> <span class="o">=</span> <span class="n">step_bytes</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_limit</span> <span class="o">=</span> <span class="n">limit</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_inherit</span> <span class="o">=</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"append"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_temporary</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_entries</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_array</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_closed</span> <span class="o">=</span> <span class="kc">False</span>
 
@@ -1303,8 +1348,13 @@ window.runMermaid = runMermaid;</script>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_array</span>
         <span class="n">token</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">recovery_token</span>
         <span class="n">layout</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sink</span><span class="o">.</span><span class="n">layout</span>
-        <span class="n">root</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sink</span><span class="o">.</span><span class="n">dataset</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"versions"</span> <span class="o">/</span> <span class="n">token</span><span class="o">.</span><span class="n">publication_id</span>
-        <span class="n">root</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">dataset</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sink</span><span class="o">.</span><span class="n">dataset</span>
+        <span class="k">if</span> <span class="n">dataset</span><span class="o">.</span><span class="n">_s3</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_temporary</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span>
+            <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_temporary</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">root</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"versions"</span> <span class="o">/</span> <span class="n">token</span><span class="o">.</span><span class="n">publication_id</span>
+            <span class="n">root</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="n">base</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sink</span><span class="o">.</span><span class="n">dataset</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(</span><span class="n">token</span><span class="o">.</span><span class="n">generation</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_inherit</span> <span class="k">else</span> <span class="kc">None</span>
         <span class="n">length</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">progress</span> <span class="k">if</span> <span class="n">base</span> <span class="k">else</span> <span class="mi">0</span>
         <span class="n">group</span> <span class="o">=</span> <span class="n">zarr</span><span class="o">.</span><span class="n">open_group</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"w"</span><span class="p">,</span> <span class="n">zarr_format</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
@@ -1321,7 +1371,15 @@ window.runMermaid = runMermaid;</script>
             <span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">"write_empty_chunks"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"order"</span><span class="p">:</span> <span class="s2">"C"</span><span class="p">},</span>
             <span class="n">chunk_key_encoding</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"default"</span><span class="p">,</span> <span class="s2">"separator"</span><span class="p">:</span> <span class="s2">"/"</span><span class="p">},</span>
         <span class="p">)</span>
-        <span class="k">if</span> <span class="n">base</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">base</span> <span class="ow">and</span> <span class="n">base</span><span class="o">.</span><span class="n">_files</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_entries</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">_files</span><span class="o">.</span><span class="n">entries</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">complete</span><span class="p">,</span> <span class="n">partial</span> <span class="o">=</span> <span class="nb">divmod</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">layout</span><span class="o">.</span><span class="n">chunk_shape</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">partial</span><span class="p">:</span>
+                <span class="n">key</span> <span class="o">=</span> <span class="s2">"/"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="s2">"value"</span><span class="p">,</span> <span class="s2">"c"</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">complete</span><span class="p">),</span> <span class="o">*</span><span class="p">([</span><span class="s2">"0"</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">layout</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))])</span>
+                <span class="n">boundary</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="n">key</span>
+                <span class="n">boundary</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+                <span class="n">boundary</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">base</span><span class="o">.</span><span class="n">_files</span><span class="o">.</span><span class="n">cat_file</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
+        <span class="k">elif</span> <span class="n">base</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">layout</span><span class="o">.</span><span class="n">coordinates</span><span class="p">:</span>
                 <span class="n">shutil</span><span class="o">.</span><span class="n">copytree</span><span class="p">(</span><span class="n">base</span><span class="o">.</span><span class="n">path</span> <span class="o">/</span> <span class="n">name</span><span class="p">,</span> <span class="n">root</span> <span class="o">/</span> <span class="n">name</span><span class="p">,</span> <span class="n">copy_function</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">link</span><span class="p">)</span>
             <span class="n">chunks</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">path</span> <span class="o">/</span> <span class="s2">"value/c"</span>
@@ -1418,13 +1476,25 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.ZarrWriter.flush">[docs]</a>
     <span class="nd">@_serialized</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">flush</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_journal</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_journal</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_temporary</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">upload_stage</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sink</span><span class="o">.</span><span class="n">dataset</span><span class="o">.</span><span class="n">_journal</span><span class="o">.</span><span class="n">_native</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_temporary</span><span class="o">.</span><span class="n">name</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entries</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="ZarrWriter._clear_stage">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.ZarrWriter._clear_stage">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_clear_stage</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_array</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_temporary</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_temporary</span><span class="o">.</span><span class="n">cleanup</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_temporary</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_entries</span> <span class="o">=</span> <span class="p">{}</span></div>
 
 
 <div class="viewcode-block" id="ZarrWriter._accept">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.ZarrWriter._accept">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_accept</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">receipt</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_array</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_clear_stage</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_inherit</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_closed</span> <span class="o">=</span> <span class="n">receipt</span><span class="o">.</span><span class="n">complete</span>
         <span class="k">return</span> <span class="n">receipt</span></div>
@@ -1437,6 +1507,12 @@ window.runMermaid = runMermaid;</script>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_closed</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_array</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">complete</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_inherit</span><span class="p">):</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_stage</span><span class="p">()</span>
+            <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">abort</span><span class="p">()</span>
+                <span class="k">raise</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_temporary</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">upload_stage</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sink</span><span class="o">.</span><span class="n">dataset</span><span class="o">.</span><span class="n">_journal</span><span class="o">.</span><span class="n">_native</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_temporary</span><span class="o">.</span><span class="n">name</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entries</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">recovery_token</span><span class="o">.</span><span class="n">publication_id</span><span class="p">)</span>
             <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">abort</span><span class="p">()</span>
                 <span class="k">raise</span>
@@ -1468,7 +1544,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">def</span><span class="w"> </span><span class="nf">abort</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_journal</span><span class="o">.</span><span class="n">abort</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_closed</span> <span class="o">=</span> <span class="kc">True</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_array</span> <span class="o">=</span> <span class="kc">None</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_clear_stage</span><span class="p">()</span></div>
 
 
     <span class="n">close</span> <span class="o">=</span> <span class="n">abort</span>

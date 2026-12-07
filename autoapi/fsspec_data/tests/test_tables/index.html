@@ -173,6 +173,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../_zarr_objects/index.html">
+      <span class="fd-link-text">fsspec_data._zarr_objects</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../arrays/index.html">
       <span class="fd-link-text">fsspec_data.arrays</span>
     </a>
@@ -529,6 +534,18 @@
     <a href="#fsspec_data.tests.test_tables.test_retry_keys_positions_and_reopen">test_retry_keys_positions_and_reopen()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_nested_manifest_round_trip_and_replay">test_nested_manifest_round_trip_and_replay()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_nested_nulls_ignore_hidden_children">test_nested_nulls_ignore_hidden_children()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_unsupported_nested_schema_fails_before_publication">test_unsupported_nested_schema_fails_before_publication()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_nested_schema_depth_preserves_readable_manifests">test_nested_schema_depth_preserves_readable_manifests()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_abort_close_drop_and_context_exception_preserve_prior_commits">test_abort_close_drop_and_context_exception_preserve_prior_commits()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -551,6 +568,12 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.s3_store">s3_store()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack">test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_s3_zarr_racing_writers">test_s3_zarr_racing_writers()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_uncertain_publication_can_be_resolved_without_duplicate_rows">test_uncertain_publication_can_be_resolved_without_duplicate_rows()</a>
@@ -624,6 +647,18 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_retry_keys_positions_and_reopen" title="fsspec_data.tests.test_tables.test_retry_keys_positions_and_reopen"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_retry_keys_positions_and_reopen</span></code></a>(tmp_path)</p></td>
 <td><p></p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_nested_manifest_round_trip_and_replay" title="fsspec_data.tests.test_tables.test_nested_manifest_round_trip_and_replay"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_nested_manifest_round_trip_and_replay</span></code></a>(tmp_path, ...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_nested_nulls_ignore_hidden_children" title="fsspec_data.tests.test_tables.test_nested_nulls_ignore_hidden_children"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_nested_nulls_ignore_hidden_children</span></code></a>(tmp_path)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_unsupported_nested_schema_fails_before_publication" title="fsspec_data.tests.test_tables.test_unsupported_nested_schema_fails_before_publication"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_unsupported_nested_schema_fails_before_publication</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_nested_schema_depth_preserves_readable_manifests" title="fsspec_data.tests.test_tables.test_nested_schema_depth_preserves_readable_manifests"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_nested_schema_depth_preserves_readable_manifests</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_abort_close_drop_and_context_exception_preserve_prior_commits" title="fsspec_data.tests.test_tables.test_abort_close_drop_and_context_exception_preserve_prior_commits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_abort_close_drop_and_context_exception_preserve_prior_commits</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
@@ -646,6 +681,12 @@
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.s3_store" title="fsspec_data.tests.test_tables.s3_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">s3_store</span></code></a>()</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack" title="fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_s3_zarr_racing_writers" title="fsspec_data.tests.test_tables.test_s3_zarr_racing_writers"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_zarr_racing_writers</span></code></a>(s3_store)</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_uncertain_publication_can_be_resolved_without_duplicate_rows" title="fsspec_data.tests.test_tables.test_uncertain_publication_can_be_resolved_without_duplicate_rows"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_uncertain_publication_can_be_resolved_without_duplicate_rows</span></code></a>(...)</p></td>
@@ -704,6 +745,26 @@
 <dd></dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_nested_manifest_round_trip_and_replay">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_nested_manifest_round_trip_and_replay</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sorted_keys</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_nested_manifest_round_trip_and_replay" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_nested_nulls_ignore_hidden_children">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_nested_nulls_ignore_hidden_children</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_nested_nulls_ignore_hidden_children" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_unsupported_nested_schema_fails_before_publication">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_unsupported_nested_schema_fails_before_publication</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unsupported</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_unsupported_nested_schema_fails_before_publication" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_nested_schema_depth_preserves_readable_manifests">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_nested_schema_depth_preserves_readable_manifests</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_nested_schema_depth_preserves_readable_manifests" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_abort_close_drop_and_context_exception_preserve_prior_commits">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_abort_close_drop_and_context_exception_preserve_prior_commits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_abort_close_drop_and_context_exception_preserve_prior_commits" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
@@ -741,6 +802,16 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_tables.s3_store">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">s3_store</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.s3_store" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_s3_zarr_racing_writers">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_s3_zarr_racing_writers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_s3_zarr_racing_writers" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -848,6 +919,18 @@
     <a href="#fsspec_data.tests.test_tables.test_retry_keys_positions_and_reopen">test_retry_keys_positions_and_reopen()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_nested_manifest_round_trip_and_replay">test_nested_manifest_round_trip_and_replay()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_nested_nulls_ignore_hidden_children">test_nested_nulls_ignore_hidden_children()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_unsupported_nested_schema_fails_before_publication">test_unsupported_nested_schema_fails_before_publication()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_nested_schema_depth_preserves_readable_manifests">test_nested_schema_depth_preserves_readable_manifests()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_abort_close_drop_and_context_exception_preserve_prior_commits">test_abort_close_drop_and_context_exception_preserve_prior_commits()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -870,6 +953,12 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.s3_store">s3_store()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack">test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_s3_zarr_racing_writers">test_s3_zarr_racing_writers()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_uncertain_publication_can_be_resolved_without_duplicate_rows">test_uncertain_publication_can_be_resolved_without_duplicate_rows()</a>

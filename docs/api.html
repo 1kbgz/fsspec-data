@@ -173,6 +173,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/_zarr_objects/index.html">
+      <span class="fd-link-text">fsspec_data._zarr_objects</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/arrays/index.html">
       <span class="fd-link-text">fsspec_data.arrays</span>
     </a>
@@ -677,6 +682,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fingerprint-version-one">Fingerprint version one</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fingerprints-for-nested-batches">Fingerprints for nested batches</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#limits-and-retained-objects">Limits and retained objects</a>
@@ -1853,8 +1861,11 @@ All limits must be positive, the target part size must be below the part memory 
 and the part memory limit must be less than <code class="docutils literal notranslate"><span class="pre">usize::MAX</span></code>.</p>
 <p>Supported columns are Boolean, signed/unsigned integers, Float32/Float64, Utf8/LargeUtf8,
 Binary/LargeBinary, Date32/Date64, Timestamp, valid Time32/Time64 units, Duration, and
-Decimal128. Nested, dictionary, and other types return <code class="docutils literal notranslate"><span class="pre">NotSupported</span></code>. Schema changes
-require replacement.</p>
+Decimal128. List, LargeList, nonempty Struct, and Map can contain these types and each
+other up to 32 levels deep (including a map’s entries struct). This keeps the schema
+within the manifest reader’s JSON nesting limit. Map entries must be non-null key/value
+structs with a required key. Other types
+return <code class="docutils literal notranslate"><span class="pre">NotSupported</span></code>. Schema changes require replacement.</p>
 <p>The source must advertise <code class="docutils literal notranslate"><span class="pre">io_capabilities().write_missing</span></code>. Correct publication also
 requires atomic, durable create-if-absent, immutable objects, and consistent reads of
 missing keys. The flag does not certify deployment guarantees. Local integration and
@@ -1942,6 +1953,22 @@ point retains signed zero and NaN payload bits. Strings and binary values use a 
 length followed by their bytes. Array offsets, unused null storage, and buffer padding
 are excluded. Rust and independent Python reference code check shared fixtures in
 <code class="docutils literal notranslate"><span class="pre">rust/tests/fixtures/batch_fingerprints.json</span></code>.</p>
+</section>
+<section id="fingerprints-for-nested-batches">
+<h3>Fingerprints for nested batches<a class="headerlink" href="#fingerprints-for-nested-batches" title="Link to this heading">¶</a></h3>
+<p>Schemas containing a List, LargeList, Struct or Map use the prefix <code class="docutils literal notranslate"><span class="pre">fsspec-data/batch/2</span></code>
+followed by NUL. Scalar-only schemas keep version one, including when a writer reopens
+a table and retries a previously acknowledged batch.</p>
+<p>Version two keeps the field and value order above. For a nested field, its type begins
+with the length-prefixed UTF-8 name <code class="docutils literal notranslate"><span class="pre">List</span></code>, <code class="docutils literal notranslate"><span class="pre">LargeList</span></code>, <code class="docutils literal notranslate"><span class="pre">Struct</span></code> or <code class="docutils literal notranslate"><span class="pre">Map</span></code> (without JSON
+quotes). Lists then encode their child field. Structs encode the field count followed by
+each child field in schema order. Maps encode one byte for the Arrow sorted-keys flag
+(0 or 1), then the entries field. Child fields use the same encoding recursively,
+including names, nullability and metadata.</p>
+<p>A valid list or map value encodes its element count followed by each element, including
+its validity byte. A map element is a key/value struct. Map order and duplicate keys
+are significant. A valid struct encodes its child values in schema order. A null parent
+ends at its validity byte. An empty collection includes a zero count.</p>
 </section>
 <section id="limits-and-retained-objects">
 <h3>Limits and retained objects<a class="headerlink" href="#limits-and-retained-objects" title="Link to this heading">¶</a></h3>
@@ -2518,6 +2545,9 @@ The C operations and ownership rules are in the <a class="reference internal" hr
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fingerprint-version-one">Fingerprint version one</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fingerprints-for-nested-batches">Fingerprints for nested batches</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#limits-and-retained-objects">Limits and retained objects</a>

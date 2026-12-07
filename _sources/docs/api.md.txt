@@ -1076,8 +1076,11 @@ and the part memory limit must be less than `usize::MAX`.
 
 Supported columns are Boolean, signed/unsigned integers, Float32/Float64, Utf8/LargeUtf8,
 Binary/LargeBinary, Date32/Date64, Timestamp, valid Time32/Time64 units, Duration, and
-Decimal128. Nested, dictionary, and other types return `NotSupported`. Schema changes
-require replacement.
+Decimal128. List, LargeList, nonempty Struct, and Map can contain these types and each
+other up to 32 levels deep (including a map's entries struct). This keeps the schema
+within the manifest reader's JSON nesting limit. Map entries must be non-null key/value
+structs with a required key. Other types
+return `NotSupported`. Schema changes require replacement.
 
 The source must advertise `io_capabilities().write_missing`. Correct publication also
 requires atomic, durable create-if-absent, immutable objects, and consistent reads of
@@ -1174,6 +1177,24 @@ point retains signed zero and NaN payload bits. Strings and binary values use a 
 length followed by their bytes. Array offsets, unused null storage, and buffer padding
 are excluded. Rust and independent Python reference code check shared fixtures in
 `rust/tests/fixtures/batch_fingerprints.json`.
+
+### Fingerprints for nested batches
+
+Schemas containing a List, LargeList, Struct or Map use the prefix `fsspec-data/batch/2`
+followed by NUL. Scalar-only schemas keep version one, including when a writer reopens
+a table and retries a previously acknowledged batch.
+
+Version two keeps the field and value order above. For a nested field, its type begins
+with the length-prefixed UTF-8 name `List`, `LargeList`, `Struct` or `Map` (without JSON
+quotes). Lists then encode their child field. Structs encode the field count followed by
+each child field in schema order. Maps encode one byte for the Arrow sorted-keys flag
+(0 or 1), then the entries field. Child fields use the same encoding recursively,
+including names, nullability and metadata.
+
+A valid list or map value encodes its element count followed by each element, including
+its validity byte. A map element is a key/value struct. Map order and duplicate keys
+are significant. A valid struct encodes its child values in schema order. A null parent
+ends at its validity byte. An empty collection includes a zero count.
 
 ### Limits and retained objects
 

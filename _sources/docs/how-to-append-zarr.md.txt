@@ -72,3 +72,31 @@ or boolean coordinates. `SinkOptions.memory_limit` bounds the size of an append,
 its checksum column and the uncompressed chunk. NumPy, Arrow, Zarr and Parquet
 can allocate additional working memory. Publication and recovery cover writer
 process failures on local storage.
+
+## Publish to S3
+
+Pass an S3 URL to `GrowingZarr` and use the same writer, snapshot and watch methods.
+`storage_options` accepts the native manifest table's S3 options, including
+`region`, `endpoint_url` and credentials. The source and sink registries accept
+`growing-zarr+s3://bucket/prefix` with those options.
+
+```python
+from fsspec_data import GrowingZarr
+
+dataset = GrowingZarr("s3://measurements/prices", storage_options={"region": "us-east-1"})
+with dataset.sink(layout).open_writer() as writer:
+    writer.append(np.array([[1.0, 2.0]]), expected_position=0, key="first")
+generation = dataset.snapshot().generation
+group = dataset.snapshot(generation).open_group()
+```
+
+S3 stores each Zarr object under its SHA-256 and each generation has an immutable index.
+Appending stages changed files in a local temporary directory. If the previous generation
+ends mid-chunk, the writer downloads that chunk before extending it. Full chunks and
+coordinate objects are shared across generations. Publication creates the journal manifest
+after the blobs and index are durable. Reopen a generation through `open_group()` or
+`as_source()`. On S3, a snapshot's `path` identifies its index.
+
+The index is limited to 8 MiB. Staging requires local disk space for objects changed since
+the last commit. Failed attempts may leave unreferenced S3 objects. Readers discover
+generations from manifests and never list the bucket.

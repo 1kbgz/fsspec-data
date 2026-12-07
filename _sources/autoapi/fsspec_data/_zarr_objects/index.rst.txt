@@ -1,0 +1,136 @@
+fsspec_data._zarr_objects
+=========================
+
+.. py:module:: fsspec_data._zarr_objects
+
+.. autoapi-nested-parse::
+
+   Immutable objects for S3-backed Zarr generations.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   fsspec_data._zarr_objects._INDEX_LIMIT
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data._zarr_objects.PinnedZarrFiles
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data._zarr_objects.upload_stage
+
+
+Module Contents
+---------------
+
+.. py:data:: _INDEX_LIMIT
+   :value: 8388608
+
+
+.. py:class:: PinnedZarrFiles(native, publication)
+
+   Bases: :py:obj:`fsspec.AbstractFileSystem`
+
+
+   Resolve logical Zarr keys against a single published index.
+
+   Create and configure file-system instance
+
+   Instances may be cachable, so if similar enough arguments are seen
+   a new instance is not required. The token attribute exists to allow
+   implementations to cache instances if they wish.
+
+   A reasonable default should be provided if there are no arguments.
+
+   Subclasses should call this method.
+
+   :param use_listings_cache: passed to ``DirCache``, if the implementation supports
+                              directory listing caching. Pass use_listings_cache=False
+                              to disable such caching.
+   :param listings_expiry_time: passed to ``DirCache``, if the implementation supports
+                                directory listing caching. Pass use_listings_cache=False
+                                to disable such caching.
+   :param max_paths: passed to ``DirCache``, if the implementation supports
+                     directory listing caching. Pass use_listings_cache=False
+                     to disable such caching.
+   :param skip_instance_cache: If this is a cachable implementation, pass True here to force
+                               creating a new instance even if a matching instance exists, and prevent
+                               storing this instance.
+   :type skip_instance_cache: bool
+   :param asynchronous:
+   :type asynchronous: bool
+   :param loop:
+   :type loop: asyncio-compatible IOLoop or None
+
+
+   .. py:attribute:: cachable
+      :value: False
+
+
+
+   .. py:attribute:: native
+
+
+   .. py:attribute:: entries
+
+
+   .. py:method:: ls(path, detail=True, **kwargs)
+
+      List objects at path.
+
+      This should include subdirectories and files at that location. The
+      difference between a file and a directory must be clear when details
+      are requested.
+
+      The specific keys, or perhaps a FileInfo class, or similar, is TBD,
+      but must be consistent across implementations.
+      Must include:
+
+      - full path to the entry (without protocol)
+      - size of the entry, in bytes. If the value cannot be determined, will
+        be ``None``.
+      - type of entry, "file", "directory" or other
+
+      Additional information
+      may be present, appropriate to the file-system, e.g., generation,
+      checksum, etc.
+
+      May use refresh=True|False to allow use of self._ls_from_cache to
+      check for a saved listing and avoid calling the backend. This would be
+      common where listing may be expensive.
+
+      :param path:
+      :type path: str
+      :param detail: if True, gives a list of dictionaries, where each is the same as
+                     the result of ``info(path)``. If False, gives a list of paths
+                     (str).
+      :type detail: bool
+      :param kwargs: information
+      :type kwargs: may have additional backend-specific options, such as version
+
+      :returns: * *List of strings if detail is False, or list of directory information*
+                * *dicts if detail is True.*
+
+
+
+   .. py:method:: _open(path, mode='rb', block_size=None, autocommit=True, cache_options=None, **kwargs)
+
+      Return raw bytes-mode file-like from the file-system
+
+
+
+.. py:function:: upload_stage(native, root, entries, publication=None)
+

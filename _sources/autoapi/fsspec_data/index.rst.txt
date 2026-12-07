@@ -11,6 +11,7 @@ Submodules
    :maxdepth: 1
 
    /autoapi/fsspec_data/_version/index
+   /autoapi/fsspec_data/_zarr_objects/index
    /autoapi/fsspec_data/arrays/index
    /autoapi/fsspec_data/async_scan/index
    /autoapi/fsspec_data/async_watch/index
@@ -743,15 +744,15 @@ Package Contents
    .. py:method:: has(facet: Facet | str) -> bool
 
 
-.. py:class:: GrowingZarr(root)
+.. py:class:: GrowingZarr(root, *, storage_options=None)
 
    Bases: :py:obj:`fsspec_data.describe.DataSource`
 
 
-   Local Zarr generations published by a create-if-absent manifest.
+   Local or S3 Zarr generations published by a create-if-absent manifest.
 
 
-   .. py:attribute:: root
+   .. py:attribute:: _s3
 
 
    .. py:attribute:: _journal

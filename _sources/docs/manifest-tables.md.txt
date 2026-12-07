@@ -32,7 +32,9 @@ and partition values, and `replace` requires an existing table. Replacement crea
 table identity and retains earlier generations. Schema evolution and cross-partition
 transactions are not implemented. Writer schemas support booleans, signed/unsigned integers,
 Float32/64, strings, binary, dates, timestamps, valid Time32/64 units, durations, and Decimal128.
-Nested and dictionary fields and other scalar types are rejected as unsupported.
+Lists (32- or 64-bit offsets), nonempty structs, and maps can nest these types up to
+32 levels deep, counting the entries struct in a map. Map keys
+are required. Writers preserve entry order and duplicate keys.
 
 `recover` checks the token's root against this table. The caller must restore the same source
 and credential context. `retry=False` observes publication and repairs a completion marker;

@@ -13,6 +13,10 @@ Functions
    fsspec_data.tests.test_tables.values
    fsspec_data.tests.test_tables.test_publication_append_finish_and_saved_generations
    fsspec_data.tests.test_tables.test_retry_keys_positions_and_reopen
+   fsspec_data.tests.test_tables.test_nested_manifest_round_trip_and_replay
+   fsspec_data.tests.test_tables.test_nested_nulls_ignore_hidden_children
+   fsspec_data.tests.test_tables.test_unsupported_nested_schema_fails_before_publication
+   fsspec_data.tests.test_tables.test_nested_schema_depth_preserves_readable_manifests
    fsspec_data.tests.test_tables.test_abort_close_drop_and_context_exception_preserve_prior_commits
    fsspec_data.tests.test_tables.test_concurrent_publishers_only_one_wins
    fsspec_data.tests.test_tables.test_snapshot_scan_across_parts_and_limits
@@ -21,6 +25,8 @@ Functions
    fsspec_data.tests.test_tables.test_recovery_and_empty_table
    fsspec_data.tests.test_tables.test_invalid_writer_limits
    fsspec_data.tests.test_tables.s3_store
+   fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack
+   fsspec_data.tests.test_tables.test_s3_zarr_racing_writers
    fsspec_data.tests.test_tables.test_uncertain_publication_can_be_resolved_without_duplicate_rows
    fsspec_data.tests.test_tables.test_marker_failure_does_not_undo_complete_publication
    fsspec_data.tests.test_tables.test_recovery_after_restart_can_resubmit_exact_candidate
@@ -44,6 +50,14 @@ Module Contents
 
 .. py:function:: test_retry_keys_positions_and_reopen(tmp_path)
 
+.. py:function:: test_nested_manifest_round_trip_and_replay(tmp_path, sorted_keys)
+
+.. py:function:: test_nested_nulls_ignore_hidden_children(tmp_path)
+
+.. py:function:: test_unsupported_nested_schema_fails_before_publication(tmp_path, unsupported)
+
+.. py:function:: test_nested_schema_depth_preserves_readable_manifests(tmp_path)
+
 .. py:function:: test_abort_close_drop_and_context_exception_preserve_prior_commits(tmp_path)
 
 .. py:function:: test_concurrent_publishers_only_one_wins(tmp_path)
@@ -59,6 +73,10 @@ Module Contents
 .. py:function:: test_invalid_writer_limits(tmp_path, options)
 
 .. py:function:: s3_store()
+
+.. py:function:: test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack(s3_store)
+
+.. py:function:: test_s3_zarr_racing_writers(s3_store)
 
 .. py:function:: test_uncertain_publication_can_be_resolved_without_duplicate_rows(s3_store)
 

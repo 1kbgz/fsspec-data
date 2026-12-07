@@ -171,6 +171,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/_zarr_objects/index.html">
+      <span class="fd-link-text">fsspec_data._zarr_objects</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/arrays/index.html">
       <span class="fd-link-text">fsspec_data.arrays</span>
     </a>
@@ -509,7 +514,7 @@
     </button>
     <div id="fd-toc-mobile" hidden><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
-    <a href="#">Append and watch measurements in Zarr</a>
+    <a href="#publish-to-s3">Publish to S3</a>
   </li>
 </ul>
 </div>
@@ -587,6 +592,31 @@ or boolean coordinates. <code class="docutils literal notranslate"><span class="
 its checksum column and the uncompressed chunk. NumPy, Arrow, Zarr and Parquet
 can allocate additional working memory. Publication and recovery cover writer
 process failures on local storage.</p>
+<section id="publish-to-s3">
+<h2>Publish to S3<a class="headerlink" href="#publish-to-s3" title="Link to this heading">¶</a></h2>
+<p>Pass an S3 URL to <code class="docutils literal notranslate"><span class="pre">GrowingZarr</span></code> and use the same writer, snapshot and watch methods.
+<code class="docutils literal notranslate"><span class="pre">storage_options</span></code> accepts the native manifest table’s S3 options, including
+<code class="docutils literal notranslate"><span class="pre">region</span></code>, <code class="docutils literal notranslate"><span class="pre">endpoint_url</span></code> and credentials. The source and sink registries accept
+<code class="docutils literal notranslate"><span class="pre">growing-zarr+s3://bucket/prefix</span></code> with those options.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">GrowingZarr</span>
+
+<span class="n">dataset</span> <span class="o">=</span> <span class="n">GrowingZarr</span><span class="p">(</span><span class="s2">"s3://measurements/prices"</span><span class="p">,</span> <span class="n">storage_options</span><span class="o">=</span><span class="p">{</span><span class="s2">"region"</span><span class="p">:</span> <span class="s2">"us-east-1"</span><span class="p">})</span>
+<span class="k">with</span> <span class="n">dataset</span><span class="o">.</span><span class="n">sink</span><span class="p">(</span><span class="n">layout</span><span class="p">)</span><span class="o">.</span><span class="n">open_writer</span><span class="p">()</span> <span class="k">as</span> <span class="n">writer</span><span class="p">:</span>
+    <span class="n">writer</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">]]),</span> <span class="n">expected_position</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"first"</span><span class="p">)</span>
+<span class="n">generation</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span><span class="o">.</span><span class="n">generation</span>
+<span class="n">group</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(</span><span class="n">generation</span><span class="p">)</span><span class="o">.</span><span class="n">open_group</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>S3 stores each Zarr object under its SHA-256 and each generation has an immutable index.
+Appending stages changed files in a local temporary directory. If the previous generation
+ends mid-chunk, the writer downloads that chunk before extending it. Full chunks and
+coordinate objects are shared across generations. Publication creates the journal manifest
+after the blobs and index are durable. Reopen a generation through <code class="docutils literal notranslate"><span class="pre">open_group()</span></code> or
+<code class="docutils literal notranslate"><span class="pre">as_source()</span></code>. On S3, a snapshot’s <code class="docutils literal notranslate"><span class="pre">path</span></code> identifies its index.</p>
+<p>The index is limited to 8 MiB. Staging requires local disk space for objects changed since
+the last commit. Failed attempts may leave unreferenced S3 objects. Readers discover
+generations from manifests and never list the bucket.</p>
+</section>
 </section>
 
 
@@ -607,7 +637,7 @@ process failures on local storage.</p>
       <path class="fd-toc-thumb" fill="none" />
     </svg><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
-    <a href="#">Append and watch measurements in Zarr</a>
+    <a href="#publish-to-s3">Publish to S3</a>
   </li>
 </ul>
 
