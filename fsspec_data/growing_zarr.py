@@ -110,11 +110,15 @@ class GrowingZarr(DataSource):
         layout = ArrayInfo(**json.loads(snap.schema.metadata[_LAYOUT]))
         publication = snap.metadata["publication_id"]
         if self._s3:
-            files = PinnedZarrFiles(self._journal._native, publication)
-            path = f"{self.root}/journal/zarr/indexes/{publication}"
+            files = PinnedZarrFiles(self._journal._native, snap.generation, publication)
+            path = f"{self.root}/journal/{files.index_path}"
             return ZarrSnapshot(path, snap.generation, snap.progress, snap.complete, layout, files)
         path = self.root / "versions" / publication
         return ZarrSnapshot(path, snap.generation, snap.progress, snap.complete, layout)
+
+    def orphan_collector(self, *, retention_seconds, max_generations=256, max_entries=100_000):
+        """Track abandoned journal parts and S3 Zarr objects in closed generations."""
+        return self._journal.orphan_collector(retention_seconds=retention_seconds, max_generations=max_generations, max_entries=max_entries)
 
     def sink(self, layout):
         """Configure a sink with an empty append dimension and fixed trailing axes."""
@@ -451,7 +455,7 @@ class ZarrWriter:
     def flush(self):
         self._journal.flush()
         if self._temporary is not None:
-            upload_stage(self.sink.dataset._journal._native, Path(self._temporary.name), self._entries)
+            upload_stage(self.sink.dataset._journal._native, Path(self._temporary.name), self._entries, self.recovery_token)
 
     def _clear_stage(self):
         self._array = None
@@ -476,7 +480,7 @@ class ZarrWriter:
                 raise
         if self._temporary is not None:
             try:
-                upload_stage(self.sink.dataset._journal._native, Path(self._temporary.name), self._entries, self.recovery_token.publication_id)
+                upload_stage(self.sink.dataset._journal._native, Path(self._temporary.name), self._entries, self.recovery_token, publish=True)
             except BaseException:
                 self.abort()
                 raise

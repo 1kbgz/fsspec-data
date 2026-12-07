@@ -12,6 +12,7 @@ crate-type = ["cdylib"]
 [dependencies]
 bytes = "1"
 tempfile = "3"
+sha2 = "0.10"
 parquet = { version = "60.1.0", features = ["arrow"] }
 fsspec_data = { path = "./rust", version = "*" }
 arrow = { version = "60.1.0", features = ["pyarrow"] }

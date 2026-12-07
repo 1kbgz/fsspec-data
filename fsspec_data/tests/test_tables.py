@@ -310,7 +310,7 @@ def s3_store():
             body = self.rfile.read(int(self.headers["Content-Length"]))
             assert self.headers.get("If-None-Match") == "*"
             with lock:
-                if "/zarr/blobs/" in key:
+                if "/zarr/" in key and not key.endswith("/index"):
                     state.setdefault("blob_puts", []).append(key.rsplit("/", 1)[1])
                 if key.endswith("/manifest.json") and state["defer_manifest"]:
                     status = 503
@@ -578,3 +578,40 @@ def test_snapshot_cache_is_opt_in_and_retains_verified_bytes(tmp_path):
             values(snapshot)
     with pytest.raises((ValueError, OverflowError)):
         table.snapshot(cache_bytes=-1)
+
+
+def test_zarr_blob_retry_checks_bytes(s3_store, tmp_path):
+    table, _, _ = s3_store
+    native = table._native
+    path = tmp_path / "staged"
+    path.write_bytes(b"original")
+    digest = hashlib.sha256(b"original").hexdigest()
+    owner = f"{0:020}/{'a' * 32}"
+    key = f"{owner}/{digest}"
+    native._put_zarr_file(key, path, 8)
+    native._put_zarr_file(key, path, 8)
+    assert native._read_zarr_object(key, 8) == b"original"
+    bad = f"{1:020}/{'b' * 32}/{digest}"
+    native._put_zarr_object(bad, b"changed!")
+    with pytest.raises(OSError) as exc:
+        native._put_zarr_file(bad, path, 8)
+    assert getattr(exc.value, "kind", None) == "conflict"
+    path.write_bytes(b"changed!")
+    with pytest.raises(OSError, match="staged Zarr file changed"):
+        native._put_zarr_file(key, path, 8)
+    assert native._read_zarr_object(key, 8) == b"original"
+
+
+def test_zarr_legacy_index_and_blob(s3_store):
+    from fsspec_data._zarr_objects import PinnedZarrFiles
+
+    table, _, _ = s3_store
+    native = table._native
+    data = b"{}"
+    digest = hashlib.sha256(data).hexdigest()
+    publication = "a" * 32
+    native._put_zarr_object(digest, data)
+    native._put_zarr_object(publication, json.dumps({k: [digest, 2] for k in ("zarr.json", "value/zarr.json")}).encode())
+    files = PinnedZarrFiles(native, 0, publication)
+    assert files.index_path == f"zarr/indexes/{publication}"
+    assert files.cat_file("value/zarr.json") == data

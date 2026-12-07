@@ -105,3 +105,76 @@ def test_new_collector_resets_retention_and_empty_namespace_is_untouched(tmp_pat
     with pytest.raises(OSError) as error:
         abandoned.commit()
     assert getattr(error.value, "kind", None) == "conflict"
+
+
+@pytest.fixture
+def s3_zarr_dataset():
+    from fsspec_data import GrowingZarr
+
+    root = os.environ.get("FSSPEC_TABLE_TEST_URL", "")
+    if not root.startswith("s3://"):
+        pytest.skip("set FSSPEC_TABLE_TEST_URL to a disposable S3 prefix")
+    return GrowingZarr(root.rstrip("/") + "/zarr-" + uuid.uuid4().hex, storage_options=json.loads(os.environ.get("FSSPEC_TABLE_TEST_OPTIONS", "{}")))
+
+
+def test_s3_growing_zarr_collects_only_losing_attempts(s3_zarr_dataset):
+    import numpy as np
+
+    from fsspec_data import ArrayInfo
+
+    dataset = s3_zarr_dataset
+    sink = dataset.sink(ArrayInfo(["time"], [0], "int64", chunk_shape=[2]))
+    collector = dataset.orphan_collector(retention_seconds=0.01)
+
+    def staged(value, mode):
+        writer = sink.open_writer(mode=mode)
+        writer.append(np.array([value], dtype="int64"), expected_position=writer.position, key=str(value))
+        writer.flush()
+        return writer
+
+    winner = staged(1, "create")
+    loser = staged(1, "create")
+    assert collector.collect(dry_run=False).generation is None
+    winner.commit()
+    saved = dataset.snapshot()
+    lost = loser.recovery_token.publication_id
+    with pytest.raises(OSError) as exc:
+        loser.commit()
+    assert getattr(exc.value, "kind", None) == "conflict"
+    active = staged(2, "append")
+    assert collector.collect(dry_run=False).deleted == []
+    time.sleep(0.02)
+    eligible = collector.collect().eligible
+    assert any(key.endswith("/zarr/index") for key in eligible)
+    assert any("/zarr/" in key and len(key.rsplit("/", 1)[1]) == 64 for key in eligible)
+    assert all(f"/{lost}/" in key for key in eligible)
+    assert collector.collect(dry_run=False).deleted == eligible
+    active.finish()
+    assert saved.open_group()["value"][:].tolist() == [1]
+    assert dataset.snapshot(0).open_group()["value"][:].tolist() == [1]
+    assert dataset.snapshot().open_group()["value"][:].tolist() == [1, 2]
+
+
+def test_s3_growing_zarr_publishes_multipart_chunk(s3_zarr_dataset):
+    import numpy as np
+
+    from fsspec_data import ArrayInfo
+
+    width = 5 * 1024 * 1024 + 1
+    values = np.arange(width, dtype="uint8").reshape(1, width)
+    sink = s3_zarr_dataset.sink(ArrayInfo(["time", "byte"], [0, width], "uint8", chunk_shape=[1, width]))
+    options = json.loads(os.environ.get("FSSPEC_TABLE_TEST_OPTIONS", "{}"))
+    enabled = options.get("conditional_multipart", not options.get("endpoint_url"))
+    if str(enabled).lower() == "false":
+        with pytest.raises(NotImplementedError, match="conditional multipart"), sink.open_writer() as writer:
+            writer.append(values, expected_position=0, key="first")
+        with pytest.raises(FileNotFoundError):
+            s3_zarr_dataset.snapshot()
+        return
+    with sink.open_writer() as writer:
+        writer.append(values, expected_position=0, key="first")
+    with sink.open_writer(mode="append") as writer:
+        writer.append(values, expected_position=1, key="second")
+        writer.finish()
+    np.testing.assert_array_equal(s3_zarr_dataset.snapshot(0).open_group()["value"][:], values)
+    np.testing.assert_array_equal(s3_zarr_dataset.snapshot().open_group()["value"][1], values[0])

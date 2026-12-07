@@ -1,3 +1,5 @@
+use std::io::{Read, Write};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -16,6 +18,7 @@ use fsspec_data::{CancellationToken, StreamOptions};
 use fsspec_rs::{ErrorKind, FilesystemRegistry, FsOptions, OperationError, SharedFileSystem};
 use pyo3::prelude::*;
 use serde_json::json;
+use sha2::{Digest, Sha256};
 
 use super::async_parquet::storage_error;
 use super::{lock, to_python_error, NativeBatchStream};
@@ -75,26 +78,128 @@ pub(super) struct NativeManifestTable {
 }
 impl NativeManifestTable {
     fn zarr_path(&self, id: &str) -> PyResult<String> {
-        let dir = match id.len() {
-            32 => "indexes",
-            64 => "blobs",
-            _ => return Err(invalid("invalid Zarr object id")),
+        let hex = |s: &str, n| {
+            s.len() == n
+                && s.bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         };
-        if !id
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-        {
-            return Err(invalid("invalid Zarr object id"));
+        let root = self.root.trim_end_matches('/');
+        match id.split('/').collect::<Vec<_>>().as_slice() {
+            [generation, publication, name]
+                if generation.len() == 20
+                    && generation.bytes().all(|b| b.is_ascii_digit())
+                    && generation.parse::<u64>().is_ok()
+                    && hex(publication, 32)
+                    && (*name == "index" || hex(name, 64)) =>
+            {
+                Ok(format!(
+                    "{root}/parts/{generation}/{publication}/zarr/{name}"
+                ))
+            }
+            [legacy] if hex(legacy, 32) => Ok(format!("{root}/zarr/indexes/{legacy}")),
+            [legacy] if hex(legacy, 64) => Ok(format!("{root}/zarr/blobs/{legacy}")),
+            _ => Err(invalid("invalid Zarr object id")),
         }
-        Ok(format!(
-            "{}/zarr/{dir}/{id}",
-            self.root.trim_end_matches('/')
-        ))
+    }
+}
+
+fn upload_blob(
+    fs: &SharedFileSystem,
+    path: &str,
+    source: PathBuf,
+    digest: &str,
+    size: u64,
+) -> Result<(), OperationError> {
+    use fsspec_rs::{FsError, OpenMode, OpenOptions};
+
+    let options = OpenOptions {
+        block_size: 5 * 1024 * 1024,
+        autocommit: false,
+        ..Default::default()
+    };
+    let mut input = std::fs::File::open(source).map_err(FsError::from)?;
+    let mut output = fs.open(path, OpenMode::Exclusive, Some(options))?;
+    let io_result = (|| {
+        let mut hash = Sha256::new();
+        let mut buf = vec![0; 256 * 1024];
+        let mut written = 0;
+        loop {
+            let n = input.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            output.write_all(&buf[..n])?;
+            hash.update(&buf[..n]);
+            written += n as u64;
+        }
+        if written != size || format!("{:x}", hash.finalize()) != digest {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "staged Zarr file changed",
+            ));
+        }
+        output.flush()
+    })();
+    if let Err(e) = io_result {
+        let _ = output.discard();
+        return Err(FsError::from(e).into());
+    }
+    let Err(err) = output.commit() else {
+        return Ok(());
+    };
+    let _ = output.discard();
+    if !matches!(
+        err.kind(),
+        ErrorKind::Conflict
+            | ErrorKind::AlreadyExists
+            | ErrorKind::UnknownOutcome
+            | ErrorKind::Timeout
+            | ErrorKind::Unavailable
+            | ErrorKind::Io
+    ) {
+        return Err(err.into());
+    }
+    // After an ambiguous completion or collision, read the immutable key in bounded ranges.
+    let verify = || -> Result<bool, FsError> {
+        let existing = fs.open(
+            path,
+            OpenMode::Read,
+            Some(OpenOptions {
+                block_size: 1024 * 1024,
+                ..Default::default()
+            }),
+        )?;
+        let mut hash = Sha256::new();
+        let n = std::io::copy(&mut existing.take(size.saturating_add(1)), &mut hash)?;
+        Ok(n == size && format!("{:x}", hash.finalize()) == digest)
+    };
+    match verify() {
+        Ok(true) => Ok(()),
+        Ok(false) => Err(OperationError::Detailed {
+            kind: ErrorKind::Conflict,
+            message: "immutable Zarr blob differs".into(),
+            retry_safe: false,
+        }),
+        Err(e) => Err(OperationError::Detailed {
+            kind: ErrorKind::UnknownOutcome,
+            message: format!("cannot resolve Zarr blob upload: {e}"),
+            retry_safe: false,
+        }),
     }
 }
 
 #[pymethods]
 impl NativeManifestTable {
+    fn _put_zarr_file(&self, py: Python<'_>, id: &str, source: PathBuf, size: u64) -> PyResult<()> {
+        let path = self.zarr_path(id)?;
+        let digest = id.rsplit('/').next().unwrap_or_default();
+        if digest.len() != 64 {
+            return Err(invalid("expected Zarr blob key"));
+        }
+        py.detach(|| upload_blob(&self.fs, &path, source, digest, size))
+            .map_err(storage_error)
+    }
+
     fn _put_zarr_object(&self, py: Python<'_>, id: &str, data: &[u8]) -> PyResult<()> {
         let path = self.zarr_path(id)?;
         py.detach(|| fsspec_data::sink::put_exact(&self.fs, &path, data))
