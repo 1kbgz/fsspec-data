@@ -116,5 +116,38 @@
       }
     ],
     "sha256": "a13e41c091907a0c74cef33e923d8cb9582675aadbe17292d2fe1bda2489e14d"
+  },
+  {
+    "name": "nested_list",
+    "version": 2,
+    "position": 7,
+    "metadata": {},
+    "columns": [
+      {
+        "name": "values",
+        "nullable": true,
+        "metadata": {},
+        "data_type": {
+          "List": {
+            "name": "item",
+            "data_type": "Int64",
+            "nullable": true,
+            "dict_id": 0,
+            "dict_is_ordered": false,
+            "metadata": {}
+          }
+        },
+        "values": [
+          null,
+          [],
+          [
+            0,
+            null,
+            -1
+          ]
+        ]
+      }
+    ],
+    "sha256": "a0d5ff10294b32779a597a2b900b5119e88a516b6afc7aa173e92ddac3493862"
   }
 ]
