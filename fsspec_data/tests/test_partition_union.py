@@ -194,3 +194,30 @@ def test_data_view_parquet_retains_resolution(tmp_path):
         rendered = pq.read_table(file)
     assert rendered.to_pydict() == {"value": [7, 9]}
     assert json.loads(rendered.schema.metadata[b"fsspec_data.partition_resolution"]) == source.metadata("daily")
+
+
+@pytest.mark.parametrize("registered", [True, False])
+def test_scan_selection_matches_across_sync_and_async_sources(tmp_path, registered):
+    batch = pa.record_batch({"a": [1, 2, 3], "b": [4, 5, 6]})
+    table = ManifestTable(tmp_path)
+    with table.open_writer(batch.schema) as writer:
+        writer.write_batch(batch, expected_position=0, key="first")
+    source = table.as_source("rows") if registered else PartitionUnion({"archive": {"rows": table.snapshot}})
+    request = ScanRequest(columns=["b"], row_offset=1)
+    expected = [{"b": [5, 6]}]
+    assert [b.to_pydict() for b in table.snapshot().scan(request=request)] == expected
+    assert [b.to_pydict() for b in source.scan("rows", request=request)] == expected
+
+    async def run():
+        async with await source.scan_async("rows", columns=["b"], row_offset=1) as stream:
+            assert [b.to_pydict() async for b in stream] == expected
+        async with await source.scan_async("rows", request=request) as stream:
+            assert [b.to_pydict() async for b in stream] == expected
+        with pytest.raises(ValueError, match="cannot be combined"):
+            await source.scan_async("rows", request=request, columns=["a"])
+        with pytest.raises(NotImplementedError, match="registered source"):
+            await source.scan_async("rows", read_chunk_size=1)
+        with pytest.raises(NotImplementedError, match="registered source"):
+            await source.scan_async("rows", max_range_bytes=1)
+
+    asyncio.run(run())

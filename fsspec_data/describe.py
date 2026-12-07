@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from enum import Enum
+from inspect import signature
 from typing import Any, BinaryIO
 
 import pyarrow as pa
@@ -17,7 +18,7 @@ from fsspec import AbstractFileSystem
 
 from .async_scan import AsyncDecodedBatchStream, scan_parquet_async
 from .interchange import DEFAULT_REGISTRY, DataFormat, DecodedBatchStream, _rust
-from .scan import ScanRequest
+from .scan import ScanRequest, _normalize_request
 from .sink import DataSink, DataWriter
 
 
@@ -67,6 +68,26 @@ class DataSource:
     """A backend that describes its nodes. Methods for facets a backend never offers keep
     their defaults, which raise ``FacetNotSupportedError``."""
 
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        # Preserve third-party providers that override the original plain scan hook.
+        legacy = cls.scan
+        try:
+            accepts_request = "request" in signature(legacy).parameters
+        except (TypeError, ValueError):
+            # Extension methods may have no inspectable Python signature.
+            accepts_request = False
+        if accepts_request:
+            return
+
+        def scan(self: DataSource, *args: Any, request: ScanRequest | None = None, **options: Any) -> DecodedBatchStream:
+            if request is None:
+                return legacy(self, *args, **options)
+            return DataSource.scan(self, *args, request=request, **options)
+
+        scan.__doc__ = legacy.__doc__
+        setattr(cls, scan.__name__, scan)
+
     async def watch_async(self, path: str, *, request=None, deadline=None):
         """Watch on managed workers unless a provider implements async callbacks."""
         from .registration import _NativeSource
@@ -105,10 +126,13 @@ class DataSource:
         self,
         path: str,
         *,
+        request: ScanRequest | None = None,
         batch_size: int = 1024,
         row_limit: int | None = None,
         byte_limit: int | None = None,
     ) -> DecodedBatchStream:
+        if request is not None:
+            return self.scan_request(path, _normalize_request(request), batch_size=batch_size, row_limit=row_limit, byte_limit=byte_limit)
         raise FacetNotSupportedError(path, Facet.TABLE)
 
     def scan_columns(
@@ -199,7 +223,9 @@ class DataSource:
             batch_size=batch_size,
             row_limit=row_limit,
             byte_limit=byte_limit,
+            max_range_bytes=max_range_bytes,
             max_batch_bytes=max_batch_bytes,
+            read_chunk_size=read_chunk_size,
             deadline=deadline,
         )
 
@@ -268,10 +294,13 @@ class FileDataSource(DataSource):
         self,
         path: str,
         *,
+        request: ScanRequest | None = None,
         batch_size: int = 1024,
         row_limit: int | None = None,
         byte_limit: int | None = None,
     ) -> DecodedBatchStream:
+        if request is not None:
+            return self.scan_request(path, _normalize_request(request), batch_size=batch_size, row_limit=row_limit, byte_limit=byte_limit)
         return self.scan_selected(path, batch_size=batch_size, row_limit=row_limit, byte_limit=byte_limit)
 
     def scan_columns(

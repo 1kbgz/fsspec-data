@@ -15,7 +15,7 @@ from typing import Any, Self
 import pyarrow as pa
 from fsspec import AbstractFileSystem
 
-from .scan import ScanRequest, _request_json
+from .scan import ScanRequest, _normalize_request
 from .scan_identity import ScanIdentity
 
 _rust = import_module(".fsspec_data", __package__)
@@ -147,13 +147,13 @@ async def scan_parquet_async(
     by the scan; its reads and close must be awaitable, its size known, and seeks
     must be asynchronous or operate on a cached cursor without I/O.
     """
-    request_json = _request_json(request, columns, row_offset)
+    request = _normalize_request(request, columns, row_offset)
     if deadline is not None and not math.isfinite(deadline):
         raise ValueError("deadline must be finite")
     loop = asyncio.get_running_loop()
     arguments = (
-        None if columns is None else list(columns),
-        row_offset,
+        None,
+        0,
         batch_size,
         row_limit,
         byte_limit,
@@ -175,7 +175,7 @@ async def scan_parquet_async(
             if size < 0:
                 raise ValueError("async file size must be nonnegative")
             timeout = None if deadline is None else max(0.0, deadline - loop.time())
-            native = _rust.async_parquet_file(provider, size, *arguments, timeout, request_json)
+            native = _rust.async_parquet_file(provider, size, *arguments, timeout, request._json)
         except BaseException:
             with suppress(Exception, asyncio.CancelledError):
                 await asyncio.shield(provider._close())
@@ -189,7 +189,7 @@ async def scan_parquet_async(
             raise ValueError("S3 URL must include a bucket and object key")
         options = _s3_options(storage_options)
         timeout = None if deadline is None else max(0.0, deadline - loop.time())
-        native = _rust.async_parquet_scan(bucket, f"s3://{bucket}/{key}", options, *arguments, timeout, request_json)
+        native = _rust.async_parquet_scan(bucket, f"s3://{bucket}/{key}", options, *arguments, timeout, request._json)
     return await _open_scan(native)
 
 

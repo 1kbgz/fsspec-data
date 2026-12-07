@@ -14,7 +14,7 @@ import pyarrow as pa
 
 from .describe import DataSource, Facet, Node
 from .interchange import DecodedBatchStream
-from .scan import ScanRequest
+from .scan import ScanRequest, _normalize_request
 from .scan_identity import ScanIdentity, SourceIdentity
 
 _RESOLUTION = b"fsspec_data.partition_resolution"
@@ -166,8 +166,8 @@ class PartitionUnion(DataSource):
         resolution, snapshot = self._get(path)
         return _annotate(snapshot.schema, resolution)
 
-    def scan(self, path, *, batch_size=1024, row_limit=None, byte_limit=None):
-        return self.scan_request(path, ScanRequest(), batch_size=batch_size, row_limit=row_limit, byte_limit=byte_limit)
+    def scan(self, path, *, request=None, batch_size=1024, row_limit=None, byte_limit=None):
+        return self.scan_request(path, _normalize_request(request), batch_size=batch_size, row_limit=row_limit, byte_limit=byte_limit)
 
     def scan_columns(self, path, columns, **limits):
         return self.scan_selected(path, columns=columns, **limits)

@@ -18,7 +18,7 @@ import pyarrow as pa
 
 from .async_scan import AsyncDecodedBatchStream, _s3_options
 from .interchange import DecodedBatchStream
-from .scan import ScanRequest, _request_json
+from .scan import ScanRequest, _normalize_request
 from .scan_identity import ScanIdentity, SourceIdentity
 
 _rust = import_module(".fsspec_data", __package__)
@@ -457,9 +457,9 @@ class TableSnapshot:
         A part is read in full;
         max_part_bytes bounds encoded input, not decoder allocations.
         """
-        request_json = _request_json(request, columns, row_offset)
-        identity = self._scan_identity(request or ScanRequest(columns=columns, row_offset=row_offset), batch_size, row_limit, byte_limit)
-        schema, native = self._native.scan(None if columns is None else list(columns), batch_size, row_limit, byte_limit, row_offset, request_json)
+        request = _normalize_request(request, columns, row_offset)
+        identity = self._scan_identity(request, batch_size, row_limit, byte_limit)
+        schema, native = self._native.scan(None, batch_size, row_limit, byte_limit, 0, request._json)
         return DecodedBatchStream(schema, native, identity=identity)
 
     async def scan_async(
@@ -483,18 +483,18 @@ class TableSnapshot:
         max_batch_bytes is checked
         after decoding; internal decoder allocations are not a process memory cap.
         """
-        request_json = _request_json(request, columns, row_offset)
-        identity = self._scan_identity(request or ScanRequest(columns=columns, row_offset=row_offset), batch_size, row_limit, byte_limit)
+        request = _normalize_request(request, columns, row_offset)
+        identity = self._scan_identity(request, batch_size, row_limit, byte_limit)
         schema, native = await self._native.scan_async(
-            None if columns is None else list(columns),
+            None,
             batch_size,
             row_limit,
             byte_limit,
-            row_offset,
+            0,
             max_batch_bytes,
             read_chunk_size,
             _timeout(deadline),
-            request_json,
+            request._json,
         )
         return AsyncDecodedBatchStream(schema, _AsyncTableNative(native), identity)
 

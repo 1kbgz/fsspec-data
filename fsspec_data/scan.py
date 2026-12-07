@@ -91,11 +91,11 @@ class FilterPlan:
         return json.loads(self._json)["residual"]
 
 
-def _request_json(request: ScanRequest | None, columns: Sequence[str] | None, row_offset: int) -> str | None:
+def _normalize_request(request: ScanRequest | None, columns: Sequence[str] | None = None, row_offset: int = 0) -> ScanRequest:
     if request is None:
-        return None
+        return ScanRequest(columns=columns, row_offset=row_offset)
     if not isinstance(request, ScanRequest):
         raise TypeError("request must be a ScanRequest")
     if columns is not None or row_offset != 0:
         raise ValueError("request cannot be combined with columns or row_offset")
-    return request._json
+    return request

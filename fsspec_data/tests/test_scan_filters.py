@@ -21,14 +21,14 @@ class TableSource(DataSource):
     def schema(self, path):
         return self.table.schema
 
-    def scan(self, path, *, batch_size=1024, row_limit=None, byte_limit=None):
+    def scan(self, path, *, batch_size=1024, row_limit=None, byte_limit=None):  # ty: ignore[incompatible-method-override]  # legacy provider
         self.reads.append((row_limit, byte_limit))
         assert row_limit is None and byte_limit is None
         return iter(self.table.to_batches(max_chunksize=batch_size))
 
 
 def collect(source, request, **options):
-    stream = source.scan_request("rows", request, **options)
+    stream = source.scan("rows", request=request, **options)
     return pa.Table.from_batches(list(stream), schema=stream.schema)
 
 
@@ -46,7 +46,7 @@ def test_parquet_matches_arrow_filtering(tmp_path, table, operation, statistics)
     kernels = {"eq": "equal", "ne": "not_equal", "lt": "less", "le": "less_equal", "gt": "greater", "ge": "greater_equal"}
     for value in [-1, 0, 1, 9, 10, 11, 12, 20, 21, 22, 23]:
         request = ScanRequest(columns=["label", "label"], row_offset=1, filter=comparison("n", operation, value))
-        stream = source.scan_request(str(path), request, batch_size=1, row_limit=2)
+        stream = source.scan(str(path), request=request, batch_size=1, row_limit=2)
         actual = pa.Table.from_batches(list(stream), schema=stream.schema)
         expected = table.filter(pc.call_function(kernels[operation], [table["n"], pa.scalar(value)])).slice(1, 2).select(["label", "label"])
         assert actual.equals(expected)
@@ -201,6 +201,14 @@ def test_source_errors_are_not_hidden(table):
 
     with pytest.raises(OSError, match="read failed"):
         collect(Failing(table), ScanRequest(filter=comparison("n", "gt", 100)))
+
+
+def test_legacy_provider_can_name_its_request_argument(table):
+    class Provider(TableSource):
+        def scan_request(self, path, selection, **options):  # ty: ignore[lost-keyword-for-regular-parameter]  # legacy hook
+            return super().scan_request(path, selection, **options)
+
+    assert collect(Provider(table), ScanRequest(columns=["label"], row_offset=2), row_limit=1).to_pydict() == {"label": ["c"]}
 
 
 def test_sink_wrapper_preserves_request_dispatch(table):

@@ -54,7 +54,7 @@ def test_rust_replacement_is_visible_to_python(extension):
 def test_structured_scans_across_existing_registry_abi(extension):
     source, path = open_source("rust-fixture://rows")
     request = ScanRequest(filter={"op": "compare", "column": "value", "comparison": "gt", "value": 1})
-    assert source.scan_request(path, request, row_limit=1).collect().batches[0].to_pydict() == {"value": [2]}
+    assert source.scan(path, request=request, row_limit=1).collect().batches[0].to_pydict() == {"value": [2]}
 
     class Rows(DataSource):
         def schema(self, path):

@@ -244,6 +244,7 @@ pages = [
     "docs/how-to-write-view-files.md",
     "docs/manifest-tables.md",
     "docs/api.md",
+    "docs/extensions.md",
     "docs/resources.md",
     "docs/explanation.md",
 ]

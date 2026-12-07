@@ -102,7 +102,11 @@ class SinkDataSource(DataSource):
     def schema(self, path: str) -> pa.Schema:
         return self.source.schema(path)
 
-    def scan(self, path: str, *, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None) -> DecodedBatchStream:
+    def scan(
+        self, path: str, *, request: ScanRequest | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None
+    ) -> DecodedBatchStream:
+        if request is not None:
+            return self.source.scan(path, request=request, batch_size=batch_size, row_limit=row_limit, byte_limit=byte_limit)
         return self.source.scan(path, batch_size=batch_size, row_limit=row_limit, byte_limit=byte_limit)
 
     def scan_columns(

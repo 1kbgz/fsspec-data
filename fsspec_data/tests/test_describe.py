@@ -92,7 +92,7 @@ class Catalog(DataSource):
     def schema(self, path):
         return self.curves.schema
 
-    def scan(self, path, *, batch_size=1024, row_limit=None, byte_limit=None):
+    def scan(self, path, *, batch_size=1024, row_limit=None, byte_limit=None):  # ty: ignore[incompatible-method-override]  # legacy provider
         return iter(self.curves.to_batches())
 
     def metadata(self, path):
