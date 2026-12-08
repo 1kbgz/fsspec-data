@@ -25,7 +25,7 @@ crc32fast = "1"
 flate2 = "1"
 snap = "1"
 zstd = "0.14"
-fsspec_rs = "0.4.0"
+fsspec_rs = "0.5.0"
 futures = { version = "0.3", default-features = false, features = ["std", "executor", "async-await"] }
 futures-timer = "3"
 parquet = { version = "60.1.0", features = ["arrow", "async"] }
