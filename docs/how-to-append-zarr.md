@@ -73,6 +73,35 @@ its checksum column and the uncompressed chunk. NumPy, Arrow, Zarr and Parquet
 can allocate additional working memory. Publication and recovery cover writer
 process failures on local storage.
 
+## Correct published values
+
+Pin the generation you inspected and pass positional slices by dimension name.
+For example, to correct the second asset at two time steps on an existing
+`GrowingZarr` dataset:
+
+```python
+before = dataset.snapshot()
+receipt = dataset.write_region(
+    {"time": slice(1, 3), "asset": slice(1, 2)},
+    np.array([[4.25], [6.25]], dtype=before.layout.dtype),
+    expected_generation=before.generation,
+)
+after = dataset.snapshot(receipt.recovery.generation)
+```
+
+Use a NumPy array with the exact shape and dtype of the region. Omitted dimensions
+select their full extent. Slices must be nonempty, in bounds and have unit stride.
+The correction preserves shape, coordinates and completion status. Pinned readers
+can still read the old values. A watch on the old table ends with
+`WatchEnd.REPLACED`. Start a fresh watch to consume the corrected data.
+
+If another writer publishes first, inspect the latest generation before retrying.
+If publication raises an error of kind `unknown_outcome`, use
+`dataset.recover(error.recovery_token, retry=True)` to resolve it.
+Each correction copies the affected chunks and rewrites the row checksum journal.
+Local generations share untouched chunks through hard links. S3 generations
+reference the existing blobs for those chunks.
+
 ## Publish to S3
 
 Pass an S3 URL to `GrowingZarr` and use the same writer, snapshot and watch methods.
