@@ -12,11 +12,12 @@ crate-type = ["cdylib"]
 [dependencies]
 bytes = "1"
 tempfile = "3"
+sha2 = "0.10"
 parquet = { version = "60.1.0", features = ["arrow"] }
 fsspec_data = { path = "./rust", version = "*" }
 arrow = { version = "60.1.0", features = ["pyarrow"] }
 arrow-avro = { version = "60.1.0", default-features = false }
-fsspec_rs = "0.4.0"
+fsspec_rs = "0.5.0"
 futures = { version = "0.3", default-features = false, features = ["std"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 tokio = { version = "1", features = ["sync", "rt", "time"] }

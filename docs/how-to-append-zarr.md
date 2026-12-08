@@ -90,7 +90,7 @@ generation = dataset.snapshot().generation
 group = dataset.snapshot(generation).open_group()
 ```
 
-S3 stores each Zarr object under its SHA-256 and each generation has an immutable index.
+Each writer stores new blobs under its publication ID and their SHA-256. Each generation has an immutable index.
 Appending stages changed files in a local temporary directory. If the previous generation
 ends mid-chunk, the writer downloads that chunk before extending it. Full chunks and
 coordinate objects are shared across generations. Publication creates the journal manifest
@@ -98,5 +98,21 @@ after the blobs and index are durable. Reopen a generation through `open_group()
 `as_source()`. On S3, a snapshot's `path` identifies its index.
 
 The index is limited to 8 MiB. Staging requires local disk space for objects changed since
-the last commit. Failed attempts may leave unreferenced S3 objects. Readers discover
-generations from manifests and never list the bucket.
+the last commit, plus temporary space for the exclusive upload of one blob. Uploads use
+5 MiB parts. For a custom endpoint, set `conditional_multipart=True` in `storage_options`
+only after verifying it honors create-if-absent at multipart completion. Larger blobs
+require this support. Readers discover generations through the journal.
+
+To reclaim a failed writer's objects, keep a collector alive between sweeps:
+
+```python
+collector = dataset.orphan_collector(retention_seconds=24 * 60 * 60)
+collector.collect()  # Start observing abandoned attempts.
+# After retention, inspect the eligible keys, then delete them.
+candidates = collector.collect().eligible
+removed = collector.collect(dry_run=False).deleted
+```
+
+A writer's files become eligible only after another writer publishes that generation.
+The collector keeps every winning attempt, including intermediate blobs it flushed, and
+leaves legacy shared blobs and indexes intact. Old snapshots remain readable after cleanup.

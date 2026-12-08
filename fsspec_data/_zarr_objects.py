@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import re
 from pathlib import PurePosixPath
 
 from fsspec import AbstractFileSystem
@@ -15,13 +16,19 @@ class PinnedZarrFiles(AbstractFileSystem):
 
     cachable = False
 
-    def __init__(self, native, publication):
+    def __init__(self, native, generation, publication):
         super().__init__()
         self.native = native
+        owner = f"{generation:020}/{publication}"
+        self.index_path = f"parts/{owner}/zarr/index"
         try:
-            raw = native._read_zarr_object(publication, _INDEX_LIMIT)
-        except FileNotFoundError as exc:
-            raise OSError("missing published Zarr index") from exc
+            raw = native._read_zarr_object(f"{owner}/index", _INDEX_LIMIT)
+        except FileNotFoundError:
+            self.index_path = f"zarr/indexes/{publication}"
+            try:
+                raw = native._read_zarr_object(publication, _INDEX_LIMIT)
+            except FileNotFoundError as exc:
+                raise OSError("missing published Zarr index") from exc
         self.entries = json.loads(raw)
         if not isinstance(self.entries, dict) or not {"value/zarr.json", "zarr.json"} <= self.entries.keys():
             raise OSError("invalid Zarr index")
@@ -30,15 +37,15 @@ class PinnedZarrFiles(AbstractFileSystem):
                 raise OSError("invalid Zarr key in index")
             if not isinstance(entry, list) or len(entry) != 2:
                 raise OSError("invalid Zarr blob reference")
-            digest, size = entry
-            if (
-                not isinstance(digest, str)
-                or len(digest) != 64
-                or any(c not in "0123456789abcdef" for c in digest)
-                or type(size) is not int
-                or size < 0
-            ):
+            object_id, size = entry
+            if not isinstance(object_id, str) or type(size) is not int or size < 0:
                 raise OSError("invalid Zarr blob reference")
+            match = re.fullmatch(r"(?:(\d{20})/([0-9a-f]{32})/)?[0-9a-f]{64}", object_id, flags=re.ASCII)
+            if not match:
+                raise OSError("invalid Zarr blob reference")
+            number, attempt = match.groups()
+            if number and (int(number) > generation or (int(number) == generation and attempt != publication)):
+                raise OSError("invalid Zarr blob owner")
 
     def ls(self, path, detail=True, **kwargs):
         prefix = path.strip("/")
@@ -63,29 +70,32 @@ class PinnedZarrFiles(AbstractFileSystem):
         key = path.strip("/")
         if key not in self.entries:
             raise FileNotFoundError(path)
-        digest, size = self.entries[key]
+        object_id, size = self.entries[key]
         try:
-            data = self.native._read_zarr_object(digest, size)
+            data = self.native._read_zarr_object(object_id, size)
         except FileNotFoundError as exc:
             raise OSError(f"missing published Zarr blob for {key}") from exc
-        if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
+        if len(data) != size or hashlib.sha256(data).hexdigest() != object_id.rsplit("/", 1)[-1]:
             raise OSError(f"invalid published Zarr blob for {key}")
         return io.BytesIO(data)
 
 
-def upload_stage(native, root, entries, publication=None):
-    known = {digest for digest, _ in entries.values()}
+def upload_stage(native, root, entries, token, *, publish=False):
+    owner = f"{token.generation:020}/{token.publication_id}"
+    known = {entry[0].rsplit("/", 1)[-1]: entry for entry in entries.values()}
     for path in root.rglob("*"):
         if path.is_file():
             key = path.relative_to(root).as_posix()
-            data = path.read_bytes()
-            digest = hashlib.sha256(data).hexdigest()
+            with path.open("rb") as staged:
+                digest = hashlib.file_digest(staged, "sha256").hexdigest()
             if digest not in known:
-                native._put_zarr_object(digest, data)
-                known.add(digest)
-            entries[key] = [digest, len(data)]
-    if publication is not None:
+                size = path.stat().st_size
+                object_id = f"{owner}/{digest}"
+                native._put_zarr_file(object_id, path, size)
+                known[digest] = [object_id, size]
+            entries[key] = known[digest]
+    if publish:
         index = json.dumps(entries, sort_keys=True, separators=(",", ":")).encode()
         if len(index) > _INDEX_LIMIT:
             raise ValueError("Zarr index exceeds 8 MiB")
-        native._put_zarr_object(publication, index)
+        native._put_zarr_object(f"{owner}/index", index)

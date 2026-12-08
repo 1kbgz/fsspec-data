@@ -152,6 +152,7 @@ impl OrphanCollector {
             return Err(error(ErrorKind::Invalid, "cleanup history limit exceeded"));
         }
         let mut protected = BTreeSet::new();
+        let mut winners = Vec::new();
         let mut parent: Option<(Manifest, Checksum)> = None;
         for generation in 0..=boundary {
             let bytes = bounded_read(
@@ -199,6 +200,13 @@ impl OrphanCollector {
                     ));
                 }
             }
+            winners.push(
+                manifest
+                    .schema
+                    .metadata()
+                    .contains_key("fsspec_data.growing_zarr.v1")
+                    .then(|| manifest.publication_id.clone()),
+            );
             parent = Some((manifest, checksum));
         }
         if parent.as_ref().map(|p| p.1) != Some(snapshot.checksum()) {
@@ -246,6 +254,25 @@ impl OrphanCollector {
                         continue;
                     };
                     let key = format!("{attempt_key}/{name}");
+                    if file.is_dir()
+                        && name == "zarr"
+                        && self.fs.protocol().contains(&"s3")
+                        && winners[generation as usize]
+                            .as_deref()
+                            .is_some_and(|winner| id != winner)
+                    {
+                        // Writers reuse blobs only from their published ancestors or own attempt.
+                        for blob in self.list(&key, &mut remaining)? {
+                            if let Some(name) = self.child_name(&blob, &key) {
+                                if blob.is_file()
+                                    && (name == "index"
+                                        || Checksum::try_from(name.to_owned()).is_ok())
+                                {
+                                    files.insert(format!("{key}/{name}"), blob);
+                                }
+                            }
+                        }
+                    }
                     if file.is_file() && part_generation(&key).is_ok() && !protected.contains(&key)
                     {
                         files.insert(key, file);
