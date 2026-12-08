@@ -85,6 +85,22 @@ jobs:
         run: make coverage
         if: matrix.target == 'native'
 
+      - name: Test S3 Zarr publication and cleanup
+        if: matrix.platform.name == 'ubuntu-24.04'
+        env:
+          AWS_ACCESS_KEY_ID: minioadmin
+          AWS_SECRET_ACCESS_KEY: minioadmin
+          AWS_DEFAULT_REGION: us-east-1
+          FSSPEC_TABLE_TEST_URL: s3://zarr-tests/ci
+          FSSPEC_TABLE_TEST_OPTIONS: '{"endpoint_url":"http://127.0.0.1:9000","region":"us-east-1","key":"minioadmin","secret":"minioadmin","conditional_multipart":true}'
+        run: |
+          docker run --detach --name zarr-minio -p 127.0.0.1:9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin \
+            bitnamilegacy/minio:2025.5.24@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+          curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:9000/minio/health/ready
+          aws --endpoint-url http://127.0.0.1:9000 s3api create-bucket --bucket zarr-tests
+          python -m pytest fsspec_data/tests/test_cleanup.py -q -o addopts='' --cov=fsspec_data --cov-append --cov-report=xml
+
       - name: Test shared data registry
         shell: bash
         run: |
