@@ -20,6 +20,9 @@ Functions
    fsspec_data.tests.test_cleanup.test_local_unchanged_files_future_attempts_and_symlinks
    fsspec_data.tests.test_cleanup.test_invalid_retention
    fsspec_data.tests.test_cleanup.test_new_collector_resets_retention_and_empty_namespace_is_untouched
+   fsspec_data.tests.test_cleanup.s3_zarr_dataset
+   fsspec_data.tests.test_cleanup.test_s3_growing_zarr_collects_only_losing_attempts
+   fsspec_data.tests.test_cleanup.test_s3_growing_zarr_publishes_multipart_chunk
 
 
 Module Contents
@@ -36,4 +39,10 @@ Module Contents
 .. py:function:: test_invalid_retention(tmp_path, retention)
 
 .. py:function:: test_new_collector_resets_retention_and_empty_namespace_is_untouched(tmp_path)
+
+.. py:function:: s3_zarr_dataset()
+
+.. py:function:: test_s3_growing_zarr_collects_only_losing_attempts(s3_zarr_dataset)
+
+.. py:function:: test_s3_growing_zarr_publishes_multipart_chunk(s3_zarr_dataset)
 

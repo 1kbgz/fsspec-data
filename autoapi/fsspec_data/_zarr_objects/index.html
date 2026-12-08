@@ -540,6 +540,9 @@
     <a href="#fsspec_data._zarr_objects.PinnedZarrFiles.native">PinnedZarrFiles.native</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFiles.index_path">PinnedZarrFiles.index_path</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data._zarr_objects.PinnedZarrFiles.entries">PinnedZarrFiles.entries</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -598,7 +601,7 @@
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data._zarr_objects.upload_stage" title="fsspec_data._zarr_objects.upload_stage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">upload_stage</span></code></a>(native, root, entries[, publication])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data._zarr_objects.upload_stage" title="fsspec_data._zarr_objects.upload_stage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">upload_stage</span></code></a>(native, root, entries, token, *[, publish])</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -613,7 +616,7 @@
 
 <dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data._zarr_objects.PinnedZarrFiles">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data._zarr_objects.</span></span><span class="sig-name descname"><span class="pre">PinnedZarrFiles</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">native</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">publication</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/_zarr_objects.html#PinnedZarrFiles"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data._zarr_objects.PinnedZarrFiles" title="Link to this definition">¶</a></dt>
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data._zarr_objects.</span></span><span class="sig-name descname"><span class="pre">PinnedZarrFiles</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">native</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">generation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">publication</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/_zarr_objects.html#PinnedZarrFiles"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data._zarr_objects.PinnedZarrFiles" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec.AbstractFileSystem</span></code></p>
 <p>Resolve logical Zarr keys against a single published index.</p>
 <p>Create and configure file-system instance</p>
@@ -650,6 +653,11 @@ storing this instance.</p></li>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data._zarr_objects.PinnedZarrFiles.native">
 <span class="sig-name descname"><span class="pre">native</span></span><a class="headerlink" href="#fsspec_data._zarr_objects.PinnedZarrFiles.native" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data._zarr_objects.PinnedZarrFiles.index_path">
+<span class="sig-name descname"><span class="pre">index_path</span></span><a class="headerlink" href="#fsspec_data._zarr_objects.PinnedZarrFiles.index_path" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -709,7 +717,7 @@ the result of <code class="docutils literal notranslate"><span class="pre">info(
 
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data._zarr_objects.upload_stage">
-<span class="sig-prename descclassname"><span class="pre">fsspec_data._zarr_objects.</span></span><span class="sig-name descname"><span class="pre">upload_stage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">native</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">entries</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">publication</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/_zarr_objects.html#upload_stage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data._zarr_objects.upload_stage" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">fsspec_data._zarr_objects.</span></span><span class="sig-name descname"><span class="pre">upload_stage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">native</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">entries</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">publish</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/_zarr_objects.html#upload_stage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data._zarr_objects.upload_stage" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </section>
@@ -771,6 +779,9 @@ the result of <code class="docutils literal notranslate"><span class="pre">info(
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data._zarr_objects.PinnedZarrFiles.native">PinnedZarrFiles.native</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFiles.index_path">PinnedZarrFiles.index_path</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data._zarr_objects.PinnedZarrFiles.entries">PinnedZarrFiles.entries</a>

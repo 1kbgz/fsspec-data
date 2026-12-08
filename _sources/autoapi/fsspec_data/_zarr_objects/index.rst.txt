@@ -40,7 +40,7 @@ Module Contents
    :value: 8388608
 
 
-.. py:class:: PinnedZarrFiles(native, publication)
+.. py:class:: PinnedZarrFiles(native, generation, publication)
 
    Bases: :py:obj:`fsspec.AbstractFileSystem`
 
@@ -82,6 +82,9 @@ Module Contents
 
 
    .. py:attribute:: native
+
+
+   .. py:attribute:: index_path
 
 
    .. py:attribute:: entries
@@ -132,5 +135,5 @@ Module Contents
 
 
 
-.. py:function:: upload_stage(native, root, entries, publication=None)
+.. py:function:: upload_stage(native, root, entries, token, *, publish=False)
 

@@ -607,15 +607,28 @@ process failures on local storage.</p>
 <span class="n">group</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(</span><span class="n">generation</span><span class="p">)</span><span class="o">.</span><span class="n">open_group</span><span class="p">()</span>
 </pre></div>
 </div>
-<p>S3 stores each Zarr object under its SHA-256 and each generation has an immutable index.
+<p>Each writer stores new blobs under its publication ID and their SHA-256. Each generation has an immutable index.
 Appending stages changed files in a local temporary directory. If the previous generation
 ends mid-chunk, the writer downloads that chunk before extending it. Full chunks and
 coordinate objects are shared across generations. Publication creates the journal manifest
 after the blobs and index are durable. Reopen a generation through <code class="docutils literal notranslate"><span class="pre">open_group()</span></code> or
 <code class="docutils literal notranslate"><span class="pre">as_source()</span></code>. On S3, a snapshot’s <code class="docutils literal notranslate"><span class="pre">path</span></code> identifies its index.</p>
 <p>The index is limited to 8 MiB. Staging requires local disk space for objects changed since
-the last commit. Failed attempts may leave unreferenced S3 objects. Readers discover
-generations from manifests and never list the bucket.</p>
+the last commit, plus temporary space for the exclusive upload of one blob. Uploads use
+5 MiB parts. For a custom endpoint, set <code class="docutils literal notranslate"><span class="pre">conditional_multipart=True</span></code> in <code class="docutils literal notranslate"><span class="pre">storage_options</span></code>
+only after verifying it honors create-if-absent at multipart completion. Larger blobs
+require this support. Readers discover generations through the journal.</p>
+<p>To reclaim a failed writer’s objects, keep a collector alive between sweeps:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">collector</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">orphan_collector</span><span class="p">(</span><span class="n">retention_seconds</span><span class="o">=</span><span class="mi">24</span> <span class="o">*</span> <span class="mi">60</span> <span class="o">*</span> <span class="mi">60</span><span class="p">)</span>
+<span class="n">collector</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>  <span class="c1"># Start observing abandoned attempts.</span>
+<span class="c1"># After retention, inspect the eligible keys, then delete them.</span>
+<span class="n">candidates</span> <span class="o">=</span> <span class="n">collector</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span><span class="o">.</span><span class="n">eligible</span>
+<span class="n">removed</span> <span class="o">=</span> <span class="n">collector</span><span class="o">.</span><span class="n">collect</span><span class="p">(</span><span class="n">dry_run</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">deleted</span>
+</pre></div>
+</div>
+<p>A writer’s files become eligible only after another writer publishes that generation.
+The collector keeps every winning attempt, including intermediate blobs it flushed, and
+leaves legacy shared blobs and indexes intact. Old snapshots remain readable after cleanup.</p>
 </section>
 </section>
 

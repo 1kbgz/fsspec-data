@@ -585,6 +585,9 @@
     <a href="#fsspec_data.growing_zarr.GrowingZarr.snapshot">GrowingZarr.snapshot()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.growing_zarr.GrowingZarr.orphan_collector">GrowingZarr.orphan_collector()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.growing_zarr.GrowingZarr.sink">GrowingZarr.sink()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -951,6 +954,12 @@
 <dt class="sig sig-object py" id="fsspec_data.growing_zarr.GrowingZarr.snapshot">
 <span class="sig-name descname"><span class="pre">snapshot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">generation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.snapshot"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.GrowingZarr.snapshot" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.growing_zarr.GrowingZarr.orphan_collector">
+<span class="sig-name descname"><span class="pre">orphan_collector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">retention_seconds</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_generations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">256</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_entries</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100000</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.orphan_collector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.GrowingZarr.orphan_collector" title="Link to this definition">¶</a></dt>
+<dd><p>Track abandoned journal parts and S3 Zarr objects in closed generations.</p>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.growing_zarr.GrowingZarr.sink">
@@ -1360,6 +1369,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.growing_zarr.GrowingZarr.snapshot">GrowingZarr.snapshot()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.growing_zarr.GrowingZarr.orphan_collector">GrowingZarr.orphan_collector()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.growing_zarr.GrowingZarr.sink">GrowingZarr.sink()</a>

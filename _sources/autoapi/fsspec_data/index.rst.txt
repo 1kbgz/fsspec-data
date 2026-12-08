@@ -761,6 +761,12 @@ Package Contents
    .. py:method:: snapshot(generation=None)
 
 
+   .. py:method:: orphan_collector(*, retention_seconds, max_generations=256, max_entries=100000)
+
+      Track abandoned journal parts and S3 Zarr objects in closed generations.
+
+
+
    .. py:method:: sink(layout)
 
       Configure a sink with an empty append dimension and fixed trailing axes.

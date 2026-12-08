@@ -222,7 +222,8 @@ in-memory and bound to this filesystem instance and table root.
 
 Before deletion, cleanup validates the complete manifest chain from zero through its
 boundary and protects parts referenced by any generation, plus winning candidate descriptors.
-It lists only the fixed `parts/<generation>/<attempt>/<filename>` layout. Future generations,
+It lists `parts/<generation>/<attempt>/<filename>`. For S3 growing Zarr tables, it also
+lists the `zarr/` directory of losing attempts and recognizes the index and SHA-256 blob names. Future generations,
 manifests, completion markers, directories, symlinks and malformed keys are not removed.
 The namespace must be managed exclusively by protocol-compliant writers; replacing published
 manifests, changing part contents, introducing filesystem aliases, and independent lifecycle

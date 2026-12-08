@@ -819,7 +819,8 @@ a failed sweep, or a new collector resets the relevant observations. Observation
 in-memory and bound to this filesystem instance and table root.</p>
 <p>Before deletion, cleanup validates the complete manifest chain from zero through its
 boundary and protects parts referenced by any generation, plus winning candidate descriptors.
-It lists only the fixed <code class="docutils literal notranslate"><span class="pre">parts/&lt;generation&gt;/&lt;attempt&gt;/&lt;filename&gt;</span></code> layout. Future generations,
+It lists <code class="docutils literal notranslate"><span class="pre">parts/&lt;generation&gt;/&lt;attempt&gt;/&lt;filename&gt;</span></code>. For S3 growing Zarr tables, it also
+lists the <code class="docutils literal notranslate"><span class="pre">zarr/</span></code> directory of losing attempts and recognizes the index and SHA-256 blob names. Future generations,
 manifests, completion markers, directories, symlinks and malformed keys are not removed.
 The namespace must be managed exclusively by protocol-compliant writers; replacing published
 manifests, changing part contents, introducing filesystem aliases, and independent lifecycle
