@@ -615,3 +615,26 @@ def test_zarr_legacy_index_and_blob(s3_store):
     files = PinnedZarrFiles(native, 0, publication)
     assert files.index_path == f"zarr/indexes/{publication}"
     assert files.cat_file("value/zarr.json") == data
+
+
+def test_s3_zarr_region_shares_untouched_blobs(s3_store):
+    _, state, options = s3_store
+    dataset = GrowingZarr("s3://test/correction", storage_options=options)
+    sink = dataset.sink(ArrayInfo(["time"], [0], "int64", chunk_shape=[2]))
+    values = np.arange(7, dtype="int64")
+    with sink.open_writer() as writer:
+        writer.append(values, expected_position=0, key="base")
+    original = dataset.snapshot()
+    state["lose_ack"] = True
+    with pytest.raises(OSError) as error:
+        dataset.write_region({"time": slice(3, 5)}, np.array([-1, -2], dtype="int64"), expected_generation=original.generation)
+    assert getattr(error.value, "kind", None) == "unknown_outcome"
+    state.update(lose_ack=False, hide_manifest=False)
+    receipt = dataset.recover(vars(error.value)["recovery_token"])
+    assert receipt.progress == len(values)
+    latest = dataset.snapshot()
+    np.testing.assert_array_equal(original.open_group()["value"][:], values)
+    np.testing.assert_array_equal(latest.open_group()["value"][:], [0, 1, 2, -1, -2, 5, 6])
+    for i in range(4):
+        key = f"value/c/{i}"
+        assert (original._files.entries[key] == latest._files.entries[key]) == (i in (0, 3))

@@ -245,3 +245,90 @@ def test_registered_source_exposes_published_array_and_watch(tmp_path):
     with source.watch(path) as watch:
         watch.cancel()
         assert list(watch) == [] and watch.end_reason == WatchEnd.CANCELLED
+
+
+@pytest.mark.parametrize("complete", [False, True])
+def test_region_preserves_pinned_values_and_chunk_links(tmp_path, complete):
+    dataset = GrowingZarr(tmp_path)
+    values = np.arange(14, dtype="int64").reshape(7, 2)
+    with dataset.sink(layout()).open_writer() as writer:
+        writer.append(values, expected_position=0, key="base")
+        if complete:
+            writer.finish()
+    pinned = dataset.snapshot()
+    with dataset.watch() as watch:
+        checkpoint = next(watch).position
+    patch = np.full((3, 1), -1, dtype=values.dtype)
+    region = {"asset": slice(1, 2), "time": slice(3, 6)}
+    receipt = dataset.write_region(region, patch, expected_generation=pinned.generation)
+    assert receipt.progress == 7 and receipt.complete == complete
+    expected = values.copy()
+    expected[3:6, 1:2] = patch
+    latest = dataset.snapshot()
+    np.testing.assert_array_equal(pinned.open_group()["value"][:], values)
+    np.testing.assert_array_equal(latest.as_source().read_array("value").to_numpy(), expected)
+    for i in range(4):
+        key = f"value/c/{i}/0"
+        assert os.path.samefile(pinned.path / key, latest.path / key) == (i in (0, 3))
+    with dataset.watch(request=WatchRequest(batch_size=7)) as watch:
+        np.testing.assert_array_equal(next(watch).batch.column(0).to_numpy_ndarray(), expected)
+    if not complete:
+        with dataset.watch(request=WatchRequest(start=checkpoint)) as resumed:
+            assert list(resumed) == [] and resumed.end_reason == WatchEnd.REPLACED
+        with dataset.sink(layout()).open_writer(mode="append") as writer:
+            writer.append(values[:1], expected_position=7, key="another")
+        np.testing.assert_array_equal(latest.open_group()["value"][:], expected)
+    with pytest.raises(OSError) as error:
+        dataset.write_region(region, patch, expected_generation=pinned.generation)
+    assert getattr(error.value, "kind", None) == "conflict"
+
+
+def test_invalid_regions_leave_generation_unchanged(tmp_path):
+    dataset = GrowingZarr(tmp_path)
+    values = np.ones((2, 2), dtype="int64")
+    with dataset.sink(layout()).open_writer() as writer:
+        writer.append(values, expected_position=0, key="base")
+    pinned = dataset.snapshot()
+    for selection, replacement in [
+        ({"unknown": slice(None)}, values),
+        ({"time": slice(0, 3)}, values),
+        ({"time": slice(1, 1)}, values),
+        ({"time": slice(None, None, 2)}, values),
+        ({}, values[:1]),
+        ({}, values.astype("float32")),
+    ]:
+        with pytest.raises(ValueError):
+            dataset.write_region(selection, replacement, expected_generation=pinned.generation)
+    assert dataset.snapshot() == pinned
+
+
+def test_competing_region_writes_publish_once(tmp_path, monkeypatch):
+    dataset = GrowingZarr(tmp_path)
+    values = np.arange(8, dtype="int64").reshape(4, 2)
+    with dataset.sink(layout()).open_writer() as writer:
+        writer.append(values, expected_position=0, key="base")
+    base = dataset.snapshot()
+    barrier = Barrier(2)
+    journal_type = type(writer._journal)
+    commit = journal_type.commit
+
+    def wait_and_commit(self):
+        barrier.wait(timeout=10)
+        return commit(self)
+
+    monkeypatch.setattr(journal_type, "commit", wait_and_commit)
+
+    def correct(value):
+        try:
+            dataset.write_region({"time": slice(1, 2)}, np.full_like(values[:1], value), expected_generation=base.generation)
+            return value
+        except OSError as error:
+            assert getattr(error, "kind", None) == "conflict"
+            return None
+
+    with ThreadPoolExecutor(2) as pool:
+        winners = [v for v in pool.map(correct, [17, 42]) if v is not None]
+    assert len(winners) == 1
+    np.testing.assert_array_equal(base.open_group()["value"][:], values)
+    values[1] = winners[0]
+    np.testing.assert_array_equal(dataset.read_array("value").to_numpy(), values)

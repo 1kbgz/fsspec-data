@@ -106,7 +106,9 @@ class GrowingZarr(DataSource):
         self._journal = ManifestTable(journal, storage_options=storage_options)
 
     def snapshot(self, generation=None):
-        snap = self._journal.snapshot(generation)
+        return self._snapshot(self._journal.snapshot(generation))
+
+    def _snapshot(self, snap):
         layout = ArrayInfo(**json.loads(snap.schema.metadata[_LAYOUT]))
         publication = snap.metadata["publication_id"]
         if self._s3:
@@ -115,6 +117,44 @@ class GrowingZarr(DataSource):
             return ZarrSnapshot(path, snap.generation, snap.progress, snap.complete, layout, files)
         path = self.root / "versions" / publication
         return ZarrSnapshot(path, snap.generation, snap.progress, snap.complete, layout)
+
+    def write_region(self, selection, values, *, expected_generation, options=None):
+        """Publish a rectangular correction to an existing generation."""
+        import numpy as np
+
+        if type(expected_generation) is not int or expected_generation < 0:
+            raise ValueError("expected_generation must be a nonnegative integer")
+        journal = self._journal.snapshot(expected_generation)
+        base = self._snapshot(journal)
+        layout = base.layout
+        shape = (base.progress, *layout.shape[1:])
+        if not isinstance(selection, dict) or selection.keys() - set(layout.dimensions):
+            raise ValueError("select slices by dimension name")
+        region = []
+        for name, size in zip(layout.dimensions, shape):
+            bounds = selection.get(name, slice(None))
+            if not isinstance(bounds, slice) or bounds.step not in (None, 1):
+                raise ValueError("a region requires contiguous slices")
+            start = 0 if bounds.start is None else bounds.start
+            stop = size if bounds.stop is None else bounds.stop
+            if not isinstance(start, int) or not isinstance(stop, int) or not 0 <= start < stop <= size:
+                raise ValueError(f"region outside dimension {name}")
+            region.append(slice(start, stop))
+        if not isinstance(values, np.ndarray) or values.dtype != np.dtype(layout.dtype) or values.shape != tuple(b.stop - b.start for b in region):
+            raise ValueError("values must match the region shape and dtype")
+        if options is None:
+            options = SinkOptions(partition_values=journal.metadata["partition_values"])
+        writer = self.sink(layout).open_writer(mode="replace", options=options)
+        try:
+            if writer.recovery_token.generation != expected_generation + 1:
+                error = OSError("array generation changed before correction")
+                vars(error).update(kind="conflict", retry_safe=False)
+                raise error
+            writer._write_region(base, journal, region, values)
+        except BaseException:
+            writer.abort()
+            raise
+        return writer.finish() if base.complete else writer.commit()
 
     def orphan_collector(self, *, retention_seconds, max_generations=256, max_entries=100_000):
         """Track abandoned journal parts and S3 Zarr objects in closed generations."""
@@ -327,7 +367,7 @@ class ZarrWriter:
     def recovery_token(self):
         return self._journal.recovery_token
 
-    def _stage(self):
+    def _stage(self, base=None, changed_chunks=range(0)):
         import numpy as np
         import zarr
 
@@ -344,7 +384,10 @@ class ZarrWriter:
         else:
             root = dataset.root / "versions" / token.publication_id
             root.mkdir(parents=True)
-        base = self.sink.dataset.snapshot(token.generation - 1) if self._inherit else None
+        if self._inherit:
+            base = dataset.snapshot(token.generation - 1)
+            complete, partial = divmod(base.progress, layout.chunk_shape[0])
+            changed_chunks = range(complete, complete + bool(partial))
         length = base.progress if base else 0
         group = zarr.open_group(root, mode="w", zarr_format=3)
         self._array = group.create_array(
@@ -362,23 +405,19 @@ class ZarrWriter:
         )
         if base and base._files is not None:
             self._entries = base._files.entries.copy()
-            complete, partial = divmod(length, layout.chunk_shape[0])
-            if partial:
-                key = "/".join(["value", "c", str(complete), *(["0"] * (len(layout.shape) - 1))])
+            for index in changed_chunks:
+                key = "/".join(["value", "c", str(index), *(["0"] * (len(layout.shape) - 1))])
                 boundary = root / key
-                boundary.parent.mkdir(parents=True)
+                boundary.parent.mkdir(parents=True, exist_ok=True)
                 boundary.write_bytes(base._files.cat_file(key))
         elif base:
             for name in layout.coordinates:
                 shutil.copytree(base.path / name, root / name, copy_function=os.link)
             chunks = base.path / "value/c"
             if chunks.exists():
-                # A partial final chunk will be extended in place by Zarr.
-                complete, partial = divmod(length, layout.chunk_shape[0])
-                boundary = chunks.joinpath(str(complete), *(["0"] * (len(layout.shape) - 1)))
 
                 def copy_chunk(src, dst):
-                    if partial and Path(src) == boundary:
+                    if int(Path(src).relative_to(chunks).parts[0]) in changed_chunks:
                         shutil.copyfile(src, dst)
                     else:
                         os.link(src, dst)
@@ -389,9 +428,42 @@ class ZarrWriter:
                 group.create_array(name, data=np.asarray(values), dimension_names=[name], compressors=None, config={"write_empty_chunks": True})
         return self._array
 
-    def _check_size(self, rows):
+    def _write_region(self, base, journal, region, values):
+        first = region[0]
+        chunk = base.layout.chunk_shape[0]
+        rows = self._max_batch_rows()
+        if rows < 1:
+            raise ValueError("one corrected step exceeds the writer memory limit")
+        array = self._stage(base, range(first.start // chunk, (first.stop - 1) // chunk + 1))
+        # Rebuild the replacement journal, reading array values only for corrected steps.
+        publication = self.recovery_token.publication_id
+        for batch in journal.scan(batch_size=min(1024, rows)):
+            offset = self.position
+            end = offset + batch.num_rows
+            start, stop = max(first.start, offset), min(first.stop, end)
+            if start < stop:
+                hashes = batch.column(0)
+                parts = [hashes.slice(0, start - offset)]
+                for i in range(start // chunk, (stop - 1) // chunk + 1):
+                    lo, hi = max(start, i * chunk), min(stop, (i + 1) * chunk)
+                    steps = array[lo:hi]
+                    if not _digests(steps).equals(hashes.slice(lo - offset, hi - lo)):
+                        raise OSError("Zarr values differ from their published checksums")
+                    steps[(slice(None), *region[1:])] = values[lo - first.start : hi - first.start]
+                    array[lo:hi] = steps
+                    parts.append(_digests(steps))
+                parts.append(hashes.slice(stop - offset))
+                batch = pa.record_batch([pa.concat_arrays(parts)], schema=self._journal.schema)
+            self._journal.write_batch(batch, expected_position=offset, key=f"{publication}-{offset}")
+        if self.position != base.progress:
+            raise OSError("Zarr journal length disagrees with published progress")
+
+    def _max_batch_rows(self):
         chunk_bytes = self.sink.layout.chunk_shape[0] * self._step_bytes
-        if not rows or chunk_bytes + rows * (self._step_bytes + _DIGEST_BYTES + _OFFSET_BYTES) + _OFFSET_BYTES > self._limit:
+        return (self._limit - chunk_bytes - _OFFSET_BYTES) // (self._step_bytes + _DIGEST_BYTES + _OFFSET_BYTES)
+
+    def _check_size(self, rows):
+        if not rows or rows > self._max_batch_rows():
             raise ValueError("empty append or writer memory limit exceeded")
 
     @_serialized
