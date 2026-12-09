@@ -1478,12 +1478,12 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view.DataViewFileSystem._info">(fsspec_data.view.DataViewFileSystem method)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.ZarrWriter._inherit">_inherit (fsspec_data.growing_zarr.ZarrWriter attribute)</a>
 </li>
       <li><a href="autoapi/fsspec_data/backends/base/index.html#fsspec_data.backends.base.BaseBufferedFile._initiate_upload">_initiate_upload() (fsspec_data.backends.base.BaseBufferedFile method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="autoapi/fsspec_data/view_write/index.html#fsspec_data.view_write.EncodedTableFile._invalidate">_invalidate (fsspec_data.view_write.EncodedTableFile attribute)</a>
 </li>
       <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view._InvalidatingFile">_InvalidatingFile (class in fsspec_data.view)</a>
@@ -1591,6 +1591,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/view_write/index.html#fsspec_data.view_write.EncodedTableFile._max_batch_bytes">_max_batch_bytes (fsspec_data.view_write.EncodedTableFile attribute)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.ZarrWriter._max_batch_rows">_max_batch_rows() (fsspec_data.growing_zarr.ZarrWriter method)</a>
 </li>
       <li><a href="autoapi/fsspec_data/view_write/index.html#fsspec_data.view_write.EncodedTableFile._max_input_bytes">_max_input_bytes (fsspec_data.view_write.EncodedTableFile attribute)</a>
 </li>
@@ -1930,6 +1932,12 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr._ZarrWatch._snapshot">_snapshot (fsspec_data.growing_zarr._ZarrWatch attribute)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.GrowingZarr._snapshot">_snapshot() (fsspec_data.growing_zarr.GrowingZarr method)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.GrowingZarr._snapshot">(fsspec_data.GrowingZarr method)</a>
+</li>
+      </ul></li>
       <li><a href="autoapi/fsspec_data/interchange/index.html#fsspec_data.interchange.PlannedBatchStream._source">_source (fsspec_data.interchange.PlannedBatchStream attribute)</a>
 
       <ul>
@@ -2009,6 +2017,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/view/index.html#fsspec_data.view._write_json">_write_json() (in module fsspec_data.view)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.ZarrWriter._write_region">_write_region() (fsspec_data.growing_zarr.ZarrWriter method)</a>
 </li>
       <li><a href="autoapi/fsspec_data/registration/index.html#fsspec_data.registration._NativeWriter._writer">_writer (fsspec_data.registration._NativeWriter attribute)</a>
 </li>
@@ -5854,6 +5864,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_all/index.html#fsspec_data.tests.test_all.test_compatible_widens_type_and_nullability">test_compatible_widens_type_and_nullability() (in module fsspec_data.tests.test_all)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/tests/test_growing_zarr/index.html#fsspec_data.tests.test_growing_zarr.test_competing_region_writes_publish_once">test_competing_region_writes_publish_once() (in module fsspec_data.tests.test_growing_zarr)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_partition_union/index.html#fsspec_data.tests.test_partition_union.test_concurrent_operations_pin_one_snapshot">test_concurrent_operations_pin_one_snapshot() (in module fsspec_data.tests.test_partition_union)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_tables/index.html#fsspec_data.tests.test_tables.test_concurrent_publishers_only_one_wins">test_concurrent_publishers_only_one_wins() (in module fsspec_data.tests.test_tables)</a>
@@ -6053,6 +6065,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/tests/test_async_sources/index.html#fsspec_data.tests.test_async_sources.test_invalid_provider_or_options_still_close_owned_file">test_invalid_provider_or_options_still_close_owned_file() (in module fsspec_data.tests.test_async_sources)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_source_watch/index.html#fsspec_data.tests.test_source_watch.test_invalid_python_watch_metadata_closes_provider">test_invalid_python_watch_metadata_closes_provider() (in module fsspec_data.tests.test_source_watch)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_growing_zarr/index.html#fsspec_data.tests.test_growing_zarr.test_invalid_regions_leave_generation_unchanged">test_invalid_regions_leave_generation_unchanged() (in module fsspec_data.tests.test_growing_zarr)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_cleanup/index.html#fsspec_data.tests.test_cleanup.test_invalid_retention">test_invalid_retention() (in module fsspec_data.tests.test_cleanup)</a>
 </li>
@@ -6273,6 +6287,8 @@ window.runMermaid = runMermaid;</script>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_codec_registry/index.html#fsspec_data.tests.test_codec_registry.test_recursive_discovery_reports_error">test_recursive_discovery_reports_error() (in module fsspec_data.tests.test_codec_registry)</a>
 </li>
+      <li><a href="autoapi/fsspec_data/tests/test_growing_zarr/index.html#fsspec_data.tests.test_growing_zarr.test_region_preserves_pinned_values_and_chunk_links">test_region_preserves_pinned_values_and_chunk_links() (in module fsspec_data.tests.test_growing_zarr)</a>
+</li>
       <li><a href="autoapi/fsspec_data/tests/test_encodings/index.html#fsspec_data.tests.test_encodings.test_registered_encoding_retains_configuration_after_replacement">test_registered_encoding_retains_configuration_after_replacement() (in module fsspec_data.tests.test_encodings)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_growing_zarr/index.html#fsspec_data.tests.test_growing_zarr.test_registered_source_exposes_published_array_and_watch">test_registered_source_exposes_published_array_and_watch() (in module fsspec_data.tests.test_growing_zarr)</a>
@@ -6320,6 +6336,8 @@ window.runMermaid = runMermaid;</script>
       <li><a href="autoapi/fsspec_data/tests/test_cleanup/index.html#fsspec_data.tests.test_cleanup.test_s3_growing_zarr_publishes_multipart_chunk">test_s3_growing_zarr_publishes_multipart_chunk() (in module fsspec_data.tests.test_cleanup)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_tables/index.html#fsspec_data.tests.test_tables.test_s3_zarr_racing_writers">test_s3_zarr_racing_writers() (in module fsspec_data.tests.test_tables)</a>
+</li>
+      <li><a href="autoapi/fsspec_data/tests/test_tables/index.html#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs">test_s3_zarr_region_shares_untouched_blobs() (in module fsspec_data.tests.test_tables)</a>
 </li>
       <li><a href="autoapi/fsspec_data/tests/test_tables/index.html#fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack">test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack() (in module fsspec_data.tests.test_tables)</a>
 </li>
@@ -6693,6 +6711,12 @@ window.runMermaid = runMermaid;</script>
         <li><a href="autoapi/fsspec_data/index.html#fsspec_data.TableWriter.write_batch">(fsspec_data.TableWriter method)</a>
 </li>
         <li><a href="autoapi/fsspec_data/tests/test_registration/index.html#fsspec_data.tests.test_registration.Writer.write_batch">(fsspec_data.tests.test_registration.Writer method)</a>
+</li>
+      </ul></li>
+      <li><a href="autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.GrowingZarr.write_region">write_region() (fsspec_data.growing_zarr.GrowingZarr method)</a>
+
+      <ul>
+        <li><a href="autoapi/fsspec_data/index.html#fsspec_data.GrowingZarr.write_region">(fsspec_data.GrowingZarr method)</a>
 </li>
       </ul></li>
       <li><a href="autoapi/fsspec_data/writable/index.html#fsspec_data.writable.WriteMode">WriteMode (in module fsspec_data.writable)</a>

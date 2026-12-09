@@ -585,6 +585,12 @@
     <a href="#fsspec_data.growing_zarr.GrowingZarr.snapshot">GrowingZarr.snapshot()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.growing_zarr.GrowingZarr._snapshot">GrowingZarr._snapshot()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.growing_zarr.GrowingZarr.write_region">GrowingZarr.write_region()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.growing_zarr.GrowingZarr.orphan_collector">GrowingZarr.orphan_collector()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -724,6 +730,12 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.growing_zarr.ZarrWriter._stage">ZarrWriter._stage()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.growing_zarr.ZarrWriter._write_region">ZarrWriter._write_region()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.growing_zarr.ZarrWriter._max_batch_rows">ZarrWriter._max_batch_rows()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.growing_zarr.ZarrWriter._check_size">ZarrWriter._check_size()</a>
@@ -954,6 +966,17 @@
 <dt class="sig sig-object py" id="fsspec_data.growing_zarr.GrowingZarr.snapshot">
 <span class="sig-name descname"><span class="pre">snapshot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">generation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.snapshot"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.GrowingZarr.snapshot" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.growing_zarr.GrowingZarr._snapshot">
+<span class="sig-name descname"><span class="pre">_snapshot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">snap</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#GrowingZarr._snapshot"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.GrowingZarr._snapshot" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.growing_zarr.GrowingZarr.write_region">
+<span class="sig-name descname"><span class="pre">write_region</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">selection</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">expected_generation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.write_region"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.GrowingZarr.write_region" title="Link to this definition">¶</a></dt>
+<dd><p>Publish a rectangular correction to an existing generation.</p>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.growing_zarr.GrowingZarr.orphan_collector">
@@ -1190,7 +1213,17 @@
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.growing_zarr.ZarrWriter._stage">
-<span class="sig-name descname"><span class="pre">_stage</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#ZarrWriter._stage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.ZarrWriter._stage" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_stage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">base</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">changed_chunks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">range(0)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#ZarrWriter._stage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.ZarrWriter._stage" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.growing_zarr.ZarrWriter._write_region">
+<span class="sig-name descname"><span class="pre">_write_region</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">base</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">journal</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#ZarrWriter._write_region"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.ZarrWriter._write_region" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.growing_zarr.ZarrWriter._max_batch_rows">
+<span class="sig-name descname"><span class="pre">_max_batch_rows</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#ZarrWriter._max_batch_rows"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.ZarrWriter._max_batch_rows" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -1371,6 +1404,12 @@
     <a href="#fsspec_data.growing_zarr.GrowingZarr.snapshot">GrowingZarr.snapshot()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.growing_zarr.GrowingZarr._snapshot">GrowingZarr._snapshot()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.growing_zarr.GrowingZarr.write_region">GrowingZarr.write_region()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.growing_zarr.GrowingZarr.orphan_collector">GrowingZarr.orphan_collector()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -1510,6 +1549,12 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.growing_zarr.ZarrWriter._stage">ZarrWriter._stage()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.growing_zarr.ZarrWriter._write_region">ZarrWriter._write_region()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.growing_zarr.ZarrWriter._max_batch_rows">ZarrWriter._max_batch_rows()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.growing_zarr.ZarrWriter._check_size">ZarrWriter._check_size()</a>

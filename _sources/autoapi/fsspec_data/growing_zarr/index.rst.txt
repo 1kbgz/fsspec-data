@@ -123,6 +123,15 @@ Module Contents
    .. py:method:: snapshot(generation=None)
 
 
+   .. py:method:: _snapshot(snap)
+
+
+   .. py:method:: write_region(selection, values, *, expected_generation, options=None)
+
+      Publish a rectangular correction to an existing generation.
+
+
+
    .. py:method:: orphan_collector(*, retention_seconds, max_generations=256, max_entries=100000)
 
       Track abandoned journal parts and S3 Zarr objects in closed generations.
@@ -271,7 +280,13 @@ Module Contents
    .. py:property:: recovery_token
 
 
-   .. py:method:: _stage()
+   .. py:method:: _stage(base=None, changed_chunks=range(0))
+
+
+   .. py:method:: _write_region(base, journal, region, values)
+
+
+   .. py:method:: _max_batch_rows()
 
 
    .. py:method:: _check_size(rows)

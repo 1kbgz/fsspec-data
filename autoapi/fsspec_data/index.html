@@ -924,6 +924,12 @@
     <a href="#fsspec_data.GrowingZarr.snapshot">GrowingZarr.snapshot()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr._snapshot">GrowingZarr._snapshot()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.write_region">GrowingZarr.write_region()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.GrowingZarr.orphan_collector">GrowingZarr.orphan_collector()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -3455,6 +3461,17 @@ encoding of the raw bytes when they hold the node’s rows, such as a CSV object
 <dt class="sig sig-object py" id="fsspec_data.GrowingZarr.snapshot">
 <span class="sig-name descname"><span class="pre">snapshot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">generation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.snapshot"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.GrowingZarr.snapshot" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.GrowingZarr._snapshot">
+<span class="sig-name descname"><span class="pre">_snapshot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">snap</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/growing_zarr.html#GrowingZarr._snapshot"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.GrowingZarr._snapshot" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.GrowingZarr.write_region">
+<span class="sig-name descname"><span class="pre">write_region</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">selection</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">expected_generation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.write_region"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.GrowingZarr.write_region" title="Link to this definition">¶</a></dt>
+<dd><p>Publish a rectangular correction to an existing generation.</p>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.GrowingZarr.orphan_collector">
@@ -6694,6 +6711,12 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.GrowingZarr.snapshot">GrowingZarr.snapshot()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr._snapshot">GrowingZarr._snapshot()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.write_region">GrowingZarr.write_region()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.GrowingZarr.orphan_collector">GrowingZarr.orphan_collector()</a>

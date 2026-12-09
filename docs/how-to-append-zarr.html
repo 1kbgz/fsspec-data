@@ -514,6 +514,9 @@
     </button>
     <div id="fd-toc-mobile" hidden><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
+    <a href="#correct-published-values">Correct published values</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#publish-to-s3">Publish to S3</a>
   </li>
 </ul>
@@ -592,6 +595,32 @@ or boolean coordinates. <code class="docutils literal notranslate"><span class="
 its checksum column and the uncompressed chunk. NumPy, Arrow, Zarr and Parquet
 can allocate additional working memory. Publication and recovery cover writer
 process failures on local storage.</p>
+<section id="correct-published-values">
+<h2>Correct published values<a class="headerlink" href="#correct-published-values" title="Link to this heading">¶</a></h2>
+<p>Pin the generation you inspected and pass positional slices by dimension name.
+For example, to correct the second asset at two time steps on an existing
+<code class="docutils literal notranslate"><span class="pre">GrowingZarr</span></code> dataset:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">before</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span>
+<span class="n">receipt</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">write_region</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"time"</span><span class="p">:</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">"asset"</span><span class="p">:</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)},</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">4.25</span><span class="p">],</span> <span class="p">[</span><span class="mf">6.25</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">before</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">dtype</span><span class="p">),</span>
+    <span class="n">expected_generation</span><span class="o">=</span><span class="n">before</span><span class="o">.</span><span class="n">generation</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">after</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(</span><span class="n">receipt</span><span class="o">.</span><span class="n">recovery</span><span class="o">.</span><span class="n">generation</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Use a NumPy array with the exact shape and dtype of the region. Omitted dimensions
+select their full extent. Slices must be nonempty, in bounds and have unit stride.
+The correction preserves shape, coordinates and completion status. Pinned readers
+can still read the old values. A watch on the old table ends with
+<code class="docutils literal notranslate"><span class="pre">WatchEnd.REPLACED</span></code>. Start a fresh watch to consume the corrected data.</p>
+<p>If another writer publishes first, inspect the latest generation before retrying.
+If publication raises an error of kind <code class="docutils literal notranslate"><span class="pre">unknown_outcome</span></code>, use
+<code class="docutils literal notranslate"><span class="pre">dataset.recover(error.recovery_token,</span> <span class="pre">retry=True)</span></code> to resolve it.
+Each correction copies the affected chunks and rewrites the row checksum journal.
+Local generations share untouched chunks through hard links. S3 generations
+reference the existing blobs for those chunks.</p>
+</section>
 <section id="publish-to-s3">
 <h2>Publish to S3<a class="headerlink" href="#publish-to-s3" title="Link to this heading">¶</a></h2>
 <p>Pass an S3 URL to <code class="docutils literal notranslate"><span class="pre">GrowingZarr</span></code> and use the same writer, snapshot and watch methods.
@@ -649,6 +678,9 @@ leaves legacy shared blobs and indexes intact. Old snapshots remain readable aft
       <path class="fd-toc-track" fill="none" />
       <path class="fd-toc-thumb" fill="none" />
     </svg><ul class="fd-toc-list">
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#correct-published-values">Correct published values</a>
+  </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#publish-to-s3">Publish to S3</a>
   </li>
