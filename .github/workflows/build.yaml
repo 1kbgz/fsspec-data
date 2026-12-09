@@ -95,7 +95,7 @@ jobs:
           FSSPEC_TABLE_TEST_OPTIONS: '{"endpoint_url":"http://127.0.0.1:9000","region":"us-east-1","key":"minioadmin","secret":"minioadmin","conditional_multipart":true}'
         run: |
           docker run --detach --name zarr-minio -p 127.0.0.1:9000:9000 \
-            -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin \
+            -e MINIO_SKIP_CLIENT=yes -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin \
             bitnamilegacy/minio:2025.5.24@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
           curl --fail --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:9000/minio/health/ready
           aws --endpoint-url http://127.0.0.1:9000 s3api create-bucket --bucket zarr-tests

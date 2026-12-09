@@ -90,7 +90,7 @@ impl NativeManifestTable {
                     && generation.bytes().all(|b| b.is_ascii_digit())
                     && generation.parse::<u64>().is_ok()
                     && hex(publication, 32)
-                    && (*name == "index" || hex(name, 64)) =>
+                    && (matches!(*name, "index" | "index.sha256") || hex(name, 64)) =>
             {
                 Ok(format!(
                     "{root}/parts/{generation}/{publication}/zarr/{name}"

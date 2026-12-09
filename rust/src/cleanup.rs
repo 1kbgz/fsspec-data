@@ -52,6 +52,11 @@ struct Observation {
     modified: Option<SystemTime>,
 }
 
+struct ZarrPublication {
+    id: String,
+    verified_index: bool,
+}
+
 pub struct OrphanCollector {
     fs: SharedFileSystem,
     root: String,
@@ -200,13 +205,23 @@ impl OrphanCollector {
                     ));
                 }
             }
-            winners.push(
-                manifest
+            let zarr = !manifest.deleted
+                && self.fs.protocol().contains(&"s3")
+                && manifest
                     .schema
                     .metadata()
-                    .contains_key("fsspec_data.growing_zarr.v1")
-                    .then(|| manifest.publication_id.clone()),
-            );
+                    .contains_key("fsspec_data.growing_zarr.v1");
+            let winner = if zarr {
+                let verified_index =
+                    self.protect_zarr_index(&manifest.publication_id, &winners, &mut protected)?;
+                Some(ZarrPublication {
+                    id: manifest.publication_id.clone(),
+                    verified_index,
+                })
+            } else {
+                None
+            };
+            winners.push(winner);
             parent = Some((manifest, checksum));
         }
         if parent.as_ref().map(|p| p.1) != Some(snapshot.checksum()) {
@@ -254,21 +269,22 @@ impl OrphanCollector {
                         continue;
                     };
                     let key = format!("{attempt_key}/{name}");
-                    if file.is_dir()
-                        && name == "zarr"
-                        && self.fs.protocol().contains(&"s3")
-                        && winners[generation as usize]
-                            .as_deref()
-                            .is_some_and(|winner| id != winner)
-                    {
-                        // Writers reuse blobs only from their published ancestors or own attempt.
-                        for blob in self.list(&key, &mut remaining)? {
-                            if let Some(name) = self.child_name(&blob, &key) {
-                                if blob.is_file()
-                                    && (name == "index"
-                                        || Checksum::try_from(name.to_owned()).is_ok())
-                                {
-                                    files.insert(format!("{key}/{name}"), blob);
+                    if file.is_dir() && name == "zarr" {
+                        if let Some(winner) = &winners[generation as usize] {
+                            let losing = winner.id != id;
+                            if losing || winner.verified_index {
+                                for blob in self.list(&key, &mut remaining)? {
+                                    if let Some(name) = self.child_name(&blob, &key) {
+                                        let key = format!("{key}/{name}");
+                                        if blob.is_file()
+                                            && ((losing
+                                                && matches!(name, "index" | "index.sha256"))
+                                                || Checksum::try_from(name.to_owned()).is_ok())
+                                            && !protected.contains(&key)
+                                        {
+                                            files.insert(key, blob);
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -322,6 +338,84 @@ impl OrphanCollector {
             }
         }
         Ok(report)
+    }
+
+    /// Validate a published S3 index before listing candidates. Older writers supplied
+    /// no independent checksum, so their winning attempt is never swept.
+    fn protect_zarr_index(
+        &self,
+        publication: &str,
+        history: &[Option<ZarrPublication>],
+        protected: &mut BTreeSet<String>,
+    ) -> Result<bool> {
+        const INDEX_LIMIT: usize = 8 * 1024 * 1024;
+        let generation = history.len();
+        let owner = format!("parts/{generation:020}/{publication}/zarr");
+        let read = |key: &str, limit| bounded_read(&self.fs, &join(&self.root, key), limit);
+        let checksum = match read(&format!("{owner}/index.sha256"), 32) {
+            Ok(bytes) => Some(bytes),
+            Err(e) if e.kind() == ErrorKind::NotFound => None,
+            Err(e) => return Err(e),
+        };
+        let index = match read(&format!("{owner}/index"), INDEX_LIMIT) {
+            Err(e) if e.kind() == ErrorKind::NotFound && checksum.is_none() => {
+                read(&format!("zarr/indexes/{publication}"), INDEX_LIMIT)?
+            }
+            result => result?,
+        };
+        if index.len() > INDEX_LIMIT {
+            return Err(error(
+                ErrorKind::Invalid,
+                "Zarr index exceeds cleanup byte limit",
+            ));
+        }
+        if checksum
+            .as_ref()
+            .is_some_and(|bytes| bytes.as_slice() != Checksum::of(&index).0)
+        {
+            return Err(error(ErrorKind::Corrupt, "Zarr index SHA-256 mismatch"));
+        }
+        let invalid = || error(ErrorKind::Corrupt, "invalid published Zarr index");
+        let entries: BTreeMap<String, (String, u64)> =
+            serde_json::from_slice(&index).map_err(|_| invalid())?;
+        if !entries.contains_key("value/zarr.json") || !entries.contains_key("zarr.json") {
+            return Err(invalid());
+        }
+        for (key, (reference, _size)) in entries {
+            if key.split('/').any(|part| matches!(part, "" | "." | "..")) {
+                return Err(invalid());
+            }
+            let Some((prefix, digest)) = reference.rsplit_once('/') else {
+                Checksum::try_from(reference).map_err(|_| invalid())?;
+                continue; // Legacy shared blob, outside the collector's namespace.
+            };
+            Checksum::try_from(digest.to_owned()).map_err(|_| invalid())?;
+            let (number, id) = prefix.split_once('/').ok_or_else(invalid)?;
+            let n: usize = number.parse().map_err(|_| invalid())?;
+            let expected = if n == generation {
+                Some(publication)
+            } else {
+                history
+                    .get(n)
+                    .and_then(Option::as_ref)
+                    .map(|p| p.id.as_str())
+            };
+            if number.len() != 20
+                || !number.bytes().all(|b| b.is_ascii_digit())
+                || Some(id) != expected
+            {
+                return Err(invalid());
+            }
+            // Future appends can inherit only references in a published index.
+            protected.insert(format!("parts/{prefix}/zarr/{digest}"));
+            if protected.len() > self.limits.max_entries {
+                return Err(error(
+                    ErrorKind::Invalid,
+                    "cleanup reference limit exceeded",
+                ));
+            }
+        }
+        Ok(checksum.is_some())
     }
 
     fn normalize_listing_path(&self, path: &str) -> String {
@@ -386,6 +480,7 @@ mod tests {
 
     struct Store {
         inner: MemoryFs,
+        zarr: bool,
         root: String,
         delete_fail_after: Mutex<Option<usize>>,
         list_hook: Mutex<Option<Box<dyn FnOnce() + Send>>>,
@@ -397,6 +492,7 @@ mod tests {
         fn new() -> Arc<Self> {
             Arc::new(Self {
                 inner: MemoryFs::new(),
+                zarr: false,
                 root: format!("/{}", uuid::Uuid::new_v4()),
                 delete_fail_after: Mutex::new(None),
                 list_hook: Mutex::new(None),
@@ -411,6 +507,18 @@ mod tests {
                 Arc::new(Int64Array::from(vec![1])) as ArrayRef,
             )])
             .unwrap();
+            let batch =
+                if self.zarr {
+                    let schema = batch.schema().as_ref().clone().with_metadata(
+                        std::collections::HashMap::from([(
+                            "fsspec_data.growing_zarr.v1".to_owned(),
+                            "{}".to_owned(),
+                        )]),
+                    );
+                    batch.with_schema(Arc::new(schema)).unwrap()
+                } else {
+                    batch
+                };
             let mut writer = FileDataSink::open(
                 self.clone(),
                 &self.root,
@@ -445,7 +553,11 @@ mod tests {
     }
     impl FileSystem for Store {
         fn protocol(&self) -> &[&str] {
-            &["memory"]
+            if self.zarr {
+                &["s3"]
+            } else {
+                &["memory"]
+            }
         }
         fn io_capabilities(&self) -> IoCapabilities {
             self.inner.io_capabilities()
@@ -512,6 +624,125 @@ mod tests {
         collector
             .collect_with_clock(dry, || start + Duration::from_secs(seconds))
             .unwrap()
+    }
+
+    #[test]
+    fn invalid_published_zarr_indexes_stop_deletion_and_reset_retention() {
+        let mut store = Store::new();
+        Arc::get_mut(&mut store).unwrap().zarr = true;
+        let mut writer = store.writer(WriteMode::Create);
+        let publication = writer.recovery_token().publication_id;
+        writer.commit().unwrap();
+        let owner = format!("{:020}/{publication}", 0);
+        let prefix = format!("parts/{owner}/zarr");
+        let digest = Checksum::of(b"metadata");
+        let reference = format!("{owner}/{digest}");
+        let orphan = format!("{prefix}/{}", Checksum::of(b"orphan"));
+        let index = serde_json::to_vec(&serde_json::json!({
+            "zarr.json": [&reference, 8], "value/zarr.json": [&reference, 8]
+        }))
+        .unwrap();
+        let key = format!("{prefix}/index");
+        let seal = format!("{prefix}/index.sha256");
+        let legacy_key = format!("zarr/indexes/{publication}");
+        let mut c = store.collector();
+        let start = Instant::now();
+        store.put(&orphan, b"orphan");
+        store.put(&format!("{prefix}/{digest}"), b"metadata");
+        assert_eq!(c.collect(false).unwrap_err().kind(), ErrorKind::NotFound);
+
+        // Both older layouts keep the winning attempt when no checksum exists.
+        store.put(&legacy_key, &index);
+        assert_eq!(sweep(&mut c, false, start, 0).pending, 0);
+        store.put(&key, &index);
+        assert_eq!(sweep(&mut c, false, start, 60).pending, 0);
+
+        store.put(&seal, &Checksum::of(&index).0);
+        assert_eq!(sweep(&mut c, false, start, 60).pending, 1);
+        store.inner.rm_file(&join(&store.root, &key)).unwrap();
+        assert_eq!(c.collect(false).unwrap_err().kind(), ErrorKind::NotFound);
+        store.put(&key, &index);
+        assert_eq!(sweep(&mut c, false, start, 120).pending, 1);
+
+        // Syntactically valid JSON can still differ from the published bytes.
+        store.put(&key, &[index.as_slice(), b" "].concat());
+        assert_eq!(c.collect(false).unwrap_err().kind(), ErrorKind::Corrupt);
+        for bad in [
+            b"broken".as_slice(),
+            b"{}",
+            br#"{"zarr.json":["../other",1],"value/zarr.json":["x",0]}"#,
+        ] {
+            store.put(&key, bad);
+            store.put(&seal, &Checksum::of(bad).0);
+            assert_eq!(c.collect(false).unwrap_err().kind(), ErrorKind::Corrupt);
+        }
+        assert!(store.exists(&orphan));
+        store.put(&key, &index);
+        store.put(&seal, &Checksum::of(&index).0);
+        assert_eq!(sweep(&mut c, false, start, 180).pending, 1);
+        assert_eq!(sweep(&mut c, false, start, 240).deleted, vec![orphan]);
+        assert!(store.exists(&format!("{prefix}/{digest}")));
+        assert!(store.exists(&legacy_key) && store.exists(&key) && store.exists(&seal));
+    }
+
+    #[test]
+    fn zarr_index_protects_inherited_blobs_and_enforces_limits() {
+        let store = Store::new();
+        let mut collector = store.collector();
+        let past = "a".repeat(32);
+        let current = "b".repeat(32);
+        let digest = Checksum::of(b"metadata").to_string();
+        let index = format!("parts/{:020}/{current}/zarr/index", 1);
+        let history = [Some(ZarrPublication {
+            id: past.clone(),
+            verified_index: true,
+        })];
+        let read_index = |collector: &OrphanCollector, key: &str, reference: &str| {
+            let bytes = serde_json::to_vec(&serde_json::json!({
+                "zarr.json": [&digest, 8],
+                "value/zarr.json": [&digest, 8],
+                key: [reference, 8]
+            }))
+            .unwrap();
+            store.put(&index, &bytes);
+            let mut protected = BTreeSet::new();
+            collector.protect_zarr_index(&current, &history, &mut protected)?;
+            Ok::<_, OperationError>(protected)
+        };
+        let inherited = format!("{:020}/{past}/{digest}", 0);
+        let key = "value/c/0";
+        assert_eq!(
+            read_index(&collector, key, &inherited).unwrap(),
+            BTreeSet::from([format!("parts/{:020}/{past}/zarr/{digest}", 0)])
+        );
+        for (key, reference) in [
+            ("../outside", inherited.clone()),
+            (key, format!("{:020}/{current}/{digest}", 0)),
+            (key, format!("{:020}/{past}/{digest}", 2)),
+        ] {
+            assert_eq!(
+                read_index(&collector, key, &reference).unwrap_err().kind(),
+                ErrorKind::Corrupt
+            );
+        }
+        collector.limits.max_entries = 1;
+        let mut protected = BTreeSet::from(["previous-part".to_owned()]);
+        read_index(&collector, key, &inherited).unwrap();
+        assert_eq!(
+            collector
+                .protect_zarr_index(&current, &history, &mut protected)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::Invalid
+        );
+        store.put(&index, &vec![0; 8 * 1024 * 1024 + 1]);
+        assert_eq!(
+            collector
+                .protect_zarr_index(&current, &history, &mut protected)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::Invalid
+        );
     }
 
     #[test]
