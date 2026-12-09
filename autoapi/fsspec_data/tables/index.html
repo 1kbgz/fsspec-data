@@ -548,6 +548,9 @@
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.tables.SinkOptions.partition_values">SinkOptions.partition_values</a>
   </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.tables.SinkOptions.schema_policy">SinkOptions.schema_policy</a>
+  </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tables.RecoveryToken">RecoveryToken</a>
   </li>
@@ -634,6 +637,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.tables.ManifestTable.watch">ManifestTable.watch()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.tables.ManifestTable.delete">ManifestTable.delete()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.tables.ManifestTable.orphan_collector">ManifestTable.orphan_collector()</a>
@@ -1039,6 +1045,11 @@
 <span class="sig-name descname"><span class="pre">partition_values</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data.tables.SinkOptions.partition_values" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.tables.SinkOptions.schema_policy">
+<span class="sig-name descname"><span class="pre">schema_policy</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../interchange/index.html#fsspec_data.interchange.SchemaPolicy" title="fsspec_data.interchange.SchemaPolicy"><span class="pre">fsspec_data.interchange.SchemaPolicy</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.tables.SinkOptions.schema_policy" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -1203,6 +1214,12 @@ successor; replacement ends the watch. Storage calls are synchronous.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.tables.ManifestTable.delete">
+<span class="sig-name descname"><span class="pre">delete</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">expected_generation</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#fsspec_data.tables.PublicationReceipt" title="fsspec_data.tables.PublicationReceipt"><span class="pre">PublicationReceipt</span></a></span></span><a class="reference internal" href="../../../_modules/fsspec_data/tables.html#ManifestTable.delete"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.tables.ManifestTable.delete" title="Link to this definition">¶</a></dt>
+<dd><p>Publish a tombstone for the current generation and retain all saved versions.</p>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.tables.ManifestTable.orphan_collector">
 <span class="sig-name descname"><span class="pre">orphan_collector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">retention_seconds</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_generations</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">256</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_entries</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">100000</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#fsspec_data.tables.OrphanCollector" title="fsspec_data.tables.OrphanCollector"><span class="pre">OrphanCollector</span></a></span></span><a class="reference internal" href="../../../_modules/fsspec_data/tables.html#ManifestTable.orphan_collector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.tables.ManifestTable.orphan_collector" title="Link to this definition">¶</a></dt>
 <dd><p>Create a collector whose retention clock starts when it observes a file.</p>
@@ -1212,7 +1229,7 @@ versions are retained; files in an unpublished generation are left alone.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.tables.ManifestTable.open_writer">
-<span class="sig-name descname"><span class="pre">open_writer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pyarrow.Schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'create'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'append'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'replace'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'create'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.tables.SinkOptions" title="fsspec_data.tables.SinkOptions"><span class="pre">SinkOptions</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#fsspec_data.tables.TableWriter" title="fsspec_data.tables.TableWriter"><span class="pre">TableWriter</span></a></span></span><a class="reference internal" href="../../../_modules/fsspec_data/tables.html#ManifestTable.open_writer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.tables.ManifestTable.open_writer" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">open_writer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schema</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pyarrow.Schema</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'create'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'append'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'replace'</span></span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'create'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#fsspec_data.tables.SinkOptions" title="fsspec_data.tables.SinkOptions"><span class="pre">SinkOptions</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#fsspec_data.tables.TableWriter" title="fsspec_data.tables.TableWriter"><span class="pre">TableWriter</span></a></span></span><a class="reference internal" href="../../../_modules/fsspec_data/tables.html#ManifestTable.open_writer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.tables.ManifestTable.open_writer" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -1774,6 +1791,9 @@ that batch. Local blocking calls and decoder work finish before cleanup returns.
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.tables.SinkOptions.partition_values">SinkOptions.partition_values</a>
   </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.tables.SinkOptions.schema_policy">SinkOptions.schema_policy</a>
+  </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tables.RecoveryToken">RecoveryToken</a>
   </li>
@@ -1860,6 +1880,9 @@ that batch. Local blocking calls and decoder work finish before cleanup returns.
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.tables.ManifestTable.watch">ManifestTable.watch()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.tables.ManifestTable.delete">ManifestTable.delete()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.tables.ManifestTable.orphan_collector">ManifestTable.orphan_collector()</a>

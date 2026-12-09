@@ -570,6 +570,12 @@
     <a href="#fsspec_data.tests.test_tables.s3_store">s3_store()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_s3_delete_recovers_after_lost_ack_without_reading_parts">test_s3_delete_recovers_after_lost_ack_without_reading_parts()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_delete_ends_watch_and_hides_registered_source">test_delete_ends_watch_and_hides_registered_source()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack">test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -613,6 +619,12 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs">test_s3_zarr_region_shares_untouched_blobs()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema">test_manifest_projection_replays_published_rows_with_target_schema()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key">test_manifest_coercion_rejects_invalid_rows_before_accepting_key()</a>
   </li>
 </ul>
 </div>
@@ -692,6 +704,12 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.s3_store" title="fsspec_data.tests.test_tables.s3_store"><code class="xref py py-obj docutils literal notranslate"><span class="pre">s3_store</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_s3_delete_recovers_after_lost_ack_without_reading_parts" title="fsspec_data.tests.test_tables.test_s3_delete_recovers_after_lost_ack_without_reading_parts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_delete_recovers_after_lost_ack_without_reading_parts</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_delete_ends_watch_and_hides_registered_source" title="fsspec_data.tests.test_tables.test_delete_ends_watch_and_hides_registered_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_delete_ends_watch_and_hides_registered_source</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack" title="fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
@@ -735,6 +753,12 @@
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs" title="fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_zarr_region_shares_untouched_blobs</span></code></a>(s3_store)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema" title="fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_manifest_projection_replays_published_rows_with_target_schema</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key" title="fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_manifest_coercion_rejects_invalid_rows_before_accepting_key</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -823,6 +847,16 @@
 <dd></dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_s3_delete_recovers_after_lost_ack_without_reading_parts">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_s3_delete_recovers_after_lost_ack_without_reading_parts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_s3_delete_recovers_after_lost_ack_without_reading_parts" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_delete_ends_watch_and_hides_registered_source">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_delete_ends_watch_and_hides_registered_source</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_delete_ends_watch_and_hides_registered_source" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
@@ -895,6 +929,16 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_s3_zarr_region_shares_untouched_blobs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_manifest_projection_replays_published_rows_with_target_schema</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_manifest_coercion_rejects_invalid_rows_before_accepting_key</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </section>
@@ -988,6 +1032,12 @@
     <a href="#fsspec_data.tests.test_tables.s3_store">s3_store()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_s3_delete_recovers_after_lost_ack_without_reading_parts">test_s3_delete_recovers_after_lost_ack_without_reading_parts()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_delete_ends_watch_and_hides_registered_source">test_delete_ends_watch_and_hides_registered_source()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack">test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -1031,6 +1081,12 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs">test_s3_zarr_region_shares_untouched_blobs()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema">test_manifest_projection_replays_published_rows_with_target_schema()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key">test_manifest_coercion_rejects_invalid_rows_before_accepting_key()</a>
   </li>
 </ul>
 

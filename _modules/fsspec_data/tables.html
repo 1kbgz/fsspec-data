@@ -947,7 +947,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.async_scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncDecodedBatchStream</span><span class="p">,</span> <span class="n">_s3_options</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.interchange</span><span class="w"> </span><span class="kn">import</span> <span class="n">DecodedBatchStream</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.interchange</span><span class="w"> </span><span class="kn">import</span> <span class="n">DecodedBatchStream</span><span class="p">,</span> <span class="n">SchemaPolicy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span><span class="p">,</span> <span class="n">_normalize_request</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.scan_identity</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanIdentity</span><span class="p">,</span> <span class="n">SourceIdentity</span>
 
@@ -964,7 +964,8 @@ window.runMermaid = runMermaid;</script>
     <span class="n">memory_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">64</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span>
     <span class="n">max_manifest_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">8</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span>
     <span class="n">max_history_reads</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">256</span>
-    <span class="n">partition_values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span></div>
+    <span class="n">partition_values</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">dict</span><span class="p">)</span>
+    <span class="n">schema_policy</span><span class="p">:</span> <span class="n">SchemaPolicy</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">SchemaPolicy</span><span class="o">.</span><span class="n">EXACT</span></div>
 
 
 
@@ -1145,6 +1146,20 @@ window.runMermaid = runMermaid;</script>
         <span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="ManifestTable.delete">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/tables/index.html#fsspec_data.ManifestTable.delete">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">expected_generation</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PublicationReceipt</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Publish a tombstone for the current generation and retain all saved versions."""</span>
+        <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">expected_generation</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">expected_generation</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"expected_generation must be a nonnegative integer"</span><span class="p">)</span>
+        <span class="n">token</span> <span class="o">=</span> <span class="n">RecoveryToken</span><span class="o">.</span><span class="n">from_json</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">prepare_delete</span><span class="p">(</span><span class="n">expected_generation</span><span class="p">))</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">recover</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">retry</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="nb">vars</span><span class="p">(</span><span class="n">error</span><span class="p">)[</span><span class="s2">"recovery_token"</span><span class="p">]</span> <span class="o">=</span> <span class="n">token</span>
+            <span class="k">raise</span></div>
+
+
 <div class="viewcode-block" id="ManifestTable.orphan_collector">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/tables/index.html#fsspec_data.ManifestTable.orphan_collector">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">orphan_collector</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">retention_seconds</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">max_generations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">256</span><span class="p">,</span> <span class="n">max_entries</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">100_000</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">OrphanCollector</span><span class="p">:</span>
@@ -1159,9 +1174,9 @@ window.runMermaid = runMermaid;</script>
 <div class="viewcode-block" id="ManifestTable.open_writer">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/tables/index.html#fsspec_data.ManifestTable.open_writer">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">open_writer</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="n">pa</span><span class="o">.</span><span class="n">Schema</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">mode</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"create"</span><span class="p">,</span> <span class="s2">"append"</span><span class="p">,</span> <span class="s2">"replace"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"create"</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">SinkOptions</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="n">pa</span><span class="o">.</span><span class="n">Schema</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">mode</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"create"</span><span class="p">,</span> <span class="s2">"append"</span><span class="p">,</span> <span class="s2">"replace"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"create"</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">SinkOptions</span> <span class="o">|</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TableWriter</span><span class="p">:</span>
-        <span class="n">options</span> <span class="o">=</span> <span class="n">options</span> <span class="ow">or</span> <span class="n">SinkOptions</span><span class="p">()</span>
+        <span class="n">options</span> <span class="o">=</span> <span class="n">options</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">options</span><span class="p">,</span> <span class="n">SinkOptions</span><span class="p">)</span> <span class="k">else</span> <span class="n">SinkOptions</span><span class="p">(</span><span class="o">**</span><span class="p">(</span><span class="n">options</span> <span class="ow">or</span> <span class="p">{}))</span>
         <span class="n">native</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">open_writer</span><span class="p">(</span>
             <span class="n">schema</span><span class="p">,</span>
             <span class="n">mode</span><span class="p">,</span>
@@ -1170,8 +1185,9 @@ window.runMermaid = runMermaid;</script>
             <span class="n">options</span><span class="o">.</span><span class="n">max_manifest_bytes</span><span class="p">,</span>
             <span class="n">options</span><span class="o">.</span><span class="n">max_history_reads</span><span class="p">,</span>
             <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">options</span><span class="o">.</span><span class="n">partition_values</span><span class="p">),</span> <span class="n">allow_nan</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+            <span class="n">options</span><span class="o">.</span><span class="n">schema_policy</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="k">return</span> <span class="n">TableWriter</span><span class="p">(</span><span class="n">native</span><span class="p">,</span> <span class="n">schema</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">TableWriter</span><span class="p">(</span><span class="n">native</span><span class="p">,</span> <span class="n">native</span><span class="o">.</span><span class="n">schema</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="ManifestTable.recover">

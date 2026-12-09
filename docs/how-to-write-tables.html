@@ -531,6 +531,9 @@
     <a href="#recover-an-uncertain-publication">Recover an uncertain publication</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
+    <a href="#delete-a-table-and-keep-its-saved-versions">Delete a table and keep its saved versions</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#remove-files-left-by-failed-writes">Remove files left by failed writes</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
@@ -579,9 +582,12 @@ without appending it twice.</p>
 </section>
 <section id="append-and-finish">
 <h2>Append and finish<a class="headerlink" href="#append-and-finish" title="Link to this heading">¶</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">second</span> <span class="o">=</span> <span class="n">pa</span><span class="o">.</span><span class="n">record_batch</span><span class="p">({</span><span class="s2">"value"</span><span class="p">:</span> <span class="p">[</span><span class="mi">30</span><span class="p">]})</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">SinkOptions</span>
 
-<span class="k">with</span> <span class="n">table</span><span class="o">.</span><span class="n">open_writer</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">schema</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"append"</span><span class="p">)</span> <span class="k">as</span> <span class="n">writer</span><span class="p">:</span>
+<span class="n">second</span> <span class="o">=</span> <span class="n">pa</span><span class="o">.</span><span class="n">record_batch</span><span class="p">({</span><span class="s2">"value"</span><span class="p">:</span> <span class="n">pa</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">30</span><span class="p">],</span> <span class="nb">type</span><span class="o">=</span><span class="n">pa</span><span class="o">.</span><span class="n">int32</span><span class="p">())})</span>
+<span class="n">options</span> <span class="o">=</span> <span class="n">SinkOptions</span><span class="p">(</span><span class="n">schema_policy</span><span class="o">=</span><span class="s2">"compatible"</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">table</span><span class="o">.</span><span class="n">open_writer</span><span class="p">(</span><span class="n">second</span><span class="o">.</span><span class="n">schema</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"append"</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span> <span class="k">as</span> <span class="n">writer</span><span class="p">:</span>
+    <span class="k">assert</span> <span class="n">writer</span><span class="o">.</span><span class="n">schema</span> <span class="o">==</span> <span class="n">first</span><span class="o">.</span><span class="n">schema</span>
     <span class="n">writer</span><span class="o">.</span><span class="n">write_batch</span><span class="p">(</span><span class="n">second</span><span class="p">,</span> <span class="n">expected_position</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"request-2"</span><span class="p">)</span>
     <span class="n">receipt</span> <span class="o">=</span> <span class="n">writer</span><span class="o">.</span><span class="n">finish</span><span class="p">()</span>
 
@@ -589,6 +595,9 @@ without appending it twice.</p>
 <span class="k">assert</span> <span class="n">receipt</span><span class="o">.</span><span class="n">progress</span> <span class="o">==</span> <span class="mi">3</span>
 </pre></div>
 </div>
+<p>The example widens the producer’s Int32 column to the table’s Int64 type. To accept
+reordered columns with matching types, use <code class="docutils literal notranslate"><span class="pre">schema_policy=&quot;projection&quot;</span></code>. A failed
+conversion leaves the position and retry key available for a corrected batch.</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">commit()</span></code> for intermediate checkpoints and <code class="docutils literal notranslate"><span class="pre">finish()</span></code> when the table is complete.
 Checkpoint <code class="docutils literal notranslate"><span class="pre">PublicationReceipt.progress</span></code> after success. <code class="docutils literal notranslate"><span class="pre">writer.position</span></code> also includes
 unpublished rows and is not a durable checkpoint. A complete table rejects appends;
@@ -666,6 +675,25 @@ not append rows again. A competing winner raises <code class="docutils literal n
 but <code class="docutils literal notranslate"><span class="pre">_SUCCESS</span></code> could not be written. The table is complete; <code class="docutils literal notranslate"><span class="pre">table.recover(receipt.recovery)</span></code>
 retries marker repair. See <a class="reference internal" href="manifest-tables.html"><span class="std std-doc">manifest table reference</span></a> for limits,
 error attributes, and recovery behavior.</p>
+</section>
+<section id="delete-a-table-and-keep-its-saved-versions">
+<h2>Delete a table and keep its saved versions<a class="headerlink" href="#delete-a-table-and-keep-its-saved-versions" title="Link to this heading">¶</a></h2>
+<p>For an existing table at <code class="docutils literal notranslate"><span class="pre">archived-events</span></code>, pass the generation you intend to retire.
+A successful deletion publishes a
+tombstone. Readers looking up the current table receive <code class="docutils literal notranslate"><span class="pre">FileNotFoundError</span></code>.
+Readers pinned to an earlier generation can finish their scans.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">archive</span> <span class="o">=</span> <span class="n">ManifestTable</span><span class="p">(</span><span class="s2">"archived-events"</span><span class="p">)</span>
+<span class="n">to_retire</span> <span class="o">=</span> <span class="n">archive</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span>
+<span class="n">archive</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">expected_generation</span><span class="o">=</span><span class="n">to_retire</span><span class="o">.</span><span class="n">generation</span><span class="p">)</span>
+<span class="n">old</span> <span class="o">=</span> <span class="n">archive</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(</span><span class="n">to_retire</span><span class="o">.</span><span class="n">generation</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">old</span><span class="o">.</span><span class="n">num_rows</span> <span class="o">==</span> <span class="n">to_retire</span><span class="o">.</span><span class="n">num_rows</span>
+</pre></div>
+</div>
+<p>If a writer commits first, inspect the new generation before deciding whether
+to delete it. If the publication outcome is unknown, pass the error’s
+<code class="docutils literal notranslate"><span class="pre">recovery_token</span></code> to <code class="docutils literal notranslate"><span class="pre">archive.recover</span></code>. To reuse the path, open a writer with
+<code class="docutils literal notranslate"><span class="pre">mode=&quot;create&quot;</span></code> and the original partition values. The new table starts at row
+zero and continues the generation sequence.</p>
 </section>
 <section id="remove-files-left-by-failed-writes">
 <h2>Remove files left by failed writes<a class="headerlink" href="#remove-files-left-by-failed-writes" title="Link to this heading">¶</a></h2>
@@ -853,6 +881,9 @@ for allocation and cancellation limits.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#recover-an-uncertain-publication">Recover an uncertain publication</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#delete-a-table-and-keep-its-saved-versions">Delete a table and keep its saved versions</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#remove-files-left-by-failed-writes">Remove files left by failed writes</a>

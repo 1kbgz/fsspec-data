@@ -1839,8 +1839,8 @@ The caller must discard the unpublished attempt’s staged parts before replayin
 <section id="rust-file-data-sink">
 <h2>Rust file data sink<a class="headerlink" href="#rust-file-data-sink" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">fsspec_data::sink::FileDataSink</span></code> stages immutable Parquet parts and publishes version-one
-manifests. This Rust API supports one partition per writer. It has no Python binding,
-background collector, cross-partition transaction, or automatic conflict rebase.</p>
+manifests. Each writer handles one partition. Python exposes the writer through
+<code class="docutils literal notranslate"><span class="pre">ManifestTable.open_writer</span></code>.</p>
 <section id="opening-a-writer">
 <h3>Opening a writer<a class="headerlink" href="#opening-a-writer" title="Link to this heading">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">FileDataSink::open(fs,</span> <span class="pre">root,</span> <span class="pre">mode,</span> <span class="pre">schema,</span> <span class="pre">options)</span></code> accepts a <code class="docutils literal notranslate"><span class="pre">SharedFileSystem</span></code>, partition
@@ -1848,10 +1848,38 @@ root, <code class="docutils literal notranslate"><span class="pre">WriteMode</sp
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">Create</span></code> requires an unused or tombstoned path and starts a new table identity at position
 zero. Recreation advances the existing generation sequence.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Append</span></code> requires an incomplete table with the exact schema and <code class="docutils literal notranslate"><span class="pre">rows</span></code> progress unit.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Append</span></code> requires an incomplete table with the <code class="docutils literal notranslate"><span class="pre">rows</span></code> progress unit. The requested
+input schema must satisfy the writer policy against the stored schema.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">Replace</span></code> requires an existing table and starts a new table identity at position zero.
 The previous table remains visible until publication succeeds.</p></li>
 </ul>
+<p><code class="docutils literal notranslate"><span class="pre">SinkOptions.schema_policy</span></code> controls how manifest writers convert incoming batches.
+Create and replace take the target schema from <code class="docutils literal notranslate"><span class="pre">open_writer</span></code>. Append takes it from the
+published table. In all modes the writer reports the target schema.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Policy</p></th>
+<th class="head"><p>Accepted input</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">exact</span></code></p></td>
+<td><p>Identical Arrow schema, including metadata (default).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">projection</span></code></p></td>
+<td><p>Columns selected and reordered by name, with matching types. Extra columns are dropped.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compatible</span></code></p></td>
+<td><p>Same names and order, with safe casts such as Int32 to Int64.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">coerce</span></code></p></td>
+<td><p>Same names and order, with supported conversions including lossy casts and checked parsing.</p></td>
+</tr>
+</tbody>
+</table>
+<p>The policies follow the interchange planner’s nullability rules. An input or converted
+batch that exceeds the writer’s memory limit is rejected before acceptance. Large casts
+run in slices. Arrow conversion and concatenation can allocate temporary buffers.</p>
 <p><code class="docutils literal notranslate"><span class="pre">SinkOptions.parts</span></code> configures the Parquet encoder’s <code class="docutils literal notranslate"><span class="pre">PartLimits</span></code>.
 <code class="docutils literal notranslate"><span class="pre">max_manifest_bytes</span></code> defaults to 8 MiB and cannot exceed the manifest format limit.
 <code class="docutils literal notranslate"><span class="pre">max_history_reads</span></code> defaults to 256 and bounds generations examined for one retry-key
@@ -1874,7 +1902,8 @@ fault-injection tests do not certify AWS S3, on-premises S3, NFS, or power-loss 
 <section id="batches-and-positions">
 <h3>Batches and positions<a class="headerlink" href="#batches-and-positions" title="Link to this heading">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">write_batch(expected_position,</span> <span class="pre">key,</span> <span class="pre">batch)</span></code> returns a <code class="docutils literal notranslate"><span class="pre">BatchReceipt</span></code>. Keys contain 1–256
-UTF-8 bytes; batches must be nonempty and exactly match the writer schema.</p>
+UTF-8 bytes. Batches must be nonempty. The writer fingerprints the converted values
+and target schema, so equivalent inputs return the same receipt when replayed.</p>
 <p>Pending and published receipts are checked before comparing positions. The same key,
 position, and logical content return the original receipt without writing again. A changed
 request with the same key returns <code class="docutils literal notranslate"><span class="pre">Conflict</span></code>. A new key ahead of accepted progress returns

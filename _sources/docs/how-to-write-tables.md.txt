@@ -31,15 +31,22 @@ without appending it twice.
 ## Append and finish
 
 ```python
-second = pa.record_batch({"value": [30]})
+from fsspec_data import SinkOptions
 
-with table.open_writer(first.schema, mode="append") as writer:
+second = pa.record_batch({"value": pa.array([30], type=pa.int32())})
+options = SinkOptions(schema_policy="compatible")
+with table.open_writer(second.schema, mode="append", options=options) as writer:
+    assert writer.schema == first.schema
     writer.write_batch(second, expected_position=2, key="request-2")
     receipt = writer.finish()
 
 assert receipt.complete
 assert receipt.progress == 3
 ```
+
+The example widens the producer's Int32 column to the table's Int64 type. To accept
+reordered columns with matching types, use `schema_policy="projection"`. A failed
+conversion leaves the position and retry key available for a corrected batch.
 
 Use `commit()` for intermediate checkpoints and `finish()` when the table is complete.
 Checkpoint `PublicationReceipt.progress` after success. `writer.position` also includes
@@ -124,6 +131,27 @@ not append rows again. A competing winner raises `conflict`.
 but `_SUCCESS` could not be written. The table is complete; `table.recover(receipt.recovery)`
 retries marker repair. See [manifest table reference](manifest-tables.md) for limits,
 error attributes, and recovery behavior.
+
+## Delete a table and keep its saved versions
+
+For an existing table at `archived-events`, pass the generation you intend to retire.
+A successful deletion publishes a
+tombstone. Readers looking up the current table receive `FileNotFoundError`.
+Readers pinned to an earlier generation can finish their scans.
+
+```python
+archive = ManifestTable("archived-events")
+to_retire = archive.snapshot()
+archive.delete(expected_generation=to_retire.generation)
+old = archive.snapshot(to_retire.generation)
+assert old.num_rows == to_retire.num_rows
+```
+
+If a writer commits first, inspect the new generation before deciding whether
+to delete it. If the publication outcome is unknown, pass the error's
+`recovery_token` to `archive.recover`. To reuse the path, open a writer with
+`mode="create"` and the original partition values. The new table starts at row
+zero and continues the generation sequence.
 
 ## Remove files left by failed writes
 

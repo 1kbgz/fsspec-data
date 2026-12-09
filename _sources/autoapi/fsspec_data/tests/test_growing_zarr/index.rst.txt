@@ -22,6 +22,7 @@ Functions
    fsspec_data.tests.test_growing_zarr.test_region_preserves_pinned_values_and_chunk_links
    fsspec_data.tests.test_growing_zarr.test_invalid_regions_leave_generation_unchanged
    fsspec_data.tests.test_growing_zarr.test_competing_region_writes_publish_once
+   fsspec_data.tests.test_growing_zarr.test_zarr_layout_requires_exact_schema_policy
 
 
 Module Contents
@@ -52,4 +53,6 @@ Module Contents
 .. py:function:: test_invalid_regions_leave_generation_unchanged(tmp_path)
 
 .. py:function:: test_competing_region_writes_publish_once(tmp_path, monkeypatch)
+
+.. py:function:: test_zarr_layout_requires_exact_schema_policy(tmp_path)
 

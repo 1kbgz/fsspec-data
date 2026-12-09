@@ -597,6 +597,15 @@ and credential context. <code class="docutils literal notranslate"><span class="
 returns <code class="docutils literal notranslate"><span class="pre">unknown_outcome</span></code>, since an earlier request may still complete. Recovery cannot
 reconstruct an attempt that failed before its candidate descriptor was stored. Passing the
 original writer’s options preserves its publication and recovery read limits.</p>
+<p><code class="docutils literal notranslate"><span class="pre">delete(*,</span> <span class="pre">expected_generation)</span></code> publishes an empty tombstone and returns a
+<code class="docutils literal notranslate"><span class="pre">PublicationReceipt</span></code>. It accepts open and completed tables. A stale generation
+raises a conflict. A missing table or a request for the tombstone generation
+raises <code class="docutils literal notranslate"><span class="pre">FileNotFoundError</span></code>. A watch that encounters the deletion ends with
+<code class="docutils literal notranslate"><span class="pre">WatchEnd.REPLACED</span></code>. The tombstone and prior generations remain available to
+the publication and recovery code.</p>
+<p>In Rust, <code class="docutils literal notranslate"><span class="pre">sink::prepare_delete</span></code> stages the deletion and returns a
+<code class="docutils literal notranslate"><span class="pre">RecoveryToken</span></code>. Persist the token and call <code class="docutils literal notranslate"><span class="pre">sink::recover</span></code> with
+<code class="docutils literal notranslate"><span class="pre">RecoveryAction::Retry</span></code> to publish it.</p>
 </section>
 <section id="tablewatcher">
 <h2>TableWatcher<a class="headerlink" href="#tablewatcher" title="Link to this heading">¶</a></h2>

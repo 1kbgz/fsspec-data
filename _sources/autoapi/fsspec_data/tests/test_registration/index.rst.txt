@@ -28,6 +28,7 @@ Functions
    fsspec_data.tests.test_registration.test_native_first_lookup_discovers_python_entry_point
    fsspec_data.tests.test_registration.test_explicit_registration_wins_during_entry_point_publication
    fsspec_data.tests.test_registration.test_python_sink_through_native_lookup_preserves_contract
+   fsspec_data.tests.test_registration.test_registered_manifest_sink_applies_writer_policy
 
 
 Module Contents
@@ -141,4 +142,6 @@ Module Contents
 
 
 .. py:function:: test_python_sink_through_native_lookup_preserves_contract()
+
+.. py:function:: test_registered_manifest_sink_applies_writer_policy(tmp_path)
 
