@@ -647,17 +647,21 @@ the last commit, plus temporary space for the exclusive upload of one blob. Uplo
 5 MiB parts. For a custom endpoint, set <code class="docutils literal notranslate"><span class="pre">conditional_multipart=True</span></code> in <code class="docutils literal notranslate"><span class="pre">storage_options</span></code>
 only after verifying it honors create-if-absent at multipart completion. Larger blobs
 require this support. Readers discover generations through the journal.</p>
-<p>To reclaim a failed writer’s objects, keep a collector alive between sweeps:</p>
+<p>To reclaim unused S3 objects, keep a collector alive between sweeps:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">collector</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">orphan_collector</span><span class="p">(</span><span class="n">retention_seconds</span><span class="o">=</span><span class="mi">24</span> <span class="o">*</span> <span class="mi">60</span> <span class="o">*</span> <span class="mi">60</span><span class="p">)</span>
-<span class="n">collector</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>  <span class="c1"># Start observing abandoned attempts.</span>
+<span class="n">collector</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>  <span class="c1"># Start the retention clock for unused objects.</span>
 <span class="c1"># After retention, inspect the eligible keys, then delete them.</span>
 <span class="n">candidates</span> <span class="o">=</span> <span class="n">collector</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span><span class="o">.</span><span class="n">eligible</span>
 <span class="n">removed</span> <span class="o">=</span> <span class="n">collector</span><span class="o">.</span><span class="n">collect</span><span class="p">(</span><span class="n">dry_run</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">deleted</span>
 </pre></div>
 </div>
-<p>A writer’s files become eligible only after another writer publishes that generation.
-The collector keeps every winning attempt, including intermediate blobs it flushed, and
-leaves legacy shared blobs and indexes intact. Old snapshots remain readable after cleanup.</p>
+<p>After a generation is published, the collector can reclaim a losing writer’s objects.
+For a successful write with a checksummed index, it can also reclaim intermediate
+chunks and metadata superseded between flush and commit. Each sweep reads the published
+indexes through the latest generation and protects the blobs they reference.
+A missing or invalid index stops the sweep before deletion and resets the retention clock.</p>
+<p>The collector preserves open generations, successful writes from older versions that
+published no index checksum, and legacy shared blobs. Pinned snapshots stay readable.</p>
 </section>
 </section>
 

@@ -132,16 +132,21 @@ the last commit, plus temporary space for the exclusive upload of one blob. Uplo
 only after verifying it honors create-if-absent at multipart completion. Larger blobs
 require this support. Readers discover generations through the journal.
 
-To reclaim a failed writer's objects, keep a collector alive between sweeps:
+To reclaim unused S3 objects, keep a collector alive between sweeps:
 
 ```python
 collector = dataset.orphan_collector(retention_seconds=24 * 60 * 60)
-collector.collect()  # Start observing abandoned attempts.
+collector.collect()  # Start the retention clock for unused objects.
 # After retention, inspect the eligible keys, then delete them.
 candidates = collector.collect().eligible
 removed = collector.collect(dry_run=False).deleted
 ```
 
-A writer's files become eligible only after another writer publishes that generation.
-The collector keeps every winning attempt, including intermediate blobs it flushed, and
-leaves legacy shared blobs and indexes intact. Old snapshots remain readable after cleanup.
+After a generation is published, the collector can reclaim a losing writer's objects.
+For a successful write with a checksummed index, it can also reclaim intermediate
+chunks and metadata superseded between flush and commit. Each sweep reads the published
+indexes through the latest generation and protects the blobs they reference.
+A missing or invalid index stops the sweep before deletion and resets the retention clock.
+
+The collector preserves open generations, successful writes from older versions that
+published no index checksum, and legacy shared blobs. Pinned snapshots stay readable.
