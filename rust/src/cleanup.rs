@@ -686,6 +686,66 @@ mod tests {
     }
 
     #[test]
+    fn zarr_index_protects_inherited_blobs_and_enforces_limits() {
+        let store = Store::new();
+        let mut collector = store.collector();
+        let past = "a".repeat(32);
+        let current = "b".repeat(32);
+        let digest = Checksum::of(b"metadata").to_string();
+        let index = format!("parts/{:020}/{current}/zarr/index", 1);
+        let history = [Some(ZarrPublication {
+            id: past.clone(),
+            verified_index: true,
+        })];
+        let read_index = |collector: &OrphanCollector, key: &str, reference: &str| {
+            let bytes = serde_json::to_vec(&serde_json::json!({
+                "zarr.json": [&digest, 8],
+                "value/zarr.json": [&digest, 8],
+                key: [reference, 8]
+            }))
+            .unwrap();
+            store.put(&index, &bytes);
+            let mut protected = BTreeSet::new();
+            collector.protect_zarr_index(&current, &history, &mut protected)?;
+            Ok::<_, OperationError>(protected)
+        };
+        let inherited = format!("{:020}/{past}/{digest}", 0);
+        let key = "value/c/0";
+        assert_eq!(
+            read_index(&collector, key, &inherited).unwrap(),
+            BTreeSet::from([format!("parts/{:020}/{past}/zarr/{digest}", 0)])
+        );
+        for (key, reference) in [
+            ("../outside", inherited.clone()),
+            (key, format!("{:020}/{current}/{digest}", 0)),
+            (key, format!("{:020}/{past}/{digest}", 2)),
+        ] {
+            assert_eq!(
+                read_index(&collector, key, &reference).unwrap_err().kind(),
+                ErrorKind::Corrupt
+            );
+        }
+        collector.limits.max_entries = 1;
+        let mut protected = BTreeSet::from(["previous-part".to_owned()]);
+        read_index(&collector, key, &inherited).unwrap();
+        assert_eq!(
+            collector
+                .protect_zarr_index(&current, &history, &mut protected)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::Invalid
+        );
+        store.put(&index, &vec![0; 8 * 1024 * 1024 + 1]);
+        assert_eq!(
+            collector
+                .protect_zarr_index(&current, &history, &mut protected)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::Invalid
+        );
+    }
+
+    #[test]
     fn retains_history_and_recovery_records_after_replacement_and_deletion() {
         let store = Store::new();
         let mut winner = store.writer(WriteMode::Create);
