@@ -627,3 +627,108 @@ fn stores_without_conditional_create_are_rejected_before_mutation() {
     );
     assert!(fs.writes.lock().unwrap().is_empty());
 }
+
+#[test]
+fn rewrite_compacts_a_pinned_table_and_rejects_a_competing_append() {
+    let fs = FaultFs::new();
+    let mut appender = fs.sink(WriteMode::Create);
+    for position in 0..2 {
+        appender
+            .write_batch(position, &position.to_string(), &batch(&[position as i64]))
+            .unwrap();
+        appender.flush().unwrap();
+    }
+    appender.commit().unwrap();
+    let pinned = Arc::new(fs.snapshot().unwrap());
+    assert_eq!(pinned.manifest().parts.len(), 2);
+    kind(appender.rewrite_from(&pinned), ErrorKind::Invalid);
+    let mut losing_writer = fs.sink(WriteMode::Replace);
+    appender.write_batch(2, "later", &batch(&[2])).unwrap();
+    appender.commit().unwrap();
+    kind(losing_writer.rewrite_from(&pinned), ErrorKind::Conflict);
+    let current = Arc::new(fs.snapshot().unwrap());
+    let mut stale_writer = fs.sink(WriteMode::Replace);
+    kind(stale_writer.rewrite_from(&pinned), ErrorKind::Conflict);
+    kind(stale_writer.commit(), ErrorKind::Invalid);
+    assert_eq!(rows(&current), batch(&[0, 1, 2]));
+    let receipt = fs.sink(WriteMode::Replace).rewrite_from(&current).unwrap();
+    assert!(!receipt.complete);
+    let compacted = fs.snapshot().unwrap();
+    assert_eq!(compacted.manifest().parts.len(), 1);
+    assert_eq!(rows(&compacted), rows(&current));
+    assert_eq!(rows(&pinned), batch(&[0, 1]));
+}
+
+#[test]
+fn rewrite_rejects_an_array_journal() {
+    let fs = FaultFs::new();
+    let schema = Arc::new(batch(&[1]).schema().as_ref().clone().with_metadata([(
+        "fsspec_data.growing_zarr.v1".to_string(),
+        "layout".to_string(),
+    )]));
+    let open = |mode| {
+        FileDataSink::open(
+            fs.clone(),
+            &fs.root,
+            mode,
+            schema.clone(),
+            SinkOptions::default(),
+        )
+        .unwrap()
+    };
+    open(WriteMode::Create).finish().unwrap();
+    let pinned = Arc::new(fs.snapshot().unwrap());
+    let mut replacement = open(WriteMode::Replace);
+    kind(replacement.rewrite_from(&pinned), ErrorKind::NotSupported);
+    kind(replacement.finish(), ErrorKind::Invalid);
+    assert_eq!(fs.snapshot().unwrap().checksum(), pinned.checksum());
+}
+
+#[test]
+fn rewrite_migrates_a_finished_table_only_with_an_explicit_schema_policy() {
+    use arrow::datatypes::{DataType, Field, Schema};
+    use fsspec_data::SchemaPolicy;
+
+    let fs = FaultFs::new();
+    let mut writer = fs.sink(WriteMode::Create);
+    writer.write_batch(0, "one", &batch(&[7])).unwrap();
+    writer.finish().unwrap();
+    let original = Arc::new(fs.snapshot().unwrap());
+    let target = Arc::new(Schema::new(vec![Field::new(
+        "value",
+        DataType::Int32,
+        true,
+    )]));
+    let replacement = |schema_policy| {
+        FileDataSink::open(
+            fs.clone(),
+            &fs.root,
+            WriteMode::Replace,
+            target.clone(),
+            SinkOptions {
+                schema_policy,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+    };
+    let mut exact = replacement(SchemaPolicy::Exact);
+    kind(exact.rewrite_from(&original), ErrorKind::Invalid);
+    kind(exact.commit(), ErrorKind::Invalid);
+    let receipt = replacement(SchemaPolicy::Coerce)
+        .rewrite_from(&original)
+        .unwrap();
+    assert!(receipt.complete);
+    let migrated = fs.snapshot().unwrap();
+    assert_eq!(migrated.manifest().schema, *target);
+    assert_eq!(
+        rows(&migrated)
+            .column(0)
+            .as_any()
+            .downcast_ref::<arrow::array::Int32Array>()
+            .unwrap()
+            .value(0),
+        7
+    );
+    assert_eq!(rows(&original), batch(&[7]));
+}

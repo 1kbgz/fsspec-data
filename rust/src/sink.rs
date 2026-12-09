@@ -38,7 +38,7 @@ use uuid::Uuid;
 use crate::fingerprint::{fingerprint, validate_schema};
 use crate::manifest::{
     bounded_read, identifier, join, BatchReceipt, Checksum, Manifest, ManifestReader, Parent, Part,
-    PublicationKind, ReadLimits, Selection, Span, MAX_MANIFEST_BYTES,
+    PublicationKind, ReadLimits, Selection, Snapshot, Span, MAX_MANIFEST_BYTES,
 };
 use crate::parts::{EncodedPart, ParquetPartWriter, PartLimits, ROWS_PER_WRITE};
 use crate::{plan_schema, InterchangeError, SchemaPolicy};
@@ -521,6 +521,86 @@ impl FileDataSink {
         if let Err(e) = self.encoder.as_mut().unwrap().flush() {
             self.fail();
             return Err(operation(e));
+        }
+        Ok(())
+    }
+
+    /// Rewrite the pinned base of a fresh replacement writer in scan order. This
+    /// publishes a new table identity and preserves the base's completion status.
+    /// Save the writer's recovery token before calling, as for commit or finish.
+    pub fn rewrite_from(&mut self, snapshot: &Arc<Snapshot>) -> Result<PublicationReceipt> {
+        self.require_open()?;
+        if self.stage.lock().unwrap().manifest.kind != PublicationKind::Replace
+            || self.position() != 0
+        {
+            return Err(error(
+                ErrorKind::Invalid,
+                "rewrite requires a fresh replacement writer",
+            ));
+        }
+        if let Err(e) = self.stage_rewrite(snapshot) {
+            self.fail();
+            return Err(e);
+        }
+        self.publish(snapshot.manifest().complete)
+    }
+
+    fn stage_rewrite(&mut self, snapshot: &Arc<Snapshot>) -> Result<()> {
+        let source = snapshot.manifest();
+        if self.base.as_ref().map(|(_, checksum)| *checksum) != Some(snapshot.checksum()) {
+            return Err(error(
+                ErrorKind::Conflict,
+                "published generation changed before rewrite",
+            ));
+        }
+        // A Zarr generation also owns an index and chunks outside the row journal.
+        if source.progress_unit != "rows"
+            || source
+                .schema
+                .metadata()
+                .contains_key("fsspec_data.growing_zarr.v1")
+            || self
+                .schema
+                .metadata()
+                .contains_key("fsspec_data.growing_zarr.v1")
+        {
+            return Err(error(
+                ErrorKind::NotSupported,
+                "rewrite requires a row-based manifest table without Zarr objects",
+            ));
+        }
+        if source.schema != *self.schema {
+            if self.options.schema_policy == SchemaPolicy::Exact {
+                return Err(error(
+                    ErrorKind::Invalid,
+                    "exact rewrite requires matching schemas",
+                ));
+            }
+            // Validate even for an empty source, where write_batch will never run.
+            plan_schema(
+                Arc::new(source.schema.clone()),
+                self.schema.clone(),
+                self.options.schema_policy,
+            )
+            .map_err(operation)?;
+        }
+        let publication = self.recovery_token().publication_id;
+        let stream = snapshot
+            .scan(Default::default(), Default::default(), Default::default())
+            .map_err(operation)?;
+        for batch in stream {
+            let position = self.position();
+            self.write_batch(
+                position,
+                &format!("{publication}-{position}"),
+                &batch.map_err(operation)?,
+            )?;
+        }
+        if self.position() != source.num_rows {
+            return Err(error(
+                ErrorKind::Corrupt,
+                "rewrite row count differs from the pinned manifest",
+            ));
         }
         Ok(())
     }

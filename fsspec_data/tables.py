@@ -8,7 +8,7 @@ import math
 import os
 from collections.abc import Mapping, Sequence
 from contextlib import suppress
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from enum import StrEnum
 from importlib import import_module
 from types import TracebackType
@@ -201,6 +201,24 @@ class ManifestTable:
             options.schema_policy,
         )
         return TableWriter(native, native.schema)
+
+    def rewrite(
+        self, *, expected_generation: int, schema: pa.Schema | None = None, options: SinkOptions | Mapping[str, Any] | None = None
+    ) -> PublicationReceipt:
+        """Compact a pinned row table or migrate it to a new schema in a replacement generation."""
+        if type(expected_generation) is not int or expected_generation < 0:
+            raise ValueError("expected_generation must be a nonnegative integer")
+        snapshot = self.snapshot(expected_generation)
+        options = options if isinstance(options, SinkOptions) else SinkOptions(**(options or {}))
+        if not options.partition_values:
+            options = replace(options, partition_values=snapshot.metadata["partition_values"])
+        writer = self.open_writer(snapshot.schema if schema is None else schema, mode="replace", options=options)
+        token = writer.recovery_token
+        try:
+            return PublicationReceipt._from_json(writer._native.rewrite_from(snapshot._native))
+        except OSError as error:
+            vars(error)["recovery_token"] = token
+            raise
 
     def recover(self, token: RecoveryToken, *, retry: bool = False, options: SinkOptions | None = None) -> PublicationReceipt:
         """Observe publication, or resubmit its exact saved candidate with retry=True."""

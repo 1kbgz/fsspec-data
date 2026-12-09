@@ -60,6 +60,23 @@ def test_collect_preserves_old_snapshots_and_resolves_losing_writer(table):
     assert collector.collect(dry_run=False).deleted == []
 
 
+def test_collect_after_rewrite_retains_both_generations(table):
+    writer = stage(table, 1)
+    writer.write_batch(pa.record_batch({"value": [2]}), expected_position=1, key="2")
+    writer.finish()
+    saved = table.snapshot()
+    assert len(saved.metadata["parts"]) == 2
+    table.rewrite(expected_generation=saved.generation)
+    collector = table.orphan_collector(retention_seconds=0.001)
+    collector.collect()
+    time.sleep(0.01)
+    assert collector.collect(dry_run=False).deleted == []
+    latest = table.snapshot()
+    assert len(latest.metadata["parts"]) == 1
+    for snapshot in (table.snapshot(saved.generation), latest):
+        assert [value for batch in snapshot.scan() for value in batch.column("value").to_pylist()] == [1, 2]
+
+
 def test_local_unchanged_files_future_attempts_and_symlinks(tmp_path):
     table = ManifestTable(tmp_path / "table")
     stage(table, 1).commit()

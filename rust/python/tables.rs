@@ -571,6 +571,12 @@ impl NativeTableWriter {
         py.detach(|| lock(&self.sink).close())
             .map_err(storage_error)
     }
+    fn rewrite_from(&self, py: Python<'_>, snapshot: &NativeTableSnapshot) -> PyResult<String> {
+        py.detach(|| lock(&self.sink).rewrite_from(&snapshot.snapshot))
+            .map(receipt)
+            .map_err(storage_error)
+    }
+
     fn publish(&self, py: Python<'_>, complete: bool) -> PyResult<String> {
         py.detach(|| {
             let mut sink = lock(&self.sink);
