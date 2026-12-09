@@ -638,3 +638,49 @@ def test_s3_zarr_region_shares_untouched_blobs(s3_store):
     for i in range(4):
         key = f"value/c/{i}"
         assert (original._files.entries[key] == latest._files.entries[key]) == (i in (0, 3))
+
+
+def test_manifest_projection_replays_published_rows_with_target_schema(tmp_path):
+    table = ManifestTable(tmp_path)
+    target = batch().schema.with_metadata({"table": "orders"})
+    with table.open_writer(target):
+        pass
+    original = table.snapshot()
+    projected = pa.record_batch({"b": ["two"], "unused": [False], "a": [2]})
+    with pytest.raises(ValueError) as incompatible:
+        table.open_writer(projected.schema, mode="append", options=SinkOptions(schema_policy="compatible"))
+    assert getattr(incompatible.value, "kind", None) == "invalid"
+    with table.open_writer(projected.schema, mode="append", options=SinkOptions(schema_policy="projection")) as writer:
+        assert writer.schema.equals(target, check_metadata=True)
+        saved = writer.write_batch(projected, expected_position=0, key="second")
+    normalized = pa.record_batch([[2], ["two"]], schema=target)
+    with table.open_writer(target, mode="append") as writer:
+        assert writer.write_batch(normalized, expected_position=0, key="second") == saved
+        with pytest.raises(ValueError) as mismatch:
+            writer.write_batch(projected, expected_position=1, key="different")
+        assert getattr(mismatch.value, "kind", None) == "invalid"
+        assert writer.position == 1
+    latest = table.snapshot()
+    assert latest.schema.equals(target, check_metadata=True)
+    assert latest.metadata["table_id"] == original.metadata["table_id"]
+    assert original.progress == 0 and values(latest) == {"a": [2], "b": ["two"]}
+
+
+def test_manifest_coercion_rejects_invalid_rows_before_accepting_key(tmp_path):
+    table = ManifestTable(tmp_path)
+    schema = pa.schema([pa.field("order", pa.int64(), nullable=False)])
+    with table.open_writer(schema, options=SinkOptions(schema_policy="coerce")) as writer:
+        for value in (None, "invalid"):
+            with pytest.raises(ValueError) as bad:
+                writer.write_batch(pa.record_batch({"order": pa.array([value], type=pa.string())}), expected_position=0, key="first")
+            assert getattr(bad.value, "kind", None) == "invalid" and writer.position == 0
+        writer.write_batch(pa.record_batch({"order": ["42"]}), expected_position=0, key="first")
+        with pytest.raises(OSError) as conflict:
+            writer.write_batch(pa.record_batch({"order": ["41"]}), expected_position=0, key="first")
+        assert getattr(conflict.value, "kind", None) == "conflict"
+        late_error = pa.record_batch({"order": ["3"] * 1024 + ["invalid"]})
+        with pytest.raises(ValueError):
+            writer.write_batch(late_error, expected_position=1, key="second")
+        assert writer.position == 1
+        writer.write_batch(pa.record_batch({"order": ["7"]}), expected_position=1, key="second")
+    assert values(table.snapshot()) == {"order": [42, 7]}

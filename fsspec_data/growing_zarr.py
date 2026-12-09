@@ -320,6 +320,8 @@ class ZarrSink:
         import numpy as np
 
         options = options if isinstance(options, SinkOptions) else SinkOptions(**(options or {}))
+        if options.schema_policy != "exact":
+            raise ValueError("Zarr writers require the exact schema policy")
         schema = self.schema if schema is None else schema
         if schema.names != ["value"] or schema.field(0).type != self.schema.field(0).type:
             raise ValueError("writer schema must contain one value per append step with the configured dtype and shape")

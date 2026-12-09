@@ -209,3 +209,22 @@ def test_python_sink_through_native_lookup_preserves_contract():
         writer.flush()
     assert sink.writer.events == ["first", "flush", "commit", "close"]
     assert "finish" not in sink.writer.events
+
+
+def test_registered_manifest_sink_applies_writer_policy(tmp_path):
+    from fsspec_data import ManifestTable, SchemaPolicy, SinkOptions
+
+    table = ManifestTable(tmp_path)
+    schema = pa.schema([("id", pa.int64())])
+    with table.open_writer(schema):
+        pass
+    protocol = "manifest-" + uuid4().hex
+    register_sink(protocol, lambda url, options: table)
+    sink = _NativeSink(_rust.open_registered_sink(f"{protocol}://orders", {}))
+    narrow = pa.record_batch({"id": pa.array([17], type=pa.int32())})
+    with sink.open_writer(narrow.schema, mode="append", options=SinkOptions(schema_policy=SchemaPolicy.COMPATIBLE)) as writer:
+        assert writer.schema == schema
+        receipt = writer.write_batch(narrow, expected_position=0, key="order")
+    with sink.open_writer(schema, mode="append") as writer:
+        assert writer.write_batch(pa.record_batch([[17]], schema=schema), expected_position=0, key="order") == receipt
+    assert table.snapshot().progress == 1

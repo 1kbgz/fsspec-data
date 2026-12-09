@@ -31,15 +31,22 @@ without appending it twice.
 ## Append and finish
 
 ```python
-second = pa.record_batch({"value": [30]})
+from fsspec_data import SinkOptions
 
-with table.open_writer(first.schema, mode="append") as writer:
+second = pa.record_batch({"value": pa.array([30], type=pa.int32())})
+options = SinkOptions(schema_policy="compatible")
+with table.open_writer(second.schema, mode="append", options=options) as writer:
+    assert writer.schema == first.schema
     writer.write_batch(second, expected_position=2, key="request-2")
     receipt = writer.finish()
 
 assert receipt.complete
 assert receipt.progress == 3
 ```
+
+The example widens the producer's Int32 column to the table's Int64 type. To accept
+reordered columns with matching types, use `schema_policy="projection"`. A failed
+conversion leaves the position and retry key available for a corrected batch.
 
 Use `commit()` for intermediate checkpoints and `finish()` when the table is complete.
 Checkpoint `PublicationReceipt.progress` after success. `writer.position` also includes
