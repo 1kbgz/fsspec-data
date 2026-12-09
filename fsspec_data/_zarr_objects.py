@@ -99,3 +99,4 @@ def upload_stage(native, root, entries, token, *, publish=False):
         if len(index) > _INDEX_LIMIT:
             raise ValueError("Zarr index exceeds 8 MiB")
         native._put_zarr_object(f"{owner}/index", index)
+        native._put_zarr_object(f"{owner}/index.sha256", hashlib.sha256(index).digest())

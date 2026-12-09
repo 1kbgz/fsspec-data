@@ -1,5 +1,6 @@
 """Cleanup keeps saved snapshots readable and fences out failed publishers."""
 
+import hashlib
 import json
 import os
 import time
@@ -153,6 +154,39 @@ def test_s3_growing_zarr_collects_only_losing_attempts(s3_zarr_dataset):
     assert saved.open_group()["value"][:].tolist() == [1]
     assert dataset.snapshot(0).open_group()["value"][:].tolist() == [1]
     assert dataset.snapshot().open_group()["value"][:].tolist() == [1, 2]
+
+
+def test_s3_collects_superseded_chunks_after_a_successful_write(s3_zarr_dataset):
+    import numpy as np
+
+    from fsspec_data import ArrayInfo
+
+    dataset = s3_zarr_dataset
+    sink = dataset.sink(ArrayInfo(["time"], [0], "int64", chunk_shape=[2]))
+    with sink.open_writer() as writer:
+        writer.append(np.array([1], dtype="int64"), expected_position=0, key="first")
+        writer.flush()
+        owner = writer.recovery_token.publication_id
+        writer.append(np.array([2], dtype="int64"), expected_position=1, key="second")
+    first = dataset.snapshot()
+    dataset.write_region({"time": slice(0, 1)}, np.array([9], dtype="int64"), expected_generation=first.generation)
+    corrected = dataset.snapshot()
+    with sink.open_writer(mode="append") as active:
+        active.append(np.array([3], dtype="int64"), expected_position=2, key="third")
+        active.flush()
+        collector = dataset.orphan_collector(retention_seconds=0.01)
+        assert collector.collect(dry_run=False).deleted == []
+        time.sleep(0.02)
+        partial = hashlib.sha256(np.array([1, 0], dtype="<i8").tobytes()).hexdigest()
+        eligible = collector.collect().eligible
+        assert f"parts/{first.generation:020}/{owner}/zarr/{partial}" in eligible
+        assert all(f"/{owner}/zarr/" in key for key in eligible)
+        assert collector.collect(dry_run=False).deleted == eligible
+        assert collector.collect().eligible == []
+        active.finish()
+    assert first.open_group()["value"][:].tolist() == [1, 2]
+    assert corrected.open_group()["value"][:].tolist() == [9, 2]
+    assert dataset.snapshot().open_group()["value"][:].tolist() == [9, 2, 3]
 
 
 def test_s3_growing_zarr_publishes_multipart_chunk(s3_zarr_dataset):
