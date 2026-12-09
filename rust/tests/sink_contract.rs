@@ -156,3 +156,74 @@ fn abort_drop_and_replace_use_the_bound_filesystem() {
     );
     assert!(saved.read_part(0).is_ok());
 }
+
+#[test]
+fn converted_batches_replay_using_stored_values() {
+    use arrow::array::Int32Array;
+    use fsspec_data::SchemaPolicy;
+    let (_, _, sink) = setup();
+    let input = RecordBatch::try_from_iter([
+        (
+            "value",
+            Arc::new(Int32Array::from_iter_values(0..2049)) as _,
+        ),
+        ("tag", Arc::new(Int64Array::from_value(1, 2049)) as _),
+    ])
+    .unwrap();
+    let stored = RecordBatch::try_from_iter([
+        (
+            "value",
+            Arc::new(Int64Array::from_iter_values(0..2049)) as _,
+        ),
+        ("tag", input.column(1).clone()),
+    ])
+    .unwrap();
+    let options = SinkOptions {
+        schema_policy: SchemaPolicy::Compatible,
+        ..Default::default()
+    };
+    let mut writer = sink
+        .open_writer(stored.schema(), WriteMode::Create, options.clone())
+        .unwrap();
+    let receipt = writer.write_batch(0, "batch", &input).unwrap();
+    writer.commit().unwrap();
+    let mut retry = sink
+        .open_writer(input.schema(), WriteMode::Append, options)
+        .unwrap();
+    assert_eq!(retry.schema(), stored.schema());
+    assert_eq!(receipt, retry.write_batch(0, "batch", &stored).unwrap());
+}
+
+#[test]
+fn oversized_conversion_leaves_writer_open_and_key_available() {
+    use arrow::array::NullArray;
+    use fsspec_data::{parts::PartLimits, SchemaPolicy};
+    let (_, _, sink) = setup();
+    let options = SinkOptions {
+        schema_policy: SchemaPolicy::Compatible,
+        parts: PartLimits {
+            target_part_bytes: 1024,
+            memory_limit: 1024 * 1024,
+        },
+        ..Default::default()
+    };
+    let schema = arrow::datatypes::Schema::new(vec![arrow::datatypes::Field::new(
+        "value",
+        arrow::datatypes::DataType::Int64,
+        true,
+    )]);
+    let mut writer = sink
+        .open_writer(Arc::new(schema), WriteMode::Create, options)
+        .unwrap();
+    let many_nulls =
+        RecordBatch::try_from_iter([("value", Arc::new(NullArray::new(1_000_000)) as _)]).unwrap();
+    assert_eq!(
+        writer
+            .write_batch(0, "input", &many_nulls)
+            .unwrap_err()
+            .kind(),
+        ErrorKind::Invalid
+    );
+    assert_eq!(writer.position(), 0);
+    writer.write_batch(0, "input", &batch(1)).unwrap();
+}

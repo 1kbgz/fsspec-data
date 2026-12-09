@@ -17,7 +17,7 @@ from typing import Any, Literal, Self
 import pyarrow as pa
 
 from .async_scan import AsyncDecodedBatchStream, _s3_options
-from .interchange import DecodedBatchStream
+from .interchange import DecodedBatchStream, SchemaPolicy
 from .scan import ScanRequest, _normalize_request
 from .scan_identity import ScanIdentity, SourceIdentity
 
@@ -33,6 +33,7 @@ class SinkOptions:
     max_manifest_bytes: int = 8 * 1024 * 1024
     max_history_reads: int = 256
     partition_values: Mapping[str, Any] = field(default_factory=dict)
+    schema_policy: SchemaPolicy | str = SchemaPolicy.EXACT
 
 
 @dataclass(frozen=True)
@@ -186,9 +187,9 @@ class ManifestTable:
         return OrphanCollector(self._native.orphan_collector(retention_seconds, max_generations, max_entries))
 
     def open_writer(
-        self, schema: pa.Schema, *, mode: Literal["create", "append", "replace"] = "create", options: SinkOptions | None = None
+        self, schema: pa.Schema, *, mode: Literal["create", "append", "replace"] = "create", options: SinkOptions | Mapping[str, Any] | None = None
     ) -> TableWriter:
-        options = options or SinkOptions()
+        options = options if isinstance(options, SinkOptions) else SinkOptions(**(options or {}))
         native = self._native.open_writer(
             schema,
             mode,
@@ -197,8 +198,9 @@ class ManifestTable:
             options.max_manifest_bytes,
             options.max_history_reads,
             json.dumps(dict(options.partition_values), allow_nan=False),
+            options.schema_policy,
         )
-        return TableWriter(native, schema)
+        return TableWriter(native, native.schema)
 
     def recover(self, token: RecoveryToken, *, retry: bool = False, options: SinkOptions | None = None) -> PublicationReceipt:
         """Observe publication, or resubmit its exact saved candidate with retry=True."""

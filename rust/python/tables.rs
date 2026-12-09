@@ -14,7 +14,7 @@ use fsspec_data::sink::{
     WriteMode,
 };
 use fsspec_data::watch::{ManifestWatcher, WatchOptions, WatchPosition};
-use fsspec_data::{CancellationToken, StreamOptions};
+use fsspec_data::{CancellationToken, DataWriter, SchemaPolicy, StreamOptions};
 use fsspec_rs::{ErrorKind, FilesystemRegistry, FsOptions, OperationError, SharedFileSystem};
 use pyo3::prelude::*;
 use serde_json::json;
@@ -409,6 +409,7 @@ impl NativeManifestTable {
     }
 
     #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature = (schema, mode, target_part_bytes, memory_limit, max_manifest_bytes, max_history_reads, partition_values, schema_policy="exact"))]
     fn open_writer(
         &self,
         py: Python<'_>,
@@ -419,6 +420,7 @@ impl NativeManifestTable {
         max_manifest_bytes: usize,
         max_history_reads: usize,
         partition_values: &str,
+        schema_policy: &str,
     ) -> PyResult<NativeTableWriter> {
         let mode = match mode {
             "create" => WriteMode::Create,
@@ -433,6 +435,8 @@ impl NativeManifestTable {
             },
             max_manifest_bytes,
             max_history_reads,
+            schema_policy: SchemaPolicy::parse(schema_policy)
+                .map_err(|e| invalid(&e.to_string()))?,
             partition_values: serde_json::from_str(partition_values)
                 .map_err(|e| invalid(&e.to_string()))?,
         };
@@ -536,6 +540,10 @@ struct NativeTableWriter {
 }
 #[pymethods]
 impl NativeTableWriter {
+    #[getter]
+    fn schema(&self, py: Python<'_>) -> PyArrowType<Schema> {
+        PyArrowType(py.detach(|| lock(&self.sink).schema().as_ref().clone()))
+    }
     #[getter]
     fn position(&self, py: Python<'_>) -> u64 {
         py.detach(|| lock(&self.sink).position())

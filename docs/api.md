@@ -1052,8 +1052,8 @@ The caller must discard the unpublished attempt's staged parts before replaying 
 ## Rust file data sink
 
 `fsspec_data::sink::FileDataSink` stages immutable Parquet parts and publishes version-one
-manifests. This Rust API supports one partition per writer. It has no Python binding,
-background collector, cross-partition transaction, or automatic conflict rebase.
+manifests. Each writer handles one partition. Python exposes the writer through
+`ManifestTable.open_writer`.
 
 ### Opening a writer
 
@@ -1062,9 +1062,25 @@ root, `WriteMode`, Arrow schema, and `SinkOptions`.
 
 - `Create` requires an unused or tombstoned path and starts a new table identity at position
   zero. Recreation advances the existing generation sequence.
-- `Append` requires an incomplete table with the exact schema and `rows` progress unit.
+- `Append` requires an incomplete table with the `rows` progress unit. The requested
+  input schema must satisfy the writer policy against the stored schema.
 - `Replace` requires an existing table and starts a new table identity at position zero.
   The previous table remains visible until publication succeeds.
+
+`SinkOptions.schema_policy` controls how manifest writers convert incoming batches.
+Create and replace take the target schema from `open_writer`. Append takes it from the
+published table. In all modes the writer reports the target schema.
+
+| Policy       | Accepted input                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------- |
+| `exact`      | Identical Arrow schema, including metadata (default).                                       |
+| `projection` | Columns selected and reordered by name, with matching types. Extra columns are dropped.     |
+| `compatible` | Same names and order, with safe casts such as Int32 to Int64.                               |
+| `coerce`     | Same names and order, with supported conversions including lossy casts and checked parsing. |
+
+The policies follow the interchange planner's nullability rules. An input or converted
+batch that exceeds the writer's memory limit is rejected before acceptance. Large casts
+run in slices. Arrow conversion and concatenation can allocate temporary buffers.
 
 `SinkOptions.parts` configures the Parquet encoder's `PartLimits`.
 `max_manifest_bytes` defaults to 8 MiB and cannot exceed the manifest format limit.
@@ -1090,7 +1106,8 @@ fault-injection tests do not certify AWS S3, on-premises S3, NFS, or power-loss 
 ### Batches and positions
 
 `write_batch(expected_position, key, batch)` returns a `BatchReceipt`. Keys contain 1–256
-UTF-8 bytes; batches must be nonempty and exactly match the writer schema.
+UTF-8 bytes. Batches must be nonempty. The writer fingerprints the converted values
+and target schema, so equivalent inputs return the same receipt when replayed.
 
 Pending and published receipts are checked before comparing positions. The same key,
 position, and logical content return the original receipt without writing again. A changed

@@ -41,7 +41,7 @@ use crate::manifest::{
     PublicationKind, ReadLimits, Selection, Span, MAX_MANIFEST_BYTES,
 };
 use crate::parts::{EncodedPart, ParquetPartWriter, PartLimits, ROWS_PER_WRITE};
-use crate::InterchangeError;
+use crate::{plan_schema, InterchangeError, SchemaPolicy};
 
 type Result<T> = std::result::Result<T, OperationError>;
 type Encoder = ParquetPartWriter<Box<dyn FnMut(EncodedPart) -> crate::Result<()> + Send>>;
@@ -57,6 +57,8 @@ pub enum WriteMode {
 #[derive(Clone, Debug)]
 pub struct SinkOptions {
     pub parts: PartLimits,
+    /// Apply this policy to input batches before fingerprinting and encoding.
+    pub schema_policy: SchemaPolicy,
     /// Encoded manifest cap, including inherited parts and new receipts.
     pub max_manifest_bytes: usize,
     /// Maximum historical generations examined for one retry key.
@@ -69,6 +71,7 @@ impl Default for SinkOptions {
     fn default() -> Self {
         Self {
             parts: PartLimits::default(),
+            schema_policy: SchemaPolicy::Exact,
             max_manifest_bytes: MAX_MANIFEST_BYTES,
             max_history_reads: 256,
             partition_values: BTreeMap::new(),
@@ -285,7 +288,9 @@ impl FileDataSink {
         options: SinkOptions,
     ) -> Result<Self> {
         check_options(&fs, &options)?;
-        validate_schema(&schema)?;
+        if mode != WriteMode::Append || options.schema_policy == SchemaPolicy::Exact {
+            validate_schema(&schema)?;
+        }
         let root = root.into();
         let base = latest(&fs, &root, &options)?;
         match (mode, &base) {
@@ -299,7 +304,9 @@ impl FileDataSink {
                 return Err(error(ErrorKind::NotFound, "table is deleted"))
             }
             (WriteMode::Append, Some((m, _)))
-                if m.complete || m.schema != *schema || m.progress_unit != "rows" =>
+                if m.complete
+                    || m.progress_unit != "rows"
+                    || (options.schema_policy == SchemaPolicy::Exact && m.schema != *schema) =>
             {
                 return Err(error(
                     ErrorKind::Conflict,
@@ -313,6 +320,18 @@ impl FileDataSink {
                 return Err(error(ErrorKind::Conflict, "partition values changed"));
             }
         }
+        let schema = match (mode, &base) {
+            (WriteMode::Append, Some((m, _))) if options.schema_policy != SchemaPolicy::Exact => {
+                validate_schema(&m.schema)?;
+                let target = Arc::new(m.schema.clone());
+                if schema != target {
+                    plan_schema(schema, target.clone(), options.schema_policy)
+                        .map_err(operation)?;
+                }
+                target
+            }
+            _ => schema,
+        };
         let generation = next_generation(base.as_ref().map(|(m, _)| m.generation))?;
         let publication_id = new_id();
         let table_id = match (&mode, &base) {
@@ -413,21 +432,28 @@ impl FileDataSink {
         if key.is_empty()
             || key.len() > 256
             || batch.num_rows() == 0
-            || batch.schema() != self.schema
+            || (self.options.schema_policy == SchemaPolicy::Exact && batch.schema() != self.schema)
         {
             return Err(error(
                 ErrorKind::Invalid,
                 "require a nonempty batch, matching schema, and a 1–256 byte key",
             ));
         }
-        let input = batch
-            .columns()
-            .iter()
-            .try_fold(0usize, |sum, a| sum.checked_add(a.get_array_memory_size()))
-            .ok_or_else(|| error(ErrorKind::Invalid, "input size overflow"))?;
-        if input >= self.options.parts.memory_limit {
-            return Err(error(ErrorKind::Invalid, "input exceeds part writer limit"));
-        }
+        let limit = self.options.parts.memory_limit;
+        check_batch_size(batch, limit)?;
+        let normalized;
+        let batch = if batch.schema() == self.schema {
+            batch
+        } else {
+            let plan = plan_schema(
+                batch.schema(),
+                self.schema.clone(),
+                self.options.schema_policy,
+            )
+            .map_err(operation)?;
+            normalized = normalize_batch(&plan, batch, limit)?;
+            &normalized
+        };
         let end = expected_position
             .checked_add(batch.num_rows() as u64)
             .ok_or_else(|| error(ErrorKind::Invalid, "progress overflow"))?;
@@ -1089,6 +1115,76 @@ pub(crate) fn error(kind: ErrorKind, message: impl Into<String>) -> OperationErr
         retry_safe: false,
     }
 }
+fn check_batch_size(batch: &RecordBatch, limit: usize) -> Result<()> {
+    let size = batch.columns().iter().try_fold(0usize, |sum, array| {
+        sum.checked_add(array.get_array_memory_size())
+    });
+    if size.is_none_or(|bytes| bytes >= limit) {
+        return Err(error(ErrorKind::Invalid, "input exceeds part writer limit"));
+    }
+    Ok(())
+}
+
+fn normalize_batch(
+    plan: &crate::InterchangePlan,
+    batch: &RecordBatch,
+    limit: usize,
+) -> Result<RecordBatch> {
+    // An Arrow null column can represent arbitrarily many rows with no value buffer.
+    // Cast bounded slices so a widening conversion cannot allocate the full output
+    // before we check its size. Projection alone only borrows input buffers.
+    let converted = if batch.num_rows() <= ROWS_PER_WRITE
+        || plan.mappings.iter().all(|m| m.cast.is_none())
+    {
+        plan.apply_batch(batch).map_err(operation)?
+    } else {
+        let mut slices = Vec::new();
+        let mut output_bytes = plan
+            .mappings
+            .iter()
+            .filter(|m| m.cast.is_none())
+            .fold(0usize, |sum, m| {
+                sum.saturating_add(batch.column(m.source_index).get_array_memory_size())
+            });
+        for start in (0..batch.num_rows()).step_by(ROWS_PER_WRITE) {
+            let slice = batch.slice(start, ROWS_PER_WRITE.min(batch.num_rows() - start));
+            let output = plan.apply_batch(&slice).map_err(operation)?;
+            for mapping in plan.mappings.iter().filter(|m| m.cast.is_some()) {
+                output_bytes = output_bytes
+                    .saturating_add(output.column(mapping.target_index).get_array_memory_size());
+            }
+            if output_bytes >= limit {
+                return Err(error(
+                    ErrorKind::Invalid,
+                    "converted batch exceeds part writer limit",
+                ));
+            }
+            slices.push(output);
+        }
+        let columns = plan
+            .mappings
+            .iter()
+            .map(|m| {
+                if m.cast.is_none() {
+                    return Ok(batch.column(m.source_index).clone());
+                }
+                let pieces: Vec<_> = slices
+                    .iter()
+                    .map(|s| s.column(m.target_index).as_ref())
+                    .collect();
+                arrow::compute::concat(&pieces)
+            })
+            .collect::<std::result::Result<_, _>>()
+            .map_err(InterchangeError::from)
+            .map_err(operation)?;
+        RecordBatch::try_new(plan.requested_schema.clone(), columns)
+            .map_err(InterchangeError::from)
+            .map_err(operation)?
+    };
+    check_batch_size(&converted, limit)?;
+    Ok(converted)
+}
+
 fn operation(error: InterchangeError) -> OperationError {
     match error {
         InterchangeError::Operation(e) => e,

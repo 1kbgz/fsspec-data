@@ -332,3 +332,9 @@ def test_competing_region_writes_publish_once(tmp_path, monkeypatch):
     np.testing.assert_array_equal(base.open_group()["value"][:], values)
     values[1] = winners[0]
     np.testing.assert_array_equal(dataset.read_array("value").to_numpy(), values)
+
+
+def test_zarr_layout_requires_exact_schema_policy(tmp_path):
+    dataset = GrowingZarr(tmp_path)
+    with pytest.raises(ValueError, match="exact schema policy"):
+        dataset.sink(layout()).open_writer(options={"schema_policy": "projection"})
