@@ -594,32 +594,15 @@ impl FileDataSink {
         if complete && manifest.kind == PublicationKind::Append {
             manifest.kind = PublicationKind::Finish;
         }
-        let bytes = match manifest.encode() {
-            Ok(bytes) => bytes,
-            Err(e) => {
-                self.fail();
-                return Err(e);
-            }
-        };
-        if bytes.len() > self.options.max_manifest_bytes {
-            self.fail();
-            return Err(error(
-                ErrorKind::Invalid,
-                "manifest exceeds configured limit",
-            ));
-        }
-        let sha256 = Checksum::of(&bytes);
-        let candidate = Candidate {
-            manifest,
-            bytes,
-            sha256,
-        };
         let token = self.recovery_token();
-        let descriptor = descriptor(&candidate);
-        if let Err(e) = put_exact(&self.fs, &descriptor_path(&token), &descriptor) {
-            self.fail();
-            return Err(e);
-        }
+        let candidate =
+            match stage_candidate(&self.fs, &token, manifest, self.options.max_manifest_bytes) {
+                Ok(candidate) => candidate,
+                Err(e) => {
+                    self.fail();
+                    return Err(e);
+                }
+            };
         self.encoder = None;
         self.candidate = Some(candidate);
         self.state = State::Frozen;
@@ -765,6 +748,91 @@ fn encoder(schema: SchemaRef, limits: PartLimits, stage: Arc<Mutex<Staging>>) ->
         }) as Box<dyn FnMut(EncodedPart) -> crate::Result<()> + Send>,
     )
     .map_err(operation)
+}
+
+/// Stage a logical deletion of the current generation. Persist the returned token,
+/// then publish with `recover(..., RecoveryAction::Retry)`. Staging changes no reads.
+pub fn prepare_delete(
+    fs: SharedFileSystem,
+    root: &str,
+    expected_generation: u64,
+    limits: ReadLimits,
+) -> Result<RecoveryToken> {
+    check_create_if_absent(&fs)?;
+    let snapshot = ManifestReader::new(fs.clone(), root, limits)?.read(Selection::Latest)?;
+    let parent = snapshot.manifest();
+    if parent.generation != expected_generation {
+        return Err(error(
+            ErrorKind::Conflict,
+            "published generation changed before deletion",
+        ));
+    }
+    if parent.deleted {
+        return Err(error(ErrorKind::NotFound, "table is already deleted"));
+    }
+    let token = RecoveryToken {
+        root: root.into(),
+        namespace_id: parent.namespace_id.clone(),
+        table_id: new_id(),
+        generation: next_generation(Some(expected_generation))?,
+        publication_id: new_id(),
+    };
+    let tombstone = Manifest {
+        format_version: parent.format_version,
+        namespace_id: token.namespace_id.clone(),
+        generation: token.generation,
+        parent: Some(Parent {
+            generation: expected_generation,
+            sha256: snapshot.checksum(),
+        }),
+        table_id: token.table_id.clone(),
+        publication_id: token.publication_id.clone(),
+        kind: PublicationKind::Delete,
+        deleted: true,
+        complete: false,
+        schema: parent.schema.clone(),
+        partition_values: parent.partition_values.clone(),
+        progress_unit: parent.progress_unit.clone(),
+        progress: 0,
+        num_rows: 0,
+        parts: vec![],
+        receipts: vec![],
+    };
+    stage_candidate(&fs, &token, tombstone, limits.max_manifest_bytes).map_err(|e| {
+        if e.kind() == ErrorKind::UnknownOutcome {
+            // Only the descriptor was submitted. Retrying cannot delete a newer generation.
+            OperationError::Detailed {
+                kind: ErrorKind::Unavailable,
+                message: format!("could not confirm deletion descriptor: {e}"),
+                retry_safe: true,
+            }
+        } else {
+            e
+        }
+    })?;
+    Ok(token)
+}
+
+fn stage_candidate(
+    fs: &SharedFileSystem,
+    token: &RecoveryToken,
+    manifest: Manifest,
+    limit: usize,
+) -> Result<Candidate> {
+    let bytes = manifest.encode()?;
+    if bytes.len() > limit {
+        return Err(error(
+            ErrorKind::Invalid,
+            "manifest exceeds configured limit",
+        ));
+    }
+    let candidate = Candidate {
+        sha256: Checksum::of(&bytes),
+        bytes,
+        manifest,
+    };
+    put_exact(fs, &descriptor_path(token), &descriptor(&candidate))?;
+    Ok(candidate)
 }
 
 /// Recover after a restart. A different winner is detected before opening the
@@ -1026,13 +1094,17 @@ fn read_snapshot(
         Err(e) => Err(e),
     }
 }
-fn check_options(fs: &SharedFileSystem, options: &SinkOptions) -> Result<()> {
+fn check_create_if_absent(fs: &SharedFileSystem) -> Result<()> {
     if !fs.io_capabilities().write_missing {
         return Err(error(
             ErrorKind::NotSupported,
             "store must support atomic create-if-absent",
         ));
     }
+    Ok(())
+}
+fn check_options(fs: &SharedFileSystem, options: &SinkOptions) -> Result<()> {
+    check_create_if_absent(fs)?;
     if options.max_manifest_bytes == 0
         || options.max_manifest_bytes > MAX_MANIFEST_BYTES
         || options.max_history_reads == 0
