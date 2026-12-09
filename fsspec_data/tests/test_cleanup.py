@@ -212,3 +212,28 @@ def test_s3_growing_zarr_publishes_multipart_chunk(s3_zarr_dataset):
         writer.finish()
     np.testing.assert_array_equal(s3_zarr_dataset.snapshot(0).open_group()["value"][:], values)
     np.testing.assert_array_equal(s3_zarr_dataset.snapshot().open_group()["value"][1], values[0])
+
+
+def test_delete_retains_pinned_parts_through_cleanup_and_recreation(table):
+    writer = stage(table, 7)
+    saved = writer.finish()
+    pinned = table.snapshot()
+    deletion = table.delete(expected_generation=pinned.generation)
+    assert deletion.recovery.generation == pinned.generation + 1
+    assert deletion.num_rows == deletion.progress == 0
+    assert not deletion.complete
+    with pytest.raises(FileNotFoundError):
+        table.snapshot()
+    with pytest.raises(FileNotFoundError):
+        table.snapshot(deletion.recovery.generation)
+    collector = table.orphan_collector(retention_seconds=0.001)
+    collector.collect()
+    time.sleep(0.01)
+    assert collector.collect(dry_run=False).deleted == []
+    recreated = stage(table, 8).commit()
+    assert recreated.recovery.generation == deletion.recovery.generation + 1
+    assert recreated.recovery.namespace_id == saved.recovery.namespace_id
+    assert recreated.recovery.table_id != saved.recovery.table_id
+    assert table.recover(deletion.recovery, retry=True) == deletion
+    assert next(table.snapshot(pinned.generation).scan()).to_pydict() == {"value": [7]}
+    assert next(table.snapshot().scan()).to_pydict() == {"value": [8]}

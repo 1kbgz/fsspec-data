@@ -125,6 +125,27 @@ but `_SUCCESS` could not be written. The table is complete; `table.recover(recei
 retries marker repair. See [manifest table reference](manifest-tables.md) for limits,
 error attributes, and recovery behavior.
 
+## Delete a table and keep its saved versions
+
+For an existing table at `archived-events`, pass the generation you intend to retire.
+A successful deletion publishes a
+tombstone. Readers looking up the current table receive `FileNotFoundError`.
+Readers pinned to an earlier generation can finish their scans.
+
+```python
+archive = ManifestTable("archived-events")
+to_retire = archive.snapshot()
+archive.delete(expected_generation=to_retire.generation)
+old = archive.snapshot(to_retire.generation)
+assert old.num_rows == to_retire.num_rows
+```
+
+If a writer commits first, inspect the new generation before deciding whether
+to delete it. If the publication outcome is unknown, pass the error's
+`recovery_token` to `archive.recover`. To reuse the path, open a writer with
+`mode="create"` and the original partition values. The new table starts at row
+zero and continues the generation sequence.
+
 ## Remove files left by failed writes
 
 Create one collector and keep it between scheduled sweeps. Choose a retention interval

@@ -384,6 +384,19 @@ impl NativeManifestTable {
         )
     }
 
+    fn prepare_delete(&self, py: Python<'_>, expected_generation: u64) -> PyResult<String> {
+        py.detach(|| {
+            fsspec_data::sink::prepare_delete(
+                self.fs.clone(),
+                &self.root,
+                expected_generation,
+                self.limits,
+            )
+        })
+        .map(|token| json!(token).to_string())
+        .map_err(storage_error)
+    }
+
     fn orphan_collector(
         &self,
         retention_seconds: f64,

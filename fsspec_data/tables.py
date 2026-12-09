@@ -177,6 +177,17 @@ class ManifestTable:
             )
         )
 
+    def delete(self, *, expected_generation: int) -> PublicationReceipt:
+        """Publish a tombstone for the current generation and retain all saved versions."""
+        if type(expected_generation) is not int or expected_generation < 0:
+            raise ValueError("expected_generation must be a nonnegative integer")
+        token = RecoveryToken.from_json(self._native.prepare_delete(expected_generation))
+        try:
+            return self.recover(token, retry=True)
+        except OSError as error:
+            vars(error)["recovery_token"] = token
+            raise
+
     def orphan_collector(self, *, retention_seconds: float, max_generations: int = 256, max_entries: int = 100_000) -> OrphanCollector:
         """Create a collector whose retention clock starts when it observes a file.
 
