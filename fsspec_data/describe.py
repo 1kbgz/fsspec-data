@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from enum import Enum
 from inspect import signature
 from typing import Any, BinaryIO
@@ -419,4 +420,11 @@ class FileDataSource(DataSource):
             if key in ("name", "type") or (key == "size" and info["type"] == "directory"):
                 continue
             metadata[key] = value if isinstance(value, (str, int, float, bool, type(None))) else str(value)
+        if self._node(info).native_format == DataFormat.PARQUET and DEFAULT_REGISTRY.get(DataFormat.PARQUET).builtin:
+            metadata.update(num_rows=_rust.parquet_num_rows(self._parquet_fetch(path)), num_rows_exact=True, complete=False)
+            modified = info.get("modified", info.get("mtime", info.get("LastModified")))
+            if isinstance(modified, datetime) and modified.tzinfo is not None:
+                modified = modified.timestamp()
+            if isinstance(modified, (float, int)):
+                metadata["modified"] = modified
         return metadata

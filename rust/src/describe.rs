@@ -449,6 +449,18 @@ impl DataSource for FileDataSource {
                 metadata.insert(key.into(), seconds.into());
             }
         }
+        if self.node(&info)?.native_format == Some(DataFormat::Parquet)
+            && DEFAULT_REGISTRY.is_builtin(&DataFormat::Parquet)?
+        {
+            let rows = crate::ParquetCodec
+                .num_rows_from_ranges(range_fetcher(self.fs.clone(), path.to_owned()))?;
+            metadata.insert("num_rows".into(), rows.into());
+            metadata.insert("num_rows_exact".into(), true.into());
+            metadata.insert("complete".into(), false.into());
+            if let Some(modified) = metadata.get("mtime").cloned() {
+                metadata.insert("modified".into(), modified);
+            }
+        }
         for (key, value) in info.extra {
             metadata.entry(key).or_insert(Value::String(value));
         }
@@ -557,6 +569,20 @@ mod tests {
         );
         assert_eq!(source.describe("/data/orders.csv").unwrap(), children[2]);
         assert_eq!(source.metadata("/data/notes.txt").unwrap()["size"], 5);
+    }
+
+    #[test]
+    fn file_metadata_reports_parquet_rows() {
+        let source = files();
+        let state = source.metadata("/data/nested/ids.parquet").unwrap();
+        assert_eq!(state["num_rows"], 2);
+        assert_eq!(state["num_rows_exact"], true);
+        assert_eq!(state["complete"], false);
+        assert!(!state.contains_key("generation"));
+        assert!(!source
+            .metadata("/data/orders.csv")
+            .unwrap()
+            .contains_key("num_rows"));
     }
 
     #[test]
