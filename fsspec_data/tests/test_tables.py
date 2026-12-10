@@ -344,6 +344,9 @@ def s3_store():
                 a, b = bounds.removeprefix("bytes=").split("-")
                 start, end = int(a), min(int(b) + 1, end) if b else end
                 status = 206
+            if "requests" in state:
+                with lock:
+                    state["requests"].append((self.command, key, end - start if self.command == "GET" and status in (200, 206) else 0))
             self.send_response(status)
             self.send_header("Content-Length", str(end - start if status in (200, 206) else 0))
             self.send_header("ETag", '"' + hashlib.sha256(body or b"").hexdigest() + '"')
@@ -672,10 +675,28 @@ def test_large_zarr_index_round_trip(s3_store):
     assert len(json.dumps(entries, separators=(",", ":"))) > _INDEX_LIMIT
     _publish_index(native, owner, entries)
     pages = json.loads(native._read_zarr_object(f"{owner}/index", _INDEX_LIMIT))
-    assert isinstance(pages, list) and len(pages) == 2
+    assert len(pages) > 8
+    _, state, _ = s3_store
+    state["requests"] = []
     files = PinnedZarrFiles(native, 0, publication)
+    page_ids = {digest for _, _, digest in pages}
+
+    def page_gets():
+        return [key.rsplit("/", 1)[-1] for method, key, _ in state["requests"] if method == "GET" and key.rsplit("/", 1)[-1] in page_ids]
+
+    assert set(page_gets()) == {digest for first, last, digest in pages if any(first <= k <= last for k in ("value/zarr.json", "zarr.json"))}
+    state["requests"].clear()
+    key = pages[0][0]
+    assert files.cat_file(key) == payload
+    assert files.info(key)["size"] == len(payload)
+    assert files.ls(key, detail=False) == [key]
+    assert page_gets() == [pages[0][2]]
+    assert files.info("value/c")["type"] == "directory"
     assert files.entries == entries
-    assert files.cat_file("value/c/65999") == payload
+    assert set(page_gets()) == page_ids
+    state["requests"].clear()
+    assert files.cat_file(key) == payload
+    assert page_gets() == [pages[0][2]]
 
 
 @pytest.mark.parametrize("fault", ["missing", "damaged", "overlap", "unsealed"])
@@ -698,6 +719,45 @@ def test_paged_zarr_reader_rejects_incomplete_index(s3_store, fault):
         OSError, match={"missing": "missing published", "damaged": "SHA-256", "overlap": "overlapping", "unsealed": "missing paged"}[fault]
     ):
         PinnedZarrFiles(native, 0, publication)
+
+
+@pytest.mark.parametrize("fault", ["legacy", "wrong-range", "overlap", "missing", "damaged", "mixed"])
+def test_zarr_page_directory_and_deferred_errors(s3_store, fault):
+    from fsspec_data._zarr_objects import PinnedZarrFiles
+
+    table, _, _ = s3_store
+    native = table._native
+    publication = "b" * 32
+    owner = f"{0:020}/{publication}"
+    directory = []
+    for keys in [["asset/c/0"], ["value/zarr.json", "zarr.json"]]:
+        raw = json.dumps({k: ["c" * 64, 4] for k in keys}).encode()
+        digest = hashlib.sha256(raw).hexdigest()
+        directory.append([keys[0], keys[-1], digest])
+        if len(keys) == 2 or fault != "missing":
+            native._put_zarr_object(f"{owner}/{digest}", b"bad" if fault == "damaged" and len(keys) == 1 else raw)
+    if fault == "wrong-range":
+        directory[0][1] = "asset/c/1"
+    elif fault == "overlap":
+        directory[0][1] = directory[1][0]
+    elif fault == "legacy":
+        directory = [digest for _, _, digest in directory]
+    elif fault == "mixed":
+        directory[1] = directory[1][2]
+    encoded = json.dumps(directory).encode()
+    native._put_zarr_object(f"{owner}/index", encoded)
+    native._put_zarr_object(f"{owner}/index.sha256", hashlib.sha256(encoded).digest())
+    if fault in ("overlap", "mixed"):
+        with pytest.raises(OSError, match="page range"):
+            PinnedZarrFiles(native, 0, publication)
+    else:
+        files = PinnedZarrFiles(native, 0, publication)
+        assert files.info("zarr.json")["size"] == 4
+        if fault == "legacy":
+            assert files.info("asset/c/0")["size"] == 4
+        else:
+            with pytest.raises(OSError, match={"wrong-range": "key range", "missing": "missing published", "damaged": "SHA-256"}[fault]):
+                files.ls("asset/c")
 
 
 @pytest.mark.parametrize("limit", [8 * 1024 * 1024, 400], ids=["flat", "paged"])

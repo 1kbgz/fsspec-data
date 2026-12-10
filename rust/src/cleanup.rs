@@ -379,14 +379,21 @@ impl OrphanCollector {
         let paged = index.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'[');
         let mut metadata = (false, false);
         let mut previous = None;
-        let mut protect_page = |bytes: &[u8], protected: &mut BTreeSet<String>| -> Result<()> {
+        let mut protect_page = |bytes: &[u8],
+                                bounds: Option<(&str, &str)>,
+                                protected: &mut BTreeSet<String>|
+         -> Result<()> {
             let entries: BTreeMap<String, (String, u64)> =
                 serde_json::from_slice(bytes).map_err(|_| invalid())?;
             let first = entries.first_key_value().ok_or_else(invalid)?.0;
             if previous.as_ref().is_some_and(|last| first <= last) {
                 return Err(invalid());
             }
-            previous = entries.keys().next_back().cloned();
+            let last = entries.last_key_value().ok_or_else(invalid)?.0;
+            if bounds.is_some_and(|(lo, hi)| lo != first || hi != last) {
+                return Err(invalid());
+            }
+            previous = Some(last.clone());
             metadata.0 |= entries.contains_key("zarr.json");
             metadata.1 |= entries.contains_key("value/zarr.json");
             for (key, (reference, _size)) in entries {
@@ -413,8 +420,22 @@ impl OrphanCollector {
                     "missing paged Zarr index checksum",
                 ));
             }
-            let pages: Vec<Checksum> = serde_json::from_slice(&index).map_err(|_| invalid())?;
-            for digest in pages {
+            #[derive(serde::Deserialize)]
+            #[serde(untagged)]
+            enum Page {
+                Digest(Checksum),
+                Range(String, String, Checksum),
+            }
+            let pages: Vec<Page> = serde_json::from_slice(&index).map_err(|_| invalid())?;
+            let ranged = matches!(pages.first(), Some(Page::Range(..)));
+            for descriptor in &pages {
+                let (digest, bounds) = match descriptor {
+                    Page::Digest(digest) if !ranged => (*digest, None),
+                    Page::Range(lo, hi, digest) if ranged => {
+                        (*digest, Some((lo.as_str(), hi.as_str())))
+                    }
+                    _ => return Err(invalid()),
+                };
                 let key = format!("{owner}/{digest}");
                 let page = read(&key, INDEX_LIMIT)?;
                 if page.len() > INDEX_LIMIT || Checksum::of(&page) != digest {
@@ -427,10 +448,10 @@ impl OrphanCollector {
                         "cleanup reference limit exceeded",
                     ));
                 }
-                protect_page(&page, protected)?;
+                protect_page(&page, bounds, protected)?;
             }
         } else {
-            protect_page(&index, protected)?;
+            protect_page(&index, None, protected)?;
         }
         if metadata != (true, true) {
             return Err(invalid());
@@ -772,7 +793,22 @@ mod tests {
         store.put(&second, &bytes);
         publish(&[pages[0], pages[0], pages[1]]);
         assert_eq!(c.collect(false).unwrap_err().kind(), ErrorKind::Corrupt);
-        publish(&pages);
+        let publish_ranges = |upper: &str| {
+            let root = serde_json::to_vec(&serde_json::json!([
+                ["value/zarr.json", upper, pages[0]],
+                ["zarr.json", "zarr.json", pages[1]]
+            ]))
+            .unwrap();
+            store.put(&format!("{prefix}/index"), &root);
+            store.put(&format!("{prefix}/index.sha256"), &Checksum::of(&root).0);
+        };
+        publish_ranges("zarr.json");
+        assert_eq!(c.collect(false).unwrap_err().kind(), ErrorKind::Corrupt);
+        publish_ranges("value/zarr.json");
+        store.put(&second, b"damaged");
+        assert_eq!(c.collect(false).unwrap_err().kind(), ErrorKind::Corrupt);
+        assert!(store.exists(&orphan));
+        store.put(&second, &bytes);
         assert_eq!(sweep(&mut c, false, start, 100).pending, 1);
         assert_eq!(sweep(&mut c, false, start, 200).deleted, vec![orphan]);
         assert!(store.exists(&blob_key) && store.exists(&second));
