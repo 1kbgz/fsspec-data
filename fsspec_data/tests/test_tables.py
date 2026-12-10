@@ -1,6 +1,7 @@
 import gc
 import hashlib
 import json
+import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -722,6 +723,42 @@ def test_s3_zarr_region_shares_untouched_blobs(s3_store, monkeypatch, limit):
     for i in range(4):
         key = f"value/c/{i}"
         assert (original._files.entries[key] == latest._files.entries[key]) == (i in (0, 3))
+
+
+@pytest.mark.parametrize("storage", ["local", "s3"])
+def test_tiled_zarr_append_and_correction(tmp_path, s3_store, storage):
+    _, _, options = s3_store
+    dataset = GrowingZarr(tmp_path) if storage == "local" else GrowingZarr("s3://test/tiles", storage_options=options)
+    layout = ArrayInfo(["time", "asset", "field"], [0, 5, 3], "int64", chunk_shape=[3, 2, 2])
+    sink = dataset.sink(layout)
+    values = np.arange(105, dtype="int64").reshape(7, 5, 3)
+    with sink.open_writer() as writer:
+        writer.append(values[:4], expected_position=0, key="opening")
+    opening = dataset.snapshot()
+    with sink.open_writer(mode="append") as writer:
+        writer.append(values[4:], expected_position=4, key="rest")
+        writer.finish()
+    before = dataset.snapshot()
+    patch = -1 - np.arange(4, dtype="int64").reshape(2, 2, 1)
+    dataset.write_region({"time": [6, 1], "asset": [4, 0], "field": [2]}, patch, expected_generation=before.generation)
+    after = dataset.snapshot()
+    expected = values.copy()
+    expected[np.ix_([6, 1], [4, 0], [2])] = patch
+    np.testing.assert_array_equal(opening.open_group()["value"][:], values[:4])
+    np.testing.assert_array_equal(before.open_group()["value"][:], values)
+    np.testing.assert_array_equal(after.open_group()["value"][:], expected)
+    assert after.complete and after.open_group()["value"].chunks == (3, 2, 2)
+    result = after.as_source().read_array("value", {"time": [6, 1], "asset": [4, 0], "field": [2]})
+    np.testing.assert_array_equal(result.to_numpy(), patch)
+    with dataset.watch() as watcher:
+        np.testing.assert_array_equal(np.concatenate([item.batch.column(0).to_numpy_ndarray() for item in watcher]), expected)
+    for i, j, k in np.ndindex(3, 3, 2):
+        key = f"value/c/{i}/{j}/{k}"
+        if storage == "s3":
+            shared = before._files.entries[key] == after._files.entries[key]
+        else:
+            shared = os.path.samefile(before.path / key, after.path / key)
+        assert shared == (i == 1 or j == 1 or k == 0)
 
 
 def test_manifest_projection_replays_published_rows_with_target_schema(tmp_path):

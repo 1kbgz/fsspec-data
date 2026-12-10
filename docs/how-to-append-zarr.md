@@ -61,13 +61,15 @@ generation and replay the input using the same position and key.
 Open published Zarr groups read-only. A generation links unchanged chunk files
 from its predecessor, so editing them with another tool can damage historical
 versions. Publication writes new shape metadata, walks the previous group's files and
-copies any partial final chunk. Abandoned version directories use disk
+copies the chunks in a partial final time block. Abandoned version directories use disk
 space until removed offline. Use the manifest-backed source to discover
 published generations.
 
 Pass a NumPy array or a named `ArrayBlock` to `append`.
-Configure chunk length with `chunk_shape[0]`. Each chunk spans the remaining
-dimensions. The append axis uses positional indices. Fixed axes accept numeric
+Set one chunk size per dimension. For example, `chunk_shape=[8, 32, 4]` on a
+`time × asset × field` array stores eight time steps for up to 32 assets and
+four fields per chunk. A reader selecting a few assets can read their tiles.
+Appends still supply complete time steps. The append axis uses positional indices. Fixed axes accept numeric
 or boolean coordinates. `SinkOptions.memory_limit` bounds the size of an append,
 its checksum column and the uncompressed chunk. NumPy, Arrow, Zarr and Parquet
 can allocate additional working memory. Publication and recovery cover writer
@@ -106,7 +108,8 @@ If publication raises an error of kind `unknown_outcome`, use
 `dataset.recover(error.recovery_token, retry=True)` to resolve it.
 Each correction copies the affected chunks and rewrites the row checksum journal.
 Local generations share untouched chunks through hard links. S3 generations
-reference the existing blobs for those chunks.
+reference the existing blobs for those chunks. A correction reads all trailing tiles for
+the affected time blocks to verify complete row checksums.
 
 ## Publish to S3
 
@@ -127,7 +130,7 @@ group = dataset.snapshot(generation).open_group()
 
 Each writer stores new blobs under its publication ID and their SHA-256. Each generation has an immutable index.
 Appending stages changed files in a local temporary directory. If the previous generation
-ends mid-chunk, the writer downloads that chunk before extending it. Full chunks and
+ends partway through a time block, the writer downloads its trailing-axis tiles before extending it. Full chunks and
 coordinate objects are shared across generations. Publication creates the journal manifest
 after the blobs and index are durable. Reopen a generation through `open_group()` or
 `as_source()`. On S3, a snapshot's `path` identifies its index.

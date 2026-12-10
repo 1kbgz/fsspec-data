@@ -326,8 +326,8 @@ class ZarrSink:
 
         if not layout.shape or layout.shape[0] != 0 or not all(layout.shape[1:]):
             raise ValueError("layout needs an empty leading dimension and positive trailing dimensions")
-        if layout.chunk_shape is None or layout.chunk_shape[1:] != layout.shape[1:]:
-            raise ValueError("each chunk must span the trailing dimensions")
+        if layout.chunk_shape is None:
+            raise ValueError("a growing Zarr layout requires a chunk shape")
         if layout.dimensions[0] in layout.coordinates:
             raise ValueError("the append dimension uses positional coordinates")
         names = {name.casefold() for name in layout.dimensions}
@@ -338,6 +338,7 @@ class ZarrSink:
         self.dataset = dataset
         self.layout = layout
         self.schema = _schema(layout)
+        self._chunk_bytes = math.prod(layout.chunk_shape) * np.dtype(layout.dtype).itemsize
 
     def open_writer(self, schema=None, *, mode="create", options=None):
         import numpy as np
@@ -350,9 +351,8 @@ class ZarrSink:
             raise ValueError("writer schema must contain one value per append step with the configured dtype and shape")
 
         step_bytes = math.prod(self.layout.shape[1:]) * np.dtype(self.layout.dtype).itemsize
-        chunk_bytes = self.layout.chunk_shape[0] * step_bytes
         coord_bytes = sum(np.asarray(v).nbytes for v in self.layout.coordinates.values())
-        if max(chunk_bytes, coord_bytes) > options.memory_limit:
+        if max(self._chunk_bytes, coord_bytes) > options.memory_limit:
             raise ValueError("Zarr chunk or coordinates exceed the writer memory limit")
         encoded = json.dumps(self.layout.to_dict(), sort_keys=True, allow_nan=False).encode()
         journal_schema = pa.schema([("sha256", pa.binary())], metadata={_LAYOUT: encoded})
@@ -392,7 +392,7 @@ class ZarrWriter:
     def recovery_token(self):
         return self._journal.recovery_token
 
-    def _stage(self, base=None, changed_rows=range(0)):
+    def _stage(self, base=None, changed_rows=range(0), changed_axes=()):
         import numpy as np
         import zarr
 
@@ -430,11 +430,14 @@ class ZarrWriter:
         )
         if base and base._files is not None:
             self._entries = base._files.entries.copy()
+            # Corrections verify complete row checksums, including untouched trailing tiles.
+            grid = tuple((size + chunk - 1) // chunk for size, chunk in zip(layout.shape[1:], layout.chunk_shape[1:]))
             for index in _chunk_indices(changed_rows, layout.chunk_shape[0]):
-                key = "/".join(["value", "c", str(index), *(["0"] * (len(layout.shape) - 1))])
-                boundary = root / key
-                boundary.parent.mkdir(parents=True, exist_ok=True)
-                boundary.write_bytes(base._files.cat_file(key))
+                for suffix in np.ndindex(grid):
+                    key = "/".join(["value", "c", str(index), *map(str, suffix)])
+                    boundary = root / key
+                    boundary.parent.mkdir(parents=True, exist_ok=True)
+                    boundary.write_bytes(base._files.cat_file(key))
         elif base:
             for name in layout.coordinates:
                 shutil.copytree(base.path / name, root / name, copy_function=os.link)
@@ -442,12 +445,14 @@ class ZarrWriter:
             if chunks.exists():
 
                 def copy_chunk(src, dst):
-                    start = int(Path(src).relative_to(chunks).parts[0]) * layout.chunk_shape[0]
-                    index = bisect_left(changed_rows, start)
-                    if index < len(changed_rows) and changed_rows[index] < start + layout.chunk_shape[0]:
-                        shutil.copyfile(src, dst)
-                    else:
-                        os.link(src, dst)
+                    indices = Path(src).relative_to(chunks).parts
+                    for axis, index, width in zip((changed_rows, *changed_axes), indices, layout.chunk_shape):
+                        start = int(index) * width
+                        pos = bisect_left(axis, start)
+                        if pos == len(axis) or axis[pos] >= start + width:
+                            os.link(src, dst)
+                            return
+                    shutil.copyfile(src, dst)
 
                 shutil.copytree(chunks, root / "value/c", copy_function=copy_chunk)
         else:
@@ -456,8 +461,6 @@ class ZarrWriter:
         return self._array
 
     def _write_region(self, base, journal, region, values):
-        import numpy as np
-
         first = region[0]
         chunk = base.layout.chunk_shape[0]
         rows = self._max_batch_rows()
@@ -465,9 +468,9 @@ class ZarrWriter:
             raise ValueError("one corrected step exceeds the writer memory limit")
         indexed_rows = None if isinstance(first, range) else {row: i for i, row in enumerate(first)}
         selected = first if indexed_rows is None else sorted(indexed_rows)
-        orthogonal = any(not isinstance(axis, range) for axis in region[1:])
-        trailing = np.ix_(*region[1:]) if orthogonal else tuple(slice(axis.start, axis.stop, axis.step) for axis in region[1:])
-        array = self._stage(base, selected)
+        trailing = tuple(slice(axis.start, axis.stop, axis.step) if isinstance(axis, range) else list(axis) for axis in region[1:])
+        changed_axes = tuple(axis if isinstance(axis, range) else sorted(axis) for axis in region[1:])
+        array = self._stage(base, selected, changed_axes)
         publication = self.recovery_token.publication_id
         for batch in journal.scan(batch_size=min(1024, rows)):
             offset = self.position
@@ -481,18 +484,15 @@ class ZarrWriter:
                     left = bisect_left(within, i * chunk)
                     right = bisect_left(within, (i + 1) * chunk)
                     lo, hi = within[left], within[right - 1] + 1
-                    steps = array[lo:hi]
-                    if not _digests(steps).equals(hashes.slice(lo - offset, hi - lo)):
+                    if not _digests(array[lo:hi]).equals(hashes.slice(lo - offset, hi - lo)):
                         raise OSError("Zarr values differ from their published checksums")
-                    if indexed_rows is None and not orthogonal:
+                    if indexed_rows is None:
                         src = selected.index(lo)
-                        steps[(slice(None, None, first.step), *trailing)] = values[src : src + right - left]
+                        array.oindex[(slice(lo, hi, first.step), *trailing)] = values[src : src + right - left]
                     else:
-                        for row in within[left:right]:
-                            src = first.index(row) if indexed_rows is None else indexed_rows[row]
-                            steps[(row - lo, *trailing)] = values[src]
-                    array[lo:hi] = steps
-                    parts.extend((hashes.slice(cursor - offset, lo - cursor), _digests(steps)))
+                        positions = within[left:right]
+                        array.oindex[(positions, *trailing)] = values[[indexed_rows[row] for row in positions]]
+                    parts.extend((hashes.slice(cursor - offset, lo - cursor), _digests(array[lo:hi])))
                     cursor = hi
                 parts.append(hashes.slice(cursor - offset))
                 batch = pa.record_batch([pa.concat_arrays(parts)], schema=self._journal.schema)
@@ -501,8 +501,7 @@ class ZarrWriter:
             raise OSError("Zarr journal length disagrees with published progress")
 
     def _max_batch_rows(self):
-        chunk_bytes = self.sink.layout.chunk_shape[0] * self._step_bytes
-        return (self._limit - chunk_bytes - _OFFSET_BYTES) // (self._step_bytes + _DIGEST_BYTES + _OFFSET_BYTES)
+        return (self._limit - self.sink._chunk_bytes - _OFFSET_BYTES) // (self._step_bytes + _DIGEST_BYTES + _OFFSET_BYTES)
 
     def _check_size(self, rows):
         if not rows or rows > self._max_batch_rows():
