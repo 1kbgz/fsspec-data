@@ -1382,6 +1382,12 @@ first <code class="docutils literal notranslate"><span class="pre">sample_size</
 <code class="docutils literal notranslate"><span class="pre">type</span></code>, and without <code class="docutils literal notranslate"><span class="pre">size</span></code> for directories; values that are not JSON scalars become strings.
 Rust metadata holds <code class="docutils literal notranslate"><span class="pre">size</span></code> for files, <code class="docutils literal notranslate"><span class="pre">created</span></code> and <code class="docutils literal notranslate"><span class="pre">mtime</span></code> in seconds since the Unix epoch
 when known, and the filesystem’s extra fields as strings.</p>
+<p>For files handled by the built-in Parquet codec, <code class="docutils literal notranslate"><span class="pre">metadata(path)</span></code> also reads the
+footer and returns <code class="docutils literal notranslate"><span class="pre">num_rows</span></code> and <code class="docutils literal notranslate"><span class="pre">num_rows_exact=True</span></code>. This includes empty
+files with a valid footer. A standalone file has no publication signal, so
+<code class="docutils literal notranslate"><span class="pre">complete</span></code> defaults to false. When the filesystem supplies a modification time,
+<code class="docutils literal notranslate"><span class="pre">modified</span></code> is available alongside the filesystem attributes. Fetch and decoding
+errors propagate to the caller. Metadata lookup reads no column pages.</p>
 <p>Parquet scans read footer metadata by suffix, then fetch selected column chunks or pages
 for each selected row group. Filtered scans also read available page indexes. No data
 chunks are fetched until iteration starts. Column order, duplicate columns, row offsets

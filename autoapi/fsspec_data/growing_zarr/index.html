@@ -857,7 +857,7 @@
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.growing_zarr._chunk_indices" title="fsspec_data.growing_zarr._chunk_indices"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_chunk_indices</span></code></a>(rows, chunk)</p></td>
-<td><p>Yield the distinct chunks touched by an increasing range of rows.</p></td>
+<td><p>Yield distinct chunks touched by increasing row positions.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.growing_zarr._dataset_from_url" title="fsspec_data.growing_zarr._dataset_from_url"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_dataset_from_url</span></code></a>(url[, storage_options])</p></td>
 <td><p></p></td>
@@ -956,7 +956,7 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.growing_zarr._chunk_indices">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.growing_zarr.</span></span><span class="sig-name descname"><span class="pre">_chunk_indices</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rows</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chunk</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#_chunk_indices"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr._chunk_indices" title="Link to this definition">¶</a></dt>
-<dd><p>Yield the distinct chunks touched by an increasing range of rows.</p>
+<dd><p>Yield distinct chunks touched by increasing row positions.</p>
 </dd></dl>
 
 <dl class="py class">
@@ -987,7 +987,7 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.growing_zarr.GrowingZarr.write_region">
 <span class="sig-name descname"><span class="pre">write_region</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">selection</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">expected_generation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.write_region"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.GrowingZarr.write_region" title="Link to this definition">¶</a></dt>
-<dd><p>Publish a correction selected by positive-stride slices on named dimensions.</p>
+<dd><p>Publish a correction selected by slices or lists of positions on named dimensions.</p>
 </dd></dl>
 
 <dl class="py method">

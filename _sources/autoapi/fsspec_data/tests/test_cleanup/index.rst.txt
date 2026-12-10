@@ -24,6 +24,7 @@ Functions
    fsspec_data.tests.test_cleanup.s3_zarr_dataset
    fsspec_data.tests.test_cleanup.test_s3_growing_zarr_collects_only_losing_attempts
    fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks
+   fsspec_data.tests.test_cleanup.test_s3_indexed_write_preserves_unselected_chunks
    fsspec_data.tests.test_cleanup.test_s3_collects_superseded_chunks_after_a_successful_write
    fsspec_data.tests.test_cleanup.test_s3_growing_zarr_publishes_multipart_chunk
    fsspec_data.tests.test_cleanup.test_delete_retains_pinned_parts_through_cleanup_and_recreation
@@ -51,6 +52,8 @@ Module Contents
 .. py:function:: test_s3_growing_zarr_collects_only_losing_attempts(s3_zarr_dataset)
 
 .. py:function:: test_s3_strided_correction_shares_unselected_chunks(s3_zarr_dataset)
+
+.. py:function:: test_s3_indexed_write_preserves_unselected_chunks(s3_zarr_dataset)
 
 .. py:function:: test_s3_collects_superseded_chunks_after_a_successful_write(s3_zarr_dataset)
 

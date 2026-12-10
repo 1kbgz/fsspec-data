@@ -109,7 +109,7 @@ Module Contents
 
 .. py:function:: _chunk_indices(rows, chunk)
 
-   Yield the distinct chunks touched by an increasing range of rows.
+   Yield distinct chunks touched by increasing row positions.
 
 
 .. py:class:: GrowingZarr(root, *, storage_options=None)
@@ -134,7 +134,7 @@ Module Contents
 
    .. py:method:: write_region(selection, values, *, expected_generation, options=None)
 
-      Publish a correction selected by positive-stride slices on named dimensions.
+      Publish a correction selected by slices or lists of positions on named dimensions.
 
 
 

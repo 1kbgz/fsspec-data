@@ -766,7 +766,7 @@ Package Contents
 
    .. py:method:: write_region(selection, values, *, expected_generation, options=None)
 
-      Publish a correction selected by positive-stride slices on named dimensions.
+      Publish a correction selected by slices or lists of positions on named dimensions.
 
 
 

@@ -612,7 +612,11 @@ For example, to correct the second asset at time positions 0 and 2 on an existin
 <p>Use a NumPy array with the exact shape and dtype of the region. Omitted dimensions
 select their full extent. Use a positive integer stride on any dimension. Bounds
 must fall inside the published extent and select at least one position.
-The correction preserves shape, coordinates and completion status. Pinned readers
+For irregular positions, pass a list on any axis. For example,
+<code class="docutils literal notranslate"><span class="pre">{&quot;time&quot;:</span> <span class="pre">[9,</span> <span class="pre">2,</span> <span class="pre">7],</span> <span class="pre">&quot;asset&quot;:</span> <span class="pre">[4,</span> <span class="pre">1]}</span></code> takes a 3 × 2 array. Its first row
+updates time 9 at assets 4 and 1 in that order. Each list must contain distinct,
+in-bounds, nonnegative integers. Lists and slices can be combined.</p>
+<p>The correction preserves shape, coordinates and completion status. Pinned readers
 can still read the old values. A watch on the old table ends with
 <code class="docutils literal notranslate"><span class="pre">WatchEnd.REPLACED</span></code>. Start a fresh watch to consume the corrected data.</p>
 <p>If another writer publishes first, inspect the latest generation before retrying.

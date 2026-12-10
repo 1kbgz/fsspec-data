@@ -552,6 +552,9 @@
     <a href="#fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks">test_s3_strided_correction_shares_unselected_chunks()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_cleanup.test_s3_indexed_write_preserves_unselected_chunks">test_s3_indexed_write_preserves_unselected_chunks()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_cleanup.test_s3_collects_superseded_chunks_after_a_successful_write">test_s3_collects_superseded_chunks_after_a_successful_write()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -621,13 +624,16 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks" title="fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_strided_correction_shares_unselected_chunks</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_s3_collects_superseded_chunks_after_a_successful_write" title="fsspec_data.tests.test_cleanup.test_s3_collects_superseded_chunks_after_a_successful_write"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_collects_superseded_chunks_after_a_successful_write</span></code></a>(...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_s3_indexed_write_preserves_unselected_chunks" title="fsspec_data.tests.test_cleanup.test_s3_indexed_write_preserves_unselected_chunks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_indexed_write_preserves_unselected_chunks</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_s3_growing_zarr_publishes_multipart_chunk" title="fsspec_data.tests.test_cleanup.test_s3_growing_zarr_publishes_multipart_chunk"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_growing_zarr_publishes_multipart_chunk</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_s3_collects_superseded_chunks_after_a_successful_write" title="fsspec_data.tests.test_cleanup.test_s3_collects_superseded_chunks_after_a_successful_write"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_collects_superseded_chunks_after_a_successful_write</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_delete_retains_pinned_parts_through_cleanup_and_recreation" title="fsspec_data.tests.test_cleanup.test_delete_retains_pinned_parts_through_cleanup_and_recreation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_delete_retains_pinned_parts_through_cleanup_and_recreation</span></code></a>(table)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_s3_growing_zarr_publishes_multipart_chunk" title="fsspec_data.tests.test_cleanup.test_s3_growing_zarr_publishes_multipart_chunk"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_growing_zarr_publishes_multipart_chunk</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_delete_retains_pinned_parts_through_cleanup_and_recreation" title="fsspec_data.tests.test_cleanup.test_delete_retains_pinned_parts_through_cleanup_and_recreation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_delete_retains_pinned_parts_through_cleanup_and_recreation</span></code></a>(table)</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -683,6 +689,11 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_cleanup.</span></span><span class="sig-name descname"><span class="pre">test_s3_strided_correction_shares_unselected_chunks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_zarr_dataset</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_cleanup.test_s3_indexed_write_preserves_unselected_chunks">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_cleanup.</span></span><span class="sig-name descname"><span class="pre">test_s3_indexed_write_preserves_unselected_chunks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_zarr_dataset</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_cleanup.test_s3_indexed_write_preserves_unselected_chunks" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -771,6 +782,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks">test_s3_strided_correction_shares_unselected_chunks()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_cleanup.test_s3_indexed_write_preserves_unselected_chunks">test_s3_indexed_write_preserves_unselected_chunks()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_cleanup.test_s3_collects_superseded_chunks_after_a_successful_write">test_s3_collects_superseded_chunks_after_a_successful_write()</a>

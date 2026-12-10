@@ -573,6 +573,15 @@
     <a href="#fsspec_data.tests.test_describe.test_facets_a_source_does_not_implement_raise_facet_not_supported">test_facets_a_source_does_not_implement_raise_facet_not_supported()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_describe.test_parquet_metadata_reads_only_footer">test_parquet_metadata_reads_only_footer()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_describe.test_parquet_metadata_rejects_unreadable_footer">test_parquet_metadata_rejects_unreadable_footer()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_describe.test_parquet_metadata_includes_local_modification_time">test_parquet_metadata_includes_local_modification_time()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_describe.test_parquet_scan_batches_selected_column_ranges">test_parquet_scan_batches_selected_column_ranges()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -681,49 +690,58 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_facets_a_source_does_not_implement_raise_facet_not_supported" title="fsspec_data.tests.test_describe.test_facets_a_source_does_not_implement_raise_facet_not_supported"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_facets_a_source_does_not_implement_raise_facet_not_supported</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_scan_batches_selected_column_ranges" title="fsspec_data.tests.test_describe.test_parquet_scan_batches_selected_column_ranges"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_scan_batches_selected_column_ranges</span></code></a>(...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_metadata_reads_only_footer" title="fsspec_data.tests.test_describe.test_parquet_metadata_reads_only_footer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_metadata_reads_only_footer</span></code></a>(files, ...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_range_scan_cancel_stops_data_fetches" title="fsspec_data.tests.test_describe.test_parquet_range_scan_cancel_stops_data_fetches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_range_scan_cancel_stops_data_fetches</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_metadata_rejects_unreadable_footer" title="fsspec_data.tests.test_describe.test_parquet_metadata_rejects_unreadable_footer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_metadata_rejects_unreadable_footer</span></code></a>(files, ...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_range_scan_preserves_fetch_exception" title="fsspec_data.tests.test_describe.test_parquet_range_scan_preserves_fetch_exception"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_range_scan_preserves_fetch_exception</span></code></a>(...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_metadata_includes_local_modification_time" title="fsspec_data.tests.test_describe.test_parquet_metadata_includes_local_modification_time"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_metadata_includes_local_modification_time</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_scan_uses_typed_ranges_when_available" title="fsspec_data.tests.test_describe.test_parquet_scan_uses_typed_ranges_when_available"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_scan_uses_typed_ranges_when_available</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_scan_batches_selected_column_ranges" title="fsspec_data.tests.test_describe.test_parquet_scan_batches_selected_column_ranges"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_scan_batches_selected_column_ranges</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_file_column_selection_preserves_rows_with_no_columns" title="fsspec_data.tests.test_describe.test_file_column_selection_preserves_rows_with_no_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_file_column_selection_preserves_rows_with_no_columns</span></code></a>(...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_range_scan_cancel_stops_data_fetches" title="fsspec_data.tests.test_describe.test_parquet_range_scan_cancel_stops_data_fetches"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_range_scan_cancel_stops_data_fetches</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_file_column_selection_order_duplicates_and_unknown_names" title="fsspec_data.tests.test_describe.test_file_column_selection_order_duplicates_and_unknown_names"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_file_column_selection_order_duplicates_and_unknown_names</span></code></a>(files)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_range_scan_preserves_fetch_exception" title="fsspec_data.tests.test_describe.test_parquet_range_scan_preserves_fetch_exception"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_range_scan_preserves_fetch_exception</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_source_column_selection_fallback_limits_and_cancellation" title="fsspec_data.tests.test_describe.test_source_column_selection_fallback_limits_and_cancellation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_source_column_selection_fallback_limits_and_cancellation</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_scan_uses_typed_ranges_when_available" title="fsspec_data.tests.test_describe.test_parquet_scan_uses_typed_ranges_when_available"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_scan_uses_typed_ranges_when_available</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_selection_preserves_nested_columns_and_metadata" title="fsspec_data.tests.test_describe.test_parquet_selection_preserves_nested_columns_and_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_selection_preserves_nested_columns_and_metadata</span></code></a>(files)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_file_column_selection_preserves_rows_with_no_columns" title="fsspec_data.tests.test_describe.test_file_column_selection_preserves_rows_with_no_columns"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_file_column_selection_preserves_rows_with_no_columns</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_codec_column_selection_bytes_and_readers" title="fsspec_data.tests.test_describe.test_codec_column_selection_bytes_and_readers"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_codec_column_selection_bytes_and_readers</span></code></a>(format, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_file_column_selection_order_duplicates_and_unknown_names" title="fsspec_data.tests.test_describe.test_file_column_selection_order_duplicates_and_unknown_names"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_file_column_selection_order_duplicates_and_unknown_names</span></code></a>(files)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_column_selection_cancels_source" title="fsspec_data.tests.test_describe.test_column_selection_cancels_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_column_selection_cancels_source</span></code></a>(cancel_fails, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_source_column_selection_fallback_limits_and_cancellation" title="fsspec_data.tests.test_describe.test_source_column_selection_fallback_limits_and_cancellation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_source_column_selection_fallback_limits_and_cancellation</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_selected_scan_matches_table_slice" title="fsspec_data.tests.test_describe.test_parquet_selected_scan_matches_table_slice"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_selected_scan_matches_table_slice</span></code></a>(files, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_selection_preserves_nested_columns_and_metadata" title="fsspec_data.tests.test_describe.test_parquet_selection_preserves_nested_columns_and_metadata"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_selection_preserves_nested_columns_and_metadata</span></code></a>(files)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_selected_scan_preserves_existing_limits" title="fsspec_data.tests.test_describe.test_selected_scan_preserves_existing_limits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_selected_scan_preserves_existing_limits</span></code></a>(files, path)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_codec_column_selection_bytes_and_readers" title="fsspec_data.tests.test_describe.test_codec_column_selection_bytes_and_readers"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_codec_column_selection_bytes_and_readers</span></code></a>(format, ...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_selected_scan_falls_back_to_existing_backend_signature" title="fsspec_data.tests.test_describe.test_selected_scan_falls_back_to_existing_backend_signature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_selected_scan_falls_back_to_existing_backend_signature</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_column_selection_cancels_source" title="fsspec_data.tests.test_describe.test_column_selection_cancels_source"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_column_selection_cancels_source</span></code></a>(cancel_fails, ...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_codec_row_selection_skips_parquet_data_ranges" title="fsspec_data.tests.test_describe.test_codec_row_selection_skips_parquet_data_ranges"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_codec_row_selection_skips_parquet_data_ranges</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_parquet_selected_scan_matches_table_slice" title="fsspec_data.tests.test_describe.test_parquet_selected_scan_matches_table_slice"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_parquet_selected_scan_matches_table_slice</span></code></a>(files, ...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_native_row_skipping_can_be_cancelled_from_python_thread" title="fsspec_data.tests.test_describe.test_native_row_skipping_can_be_cancelled_from_python_thread"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_native_row_skipping_can_be_cancelled_from_python_thread</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_selected_scan_preserves_existing_limits" title="fsspec_data.tests.test_describe.test_selected_scan_preserves_existing_limits"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_selected_scan_preserves_existing_limits</span></code></a>(files, path)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_selected_scan_falls_back_to_existing_backend_signature" title="fsspec_data.tests.test_describe.test_selected_scan_falls_back_to_existing_backend_signature"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_selected_scan_falls_back_to_existing_backend_signature</span></code></a>()</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_codec_row_selection_skips_parquet_data_ranges" title="fsspec_data.tests.test_describe.test_codec_row_selection_skips_parquet_data_ranges"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_codec_row_selection_skips_parquet_data_ranges</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_describe.test_native_row_skipping_can_be_cancelled_from_python_thread" title="fsspec_data.tests.test_describe.test_native_row_skipping_can_be_cancelled_from_python_thread"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_native_row_skipping_can_be_cancelled_from_python_thread</span></code></a>()</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -814,6 +832,21 @@ view does not show the same rows twice.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_describe.test_facets_a_source_does_not_implement_raise_facet_not_supported">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_describe.</span></span><span class="sig-name descname"><span class="pre">test_facets_a_source_does_not_implement_raise_facet_not_supported</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_describe.test_facets_a_source_does_not_implement_raise_facet_not_supported" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_describe.test_parquet_metadata_reads_only_footer">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_describe.</span></span><span class="sig-name descname"><span class="pre">test_parquet_metadata_reads_only_footer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">files</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monkeypatch</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">count</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_describe.test_parquet_metadata_reads_only_footer" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_describe.test_parquet_metadata_rejects_unreadable_footer">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_describe.</span></span><span class="sig-name descname"><span class="pre">test_parquet_metadata_rejects_unreadable_footer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">files</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monkeypatch</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_describe.test_parquet_metadata_rejects_unreadable_footer" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_describe.test_parquet_metadata_includes_local_modification_time">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_describe.</span></span><span class="sig-name descname"><span class="pre">test_parquet_metadata_includes_local_modification_time</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_describe.test_parquet_metadata_includes_local_modification_time" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -983,6 +1016,15 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_describe.test_facets_a_source_does_not_implement_raise_facet_not_supported">test_facets_a_source_does_not_implement_raise_facet_not_supported()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_describe.test_parquet_metadata_reads_only_footer">test_parquet_metadata_reads_only_footer()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_describe.test_parquet_metadata_rejects_unreadable_footer">test_parquet_metadata_rejects_unreadable_footer()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_describe.test_parquet_metadata_includes_local_modification_time">test_parquet_metadata_includes_local_modification_time()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_describe.test_parquet_scan_batches_selected_column_ranges">test_parquet_scan_batches_selected_column_ranges()</a>
