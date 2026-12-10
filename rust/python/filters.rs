@@ -5,7 +5,7 @@ use fsspec_data::{
     StreamOptions,
 };
 use pyo3::prelude::*;
-use std::{io, sync::Arc};
+use std::sync::Arc;
 
 fn request(json: &str) -> PyResult<ScanRequest> {
     serde_json::from_str(json).map_err(|e| to_python_error(InterchangeError::Json(e)))
@@ -101,16 +101,7 @@ fn scan_parquet_ranges(
     let stream = py
         .detach(|| {
             ParquetCodec.decode_ranges_request(
-                move |ranges| {
-                    crate::attach_callback(|py| {
-                        let ranges: Vec<_> = ranges
-                            .iter()
-                            .map(|range| (range.start, range.end))
-                            .collect();
-                        fetch.call1(py, (ranges,))?.extract::<Vec<Vec<u8>>>(py)
-                    })
-                    .map_err(|error: PyErr| InterchangeError::Io(io::Error::other(error)))
-                },
+                super::parquet_fetch(fetch),
                 &request,
                 StreamOptions {
                     batch_size,

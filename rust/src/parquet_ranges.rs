@@ -127,6 +127,31 @@ pub(crate) fn interchange_error(error: ParquetError) -> InterchangeError {
 }
 
 impl ParquetCodec {
+    /// Read the exact file row count from the footer through the scan range callback.
+    pub fn num_rows_from_ranges<F>(&self, fetch: F) -> Result<u64>
+    where
+        F: FnMut(&[ByteRange]) -> Result<Vec<Vec<u8>>> + Send,
+    {
+        let mut reader = RangeReader {
+            fetch,
+            cancellation: CancellationToken::new(),
+        };
+        let footer = reader
+            .get_metadata(None)
+            .now_or_never()
+            .expect("synchronous range reads complete without yielding")
+            .map_err(interchange_error)?;
+        let count = footer.file_metadata().num_rows();
+        let total = footer.row_groups().iter().try_fold(0u64, |acc, group| {
+            acc.checked_add(u64::try_from(group.num_rows()).ok()?)
+        });
+        total
+            .filter(|n| Some(*n) == u64::try_from(count).ok())
+            .ok_or_else(|| {
+                ParquetError::General("inconsistent Parquet footer row counts".into()).into()
+            })
+    }
+
     /// Decode selected Parquet ranges through a synchronous batch fetch callback.
     /// The callback must preserve range order and any object validator across calls.
     /// Footer requests use negative starts and unbounded ends. Data is fetched lazily

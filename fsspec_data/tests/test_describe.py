@@ -135,6 +135,50 @@ def test_facets_a_source_does_not_implement_raise_facet_not_supported():
         DataSource().describe("x")
 
 
+@pytest.mark.parametrize("count", [0, 10_000])
+def test_parquet_metadata_reads_only_footer(files, monkeypatch, count):
+    path = "/data/count.parquet"
+    buffer = io.BytesIO()
+    pq.write_table(pa.table({"id": pa.array(range(count), type=pa.int64())}), buffer, row_group_size=1000)
+    data = buffer.getvalue()
+    files.fs.pipe_file(path, data)
+    footer_size = int.from_bytes(data[-8:-4], "little") + 8
+    original = files.fs.cat_ranges
+    calls = []
+
+    def record(paths, starts, ends, **kwargs):
+        calls.extend(zip(starts, ends))
+        return original(paths, starts, ends, **kwargs)
+
+    monkeypatch.setattr(files.fs, "cat_ranges", record)
+    state = files.metadata(path)
+    assert calls and all(-footer_size <= start < 0 and end is None for start, end in calls)
+    assert state["num_rows"] == count and state["num_rows_exact"] is True
+    assert state["complete"] is False and "generation" not in state
+    assert state["size"] == len(data) and "modified" not in state
+    assert "num_rows" not in files.metadata("/data/orders.csv")
+
+
+def test_parquet_metadata_rejects_unreadable_footer(files, monkeypatch):
+    files.fs.pipe_file("/data/broken.parquet", b"invalid footer")
+    with pytest.raises(ValueError):
+        files.metadata("/data/broken.parquet")
+
+    def fail(*args, **kwargs):
+        raise PermissionError("footer unavailable")
+
+    monkeypatch.setattr(files.fs, "cat_ranges", fail)
+    with pytest.raises(PermissionError, match="footer unavailable"):
+        files.metadata("/data/nested/ids.parquet")
+
+
+def test_parquet_metadata_includes_local_modification_time(tmp_path):
+    path = tmp_path / "orders.parquet"
+    pq.write_table(pa.table({"id": [1]}), path)
+    state = FileDataSource(fsspec.filesystem("file")).metadata(str(path))
+    assert state["modified"] == state["mtime"] == path.stat().st_mtime
+
+
 def test_parquet_scan_batches_selected_column_ranges(files, monkeypatch):
     table = pa.table({"id": range(12), "name": [f"row-{row}" for row in range(12)], "unused": range(12)})
     buffer = io.BytesIO()

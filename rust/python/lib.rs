@@ -370,6 +370,24 @@ fn decode_reader(
     Ok((schema, Py::new(py, NativeBatchStream::new(stream))?))
 }
 
+fn parquet_fetch(
+    fetch: Py<PyAny>,
+) -> impl FnMut(&[fsspec_rs::ByteRange]) -> ::fsspec_data::Result<Vec<Vec<u8>>> + Send {
+    move |ranges| {
+        attach_callback(|py| {
+            let ranges: Vec<_> = ranges.iter().map(|r| (r.start, r.end)).collect();
+            fetch.call1(py, (ranges,))?.extract::<Vec<Vec<u8>>>(py)
+        })
+        .map_err(|error: PyErr| InterchangeError::Io(io::Error::other(error)))
+    }
+}
+
+#[pyfunction]
+fn parquet_num_rows(py: Python<'_>, fetch: Py<PyAny>) -> PyResult<u64> {
+    py.detach(|| ::fsspec_data::ParquetCodec.num_rows_from_ranges(parquet_fetch(fetch)))
+        .map_err(to_python_error)
+}
+
 #[pyfunction]
 #[pyo3(signature = (fetch, batch_size=1024, row_limit=None, byte_limit=None, columns=None, row_offset=0))]
 #[allow(clippy::too_many_arguments)]
@@ -385,16 +403,7 @@ fn decode_parquet_ranges(
     let stream = py
         .detach(|| {
             ::fsspec_data::ParquetCodec.decode_ranges(
-                move |ranges| {
-                    crate::attach_callback(|py| {
-                        let ranges: Vec<_> = ranges
-                            .iter()
-                            .map(|range| (range.start, range.end))
-                            .collect();
-                        fetch.call1(py, (ranges,))?.extract::<Vec<Vec<u8>>>(py)
-                    })
-                    .map_err(|error: PyErr| InterchangeError::Io(io::Error::other(error)))
-                },
+                parquet_fetch(fetch),
                 &ScanSelection {
                     columns,
                     row_offset,
@@ -573,6 +582,7 @@ fn fsspec_data(m: &Bound<PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(codec_capabilities, m)?)?;
     m.add_function(wrap_pyfunction!(decode_batches, m)?)?;
     m.add_function(wrap_pyfunction!(decode_reader, m)?)?;
+    m.add_function(wrap_pyfunction!(parquet_num_rows, m)?)?;
     m.add_function(wrap_pyfunction!(decode_parquet_ranges, m)?)?;
     m.add_function(wrap_pyfunction!(project_batches, m)?)?;
     m.add_function(wrap_pyfunction!(decode_stream, m)?)?;
