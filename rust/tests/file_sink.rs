@@ -6,7 +6,9 @@ use arrow::array::{ArrayRef, Int64Array, RecordBatch};
 use arrow::compute::concat_batches;
 use bytes::Bytes;
 use fsspec_data::manifest::{ManifestReader, ReadLimits, Selection, Snapshot};
-use fsspec_data::sink::{recover, FileDataSink, RecoveryAction, SinkOptions, WriteMode};
+use fsspec_data::sink::{
+    prepare_delete, recover, FileDataSink, RecoveryAction, SinkOptions, WriteMode,
+};
 use fsspec_rs::{
     Condition, ErrorKind, FileInfo, FileSystem, FsFile, FsResult, IoCapabilities, LocalFs,
     MemoryFs, OpenMode, OpenOptions, OperationError, SharedFileSystem, WriteOptions, WriteResult,
@@ -178,6 +180,58 @@ fn rows(snapshot: &Snapshot) -> RecordBatch {
         batches.iter(),
     )
     .unwrap()
+}
+
+#[test]
+fn deletion_competes_with_append_and_recovers_after_a_delayed_write() {
+    let fs = FaultFs::new();
+    let prepare = |g| prepare_delete(fs.clone(), &fs.root, g, ReadLimits::default());
+    let publish = |token, action| recover(fs.clone(), token, &SinkOptions::default(), action);
+    kind(prepare(0), ErrorKind::NotFound);
+    let mut writer = fs.sink(WriteMode::Create);
+    writer.write_batch(0, "first", &batch(&[4])).unwrap();
+    writer.commit().unwrap();
+    fs.inject("candidate", Fault::Delay);
+    let staging_error = prepare(0).unwrap_err();
+    assert_eq!(staging_error.kind(), ErrorKind::Unavailable);
+    assert!(staging_error.retry_safe());
+    assert!(fs.deliver().pop().unwrap().is_ok());
+    assert_eq!(fs.snapshot().unwrap().manifest().generation, 0);
+    let stale = prepare(0).unwrap();
+    writer.write_batch(1, "next", &batch(&[5])).unwrap();
+    writer.commit().unwrap();
+    kind(publish(&stale, RecoveryAction::Retry), ErrorKind::Conflict);
+    kind(prepare(0), ErrorKind::Conflict);
+    let pinned = fs.snapshot().unwrap();
+    let deletion = prepare(1).unwrap();
+    fs.inject("manifest.json", Fault::Delay);
+    kind(
+        publish(&deletion, RecoveryAction::Retry),
+        ErrorKind::UnknownOutcome,
+    );
+    assert_eq!(fs.snapshot().unwrap().checksum(), pinned.checksum());
+    assert!(fs.deliver().pop().unwrap().is_ok());
+    let receipt = publish(&deletion, RecoveryAction::Observe).unwrap();
+    assert_eq!(receipt.recovery, deletion);
+    assert!(!receipt.complete);
+    assert_eq!(receipt.num_rows, 0);
+    let deleted = fs.snapshot().unwrap();
+    assert!(deleted.manifest().deleted);
+    assert_ne!(deleted.manifest().table_id, pinned.manifest().table_id);
+    assert_eq!(
+        deleted.manifest().namespace_id,
+        pinned.manifest().namespace_id
+    );
+    kind(prepare(2), ErrorKind::NotFound);
+    writer.write_batch(2, "late", &batch(&[6])).unwrap();
+    kind(writer.commit(), ErrorKind::Conflict);
+    let recreated = fs.sink(WriteMode::Create).commit().unwrap();
+    assert_eq!(recreated.recovery.generation, 3);
+    assert_eq!(
+        publish(&deletion, RecoveryAction::Retry).unwrap().sha256,
+        receipt.sha256
+    );
+    assert_eq!(rows(&pinned), batch(&[4, 5]));
 }
 
 #[test]

@@ -369,6 +369,45 @@ def s3_store():
         thread.join()
 
 
+def test_s3_delete_recovers_after_lost_ack_without_reading_parts(s3_store):
+    table, state, _ = s3_store
+    with table.open_writer(batch().schema) as writer:
+        writer.write_batch(batch(), expected_position=0, key="first")
+    part_gets = state["part_gets"]
+    state["lose_ack"] = True
+    with pytest.raises(OSError) as failure:
+        table.delete(expected_generation=0)
+    assert getattr(failure.value, "kind", None) == "unknown_outcome"
+    state.update(lose_ack=False, hide_manifest=False)
+    receipt = table.recover(vars(failure.value)["recovery_token"])
+    assert receipt.recovery.generation == 1
+    assert state["part_gets"] == part_gets
+    with pytest.raises(FileNotFoundError):
+        table.snapshot()
+
+
+def test_delete_ends_watch_and_hides_registered_source(tmp_path):
+    table = ManifestTable(tmp_path)
+    source = table.as_source("orders")
+    with table.open_writer(batch().schema) as writer:
+        writer.write_batch(batch(), expected_position=0, key="first")
+    with table.watch() as watch:
+        position = next(watch).position
+    for invalid in (True, -1, None):
+        with pytest.raises(ValueError):
+            table.delete(expected_generation=invalid)
+    table.delete(expected_generation=0)
+    for read in (source.describe, source.metadata, source.schema, source.scan):
+        with pytest.raises(FileNotFoundError):
+            read("orders")
+    with table.watch(start=position) as watch:
+        assert list(watch) == []
+        assert watch.end_reason == "replaced"
+    with pytest.raises(OSError) as stale:
+        table.delete(expected_generation=0)
+    assert getattr(stale.value, "kind", None) == "conflict"
+
+
 def test_s3_zarr_reuses_chunks_and_recovers_after_lost_ack(s3_store):
     _, state, options = s3_store
     dataset = GrowingZarr("s3://test/arrays", storage_options=options)

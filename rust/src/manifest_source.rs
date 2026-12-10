@@ -55,6 +55,14 @@ impl ManifestDataSource {
             idle_timeout: request.idle_timeout_ms.map(Duration::from_millis),
         })
     }
+    fn snapshot(&self, path: &str) -> Result<crate::manifest::Snapshot> {
+        self.check(path)?;
+        let snapshot = self.reader.read(Selection::Latest)?;
+        if snapshot.manifest().deleted {
+            return Err(fsspec_rs::FsError::NotFound(path.into()).into());
+        }
+        Ok(snapshot)
+    }
     fn check(&self, path: &str) -> Result<()> {
         if path != self.path {
             return Err(fsspec_rs::FsError::NotFound(path.into()).into());
@@ -93,26 +101,19 @@ impl WatchReader for Reader {
 }
 impl DataSource for ManifestDataSource {
     fn describe(&self, path: &str) -> Result<Node> {
-        self.check(path)?;
-        self.reader.read(Selection::Latest)?;
+        self.snapshot(path)?;
         Ok(Node::new(
             path,
             [Facet::Table, Facet::Watch, Facet::Metadata],
         ))
     }
     fn schema(&self, path: &str) -> Result<SchemaRef> {
-        self.check(path)?;
         Ok(std::sync::Arc::new(
-            self.reader
-                .read(Selection::Latest)?
-                .manifest()
-                .schema
-                .clone(),
+            self.snapshot(path)?.manifest().schema.clone(),
         ))
     }
     fn metadata(&self, path: &str) -> Result<Metadata> {
-        self.check(path)?;
-        Ok(self.reader.read(Selection::Latest)?.state())
+        Ok(self.snapshot(path)?.state())
     }
     fn scan(
         &self,
@@ -129,12 +130,7 @@ impl DataSource for ManifestDataSource {
         options: StreamOptions,
         cancellation: CancellationToken,
     ) -> Result<DecodedStream> {
-        self.check(path)?;
-        std::sync::Arc::new(self.reader.read(Selection::Latest)?).scan(
-            selection.clone(),
-            options,
-            cancellation,
-        )
+        std::sync::Arc::new(self.snapshot(path)?).scan(selection.clone(), options, cancellation)
     }
     fn watch_async(
         self: std::sync::Arc<Self>,

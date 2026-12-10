@@ -51,6 +51,17 @@ returns `unknown_outcome`, since an earlier request may still complete. Recovery
 reconstruct an attempt that failed before its candidate descriptor was stored. Passing the
 original writer's options preserves its publication and recovery read limits.
 
+`delete(*, expected_generation)` publishes an empty tombstone and returns a
+`PublicationReceipt`. It accepts open and completed tables. A stale generation
+raises a conflict. A missing table or a request for the tombstone generation
+raises `FileNotFoundError`. A watch that encounters the deletion ends with
+`WatchEnd.REPLACED`. The tombstone and prior generations remain available to
+the publication and recovery code.
+
+In Rust, `sink::prepare_delete` stages the deletion and returns a
+`RecoveryToken`. Persist the token and call `sink::recover` with
+`RecoveryAction::Retry` to publish it.
+
 ## TableWatcher
 
 `table.watch(*, start=None, columns=None, batch_size=1024, poll_interval=0.1, idle_timeout=None)` returns a synchronous `TableWatcher`. The table must already be
