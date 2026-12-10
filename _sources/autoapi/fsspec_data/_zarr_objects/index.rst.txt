@@ -30,7 +30,9 @@ Functions
 
 .. autoapisummary::
 
+   fsspec_data._zarr_objects._read_pages
    fsspec_data._zarr_objects.upload_stage
+   fsspec_data._zarr_objects._publish_index
 
 
 Module Contents
@@ -135,5 +137,9 @@ Module Contents
 
 
 
+.. py:function:: _read_pages(native, owner, digests)
+
 .. py:function:: upload_stage(native, root, entries, token, *, publish=False)
+
+.. py:function:: _publish_index(native, owner, entries)
 

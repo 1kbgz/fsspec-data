@@ -552,7 +552,13 @@
     <a href="#fsspec_data._zarr_objects.PinnedZarrFiles._open">PinnedZarrFiles._open()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data._zarr_objects._read_pages">_read_pages()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data._zarr_objects.upload_stage">upload_stage()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data._zarr_objects._publish_index">_publish_index()</a>
   </li>
 </ul>
 </div>
@@ -601,7 +607,13 @@
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data._zarr_objects.upload_stage" title="fsspec_data._zarr_objects.upload_stage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">upload_stage</span></code></a>(native, root, entries, token, *[, publish])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data._zarr_objects._read_pages" title="fsspec_data._zarr_objects._read_pages"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_read_pages</span></code></a>(native, owner, digests)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data._zarr_objects.upload_stage" title="fsspec_data._zarr_objects.upload_stage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">upload_stage</span></code></a>(native, root, entries, token, *[, publish])</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data._zarr_objects._publish_index" title="fsspec_data._zarr_objects._publish_index"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_publish_index</span></code></a>(native, owner, entries)</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -716,8 +728,18 @@ the result of <code class="docutils literal notranslate"><span class="pre">info(
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data._zarr_objects._read_pages">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data._zarr_objects.</span></span><span class="sig-name descname"><span class="pre">_read_pages</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">native</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">digests</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/_zarr_objects.html#_read_pages"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data._zarr_objects._read_pages" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data._zarr_objects.upload_stage">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data._zarr_objects.</span></span><span class="sig-name descname"><span class="pre">upload_stage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">native</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">entries</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">publish</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/_zarr_objects.html#upload_stage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data._zarr_objects.upload_stage" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data._zarr_objects._publish_index">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data._zarr_objects.</span></span><span class="sig-name descname"><span class="pre">_publish_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">native</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">owner</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">entries</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/_zarr_objects.html#_publish_index"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data._zarr_objects._publish_index" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </section>
@@ -793,7 +815,13 @@ the result of <code class="docutils literal notranslate"><span class="pre">info(
     <a href="#fsspec_data._zarr_objects.PinnedZarrFiles._open">PinnedZarrFiles._open()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data._zarr_objects._read_pages">_read_pages()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data._zarr_objects.upload_stage">upload_stage()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data._zarr_objects._publish_index">_publish_index()</a>
   </li>
 </ul>
 

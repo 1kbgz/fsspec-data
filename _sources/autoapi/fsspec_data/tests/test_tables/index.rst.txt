@@ -41,6 +41,8 @@ Functions
    fsspec_data.tests.test_tables.test_snapshot_cache_is_opt_in_and_retains_verified_bytes
    fsspec_data.tests.test_tables.test_zarr_blob_retry_checks_bytes
    fsspec_data.tests.test_tables.test_zarr_legacy_index_and_blob
+   fsspec_data.tests.test_tables.test_large_zarr_index_round_trip
+   fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index
    fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs
    fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema
    fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key
@@ -117,7 +119,11 @@ Module Contents
 
 .. py:function:: test_zarr_legacy_index_and_blob(s3_store)
 
-.. py:function:: test_s3_zarr_region_shares_untouched_blobs(s3_store)
+.. py:function:: test_large_zarr_index_round_trip(s3_store)
+
+.. py:function:: test_paged_zarr_reader_rejects_incomplete_index(s3_store, fault)
+
+.. py:function:: test_s3_zarr_region_shares_untouched_blobs(s3_store, monkeypatch, limit)
 
 .. py:function:: test_manifest_projection_replays_published_rows_with_target_schema(tmp_path)
 

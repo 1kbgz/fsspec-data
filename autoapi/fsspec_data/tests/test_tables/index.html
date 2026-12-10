@@ -618,6 +618,12 @@
     <a href="#fsspec_data.tests.test_tables.test_zarr_legacy_index_and_blob">test_zarr_legacy_index_and_blob()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_large_zarr_index_round_trip">test_large_zarr_index_round_trip()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index">test_paged_zarr_reader_rejects_incomplete_index()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs">test_s3_zarr_region_shares_untouched_blobs()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -764,7 +770,13 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_zarr_legacy_index_and_blob" title="fsspec_data.tests.test_tables.test_zarr_legacy_index_and_blob"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_zarr_legacy_index_and_blob</span></code></a>(s3_store)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs" title="fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_zarr_region_shares_untouched_blobs</span></code></a>(s3_store)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_large_zarr_index_round_trip" title="fsspec_data.tests.test_tables.test_large_zarr_index_round_trip"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_large_zarr_index_round_trip</span></code></a>(s3_store)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index" title="fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_paged_zarr_reader_rejects_incomplete_index</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs" title="fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_zarr_region_shares_untouched_blobs</span></code></a>(s3_store, ...)</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema" title="fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_manifest_projection_replays_published_rows_with_target_schema</span></code></a>(...)</p></td>
@@ -951,8 +963,18 @@
 <dd></dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_large_zarr_index_round_trip">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_large_zarr_index_round_trip</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_large_zarr_index_round_trip" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_paged_zarr_reader_rejects_incomplete_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fault</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs">
-<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_s3_zarr_region_shares_untouched_blobs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_s3_zarr_region_shares_untouched_blobs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">monkeypatch</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -1122,6 +1144,12 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_zarr_legacy_index_and_blob">test_zarr_legacy_index_and_blob()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_large_zarr_index_round_trip">test_large_zarr_index_round_trip()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index">test_paged_zarr_reader_rejects_incomplete_index()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs">test_s3_zarr_region_shares_untouched_blobs()</a>
