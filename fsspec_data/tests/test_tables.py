@@ -723,3 +723,82 @@ def test_manifest_coercion_rejects_invalid_rows_before_accepting_key(tmp_path):
         assert writer.position == 1
         writer.write_batch(pa.record_batch({"order": ["7"]}), expected_position=1, key="second")
     assert values(table.snapshot()) == {"order": [42, 7]}
+
+
+@pytest.mark.parametrize("complete", [False, True])
+def test_rewrite_compacts_parts_and_preserves_pinned_table(tmp_path, complete):
+    table = ManifestTable(tmp_path)
+    options = SinkOptions(partition_values={"day": "2026-12-08"})
+    schema = batch().schema.with_metadata({"dataset": "sales"})
+    with table.open_writer(schema, options=options) as writer:
+        for i in range(4):
+            writer.write_batch(batch(i, 1).replace_schema_metadata(schema.metadata), expected_position=i, key=str(i))
+            writer.flush()
+        if complete:
+            writer.finish()
+    before = table.snapshot()
+    assert len(before.metadata["parts"]) == 4
+    with table.watch() as watch:
+        saved = next(watch).position
+    receipt = table.rewrite(expected_generation=before.generation, options=SinkOptions(target_part_bytes=1024 * 1024))
+    after = table.snapshot()
+    assert len(after.metadata["parts"]) == 1
+    assert receipt.progress == receipt.num_rows == 4 and receipt.complete == complete
+    assert after.generation == before.generation + 1 and after.metadata["table_id"] != before.metadata["table_id"]
+    assert after.schema.equals(schema, check_metadata=True)
+    assert after.metadata["partition_values"] == before.metadata["partition_values"]
+    assert values(before) == values(after) == batch(0, 4).to_pydict()
+    if not complete:
+        with table.watch(start=saved) as resumed:
+            list(resumed)
+            assert resumed.end_reason == "replaced"
+    with pytest.raises(OSError) as conflict:
+        table.rewrite(expected_generation=before.generation)
+    assert getattr(conflict.value, "kind", None) == "conflict"
+
+
+def test_rewrite_migrates_schema_and_aborts_after_late_conversion_error(tmp_path):
+    table = ManifestTable(tmp_path)
+    schema = pa.schema([("id", pa.string()), ("value", pa.int32())])
+    with table.open_writer(schema) as writer:
+        for i, key in enumerate(["1", "bad"]):
+            writer.write_batch(pa.record_batch([[key], [10]], schema=schema), expected_position=i, key=key)
+            writer.flush()
+    pinned = table.snapshot()
+    with pytest.raises(ValueError):
+        table.rewrite(
+            expected_generation=pinned.generation, schema=pa.schema([("id", pa.int64()), ("value", pa.int32())]), options={"schema_policy": "coerce"}
+        )
+    assert table.snapshot().generation == pinned.generation
+    with pytest.raises(ValueError):
+        table.rewrite(expected_generation=pinned.generation, schema=pa.schema([("id", pa.string())]))
+    table.rewrite(expected_generation=pinned.generation, schema=pa.schema([("id", pa.string())]), options={"schema_policy": "projection"})
+    assert values(table.snapshot()) == {"id": ["1", "bad"]}
+    assert values(pinned) == {"id": ["1", "bad"], "value": [10, 10]}
+
+
+def test_empty_rewrite_validates_schema_and_preserves_completion(tmp_path):
+    table = ManifestTable(tmp_path)
+    with table.open_writer(batch().schema) as writer:
+        writer.finish()
+    invalid = pa.schema([("missing", pa.string())])
+    with pytest.raises(ValueError):
+        table.rewrite(expected_generation=0, schema=invalid, options={"schema_policy": "projection"})
+    receipt = table.rewrite(expected_generation=0)
+    assert receipt.complete and receipt.progress == 0
+    assert table.snapshot().metadata["parts"] == []
+
+
+def test_s3_rewrite_recovers_after_lost_ack(s3_store):
+    table, state, _ = s3_store
+    with table.open_writer(batch().schema) as writer:
+        writer.write_batch(batch(), expected_position=0, key="original")
+    pinned = table.snapshot()
+    state["lose_ack"] = True
+    with pytest.raises(OSError) as failure:
+        table.rewrite(expected_generation=pinned.generation)
+    assert getattr(failure.value, "kind", None) == "unknown_outcome"
+    state.update(lose_ack=False, hide_manifest=False)
+    receipt = table.recover(vars(failure.value)["recovery_token"])
+    assert receipt.recovery.generation == pinned.generation + 1
+    assert values(pinned) == values(table.snapshot()) == batch().to_pydict()

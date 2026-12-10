@@ -23,14 +23,22 @@ their referenced parts are retained. Orphan cleanup is explicit.
 | Method                                                                            | Result                                                                                      |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `snapshot(generation=None)`                                                       | Validated `TableSnapshot`; `None` discovers latest publication without listing directories. |
-| `open_writer(schema, *, mode="create", options=None)`                             | `TableWriter` accepting PyArrow record batches with exactly matching schema.                |
+| `open_writer(schema, *, mode="create", options=None)`                             | `TableWriter` accepting PyArrow record batches under the selected schema policy.            |
+| `rewrite(*, expected_generation, schema=None, options=None)`                      | `PublicationReceipt` for the compacted or schema-migrated row table.                        |
 | `orphan_collector(*, retention_seconds, max_generations=256, max_entries=100000)` | Stateful `OrphanCollector` for failed-write files.                                          |
 | `recover(token, *, retry=False, options=None)`                                    | `PublicationReceipt` for a saved attempt, using its persisted descriptor.                   |
 
 `create` requires no live table, `append` requires an incomplete table with matching schema
 and partition values, and `replace` requires an existing table. Replacement creates a new
-table identity and retains earlier generations. Schema evolution and cross-partition
-transactions are not implemented. Writer schemas support booleans, signed/unsigned integers,
+table identity and retains earlier generations. A rewrite requires a current, published
+row table and preserves row order, partition values and completion. It reads one verified
+Parquet part at a time. A supplied schema is the target for conversion under
+`options.schema_policy`. A concurrent publication causes a conflict. Growing Zarr arrays
+have a separate layout and do not support this operation.
+
+Rust exposes `FileDataSink::rewrite_from(&snapshot)` on a fresh replacement writer.
+The pinned snapshot must match the writer's base manifest. Cross-partition transactions
+are not implemented. Writer schemas support booleans, signed/unsigned integers,
 Float32/64, strings, binary, dates, timestamps, valid Time32/64 units, durations, and Decimal128.
 Lists (32- or 64-bit offsets), nonempty structs, and maps can nest these types up to
 32 levels deep, counting the entries struct in a map. Map keys
