@@ -573,20 +573,29 @@ their referenced parts are retained. Orphan cleanup is explicit.</p>
 <td><p>Validated <code class="docutils literal notranslate"><span class="pre">TableSnapshot</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> discovers latest publication without listing directories.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">open_writer(schema,</span> <span class="pre">*,</span> <span class="pre">mode=&quot;create&quot;,</span> <span class="pre">options=None)</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">TableWriter</span></code> accepting PyArrow record batches with exactly matching schema.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">TableWriter</span></code> accepting PyArrow record batches under the selected schema policy.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">orphan_collector(*,</span> <span class="pre">retention_seconds,</span> <span class="pre">max_generations=256,</span> <span class="pre">max_entries=100000)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rewrite(*,</span> <span class="pre">expected_generation,</span> <span class="pre">schema=None,</span> <span class="pre">options=None)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PublicationReceipt</span></code> for the compacted or schema-migrated row table.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">orphan_collector(*,</span> <span class="pre">retention_seconds,</span> <span class="pre">max_generations=256,</span> <span class="pre">max_entries=100000)</span></code></p></td>
 <td><p>Stateful <code class="docutils literal notranslate"><span class="pre">OrphanCollector</span></code> for failed-write files.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">recover(token,</span> <span class="pre">*,</span> <span class="pre">retry=False,</span> <span class="pre">options=None)</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">recover(token,</span> <span class="pre">*,</span> <span class="pre">retry=False,</span> <span class="pre">options=None)</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">PublicationReceipt</span></code> for a saved attempt, using its persisted descriptor.</p></td>
 </tr>
 </tbody>
 </table>
 <p><code class="docutils literal notranslate"><span class="pre">create</span></code> requires no live table, <code class="docutils literal notranslate"><span class="pre">append</span></code> requires an incomplete table with matching schema
 and partition values, and <code class="docutils literal notranslate"><span class="pre">replace</span></code> requires an existing table. Replacement creates a new
-table identity and retains earlier generations. Schema evolution and cross-partition
-transactions are not implemented. Writer schemas support booleans, signed/unsigned integers,
+table identity and retains earlier generations. A rewrite requires a current, published
+row table and preserves row order, partition values and completion. It reads one verified
+Parquet part at a time. A supplied schema is the target for conversion under
+<code class="docutils literal notranslate"><span class="pre">options.schema_policy</span></code>. A concurrent publication causes a conflict. Growing Zarr arrays
+have a separate layout and do not support this operation.</p>
+<p>Rust exposes <code class="docutils literal notranslate"><span class="pre">FileDataSink::rewrite_from(&amp;snapshot)</span></code> on a fresh replacement writer.
+The pinned snapshot must match the writer’s base manifest. Cross-partition transactions
+are not implemented. Writer schemas support booleans, signed/unsigned integers,
 Float32/64, strings, binary, dates, timestamps, valid Time32/64 units, durations, and Decimal128.
 Lists (32- or 64-bit offsets), nonempty structs, and maps can nest these types up to
 32 levels deep, counting the entries struct in a map. Map keys

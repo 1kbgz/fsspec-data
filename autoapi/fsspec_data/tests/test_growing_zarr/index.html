@@ -555,6 +555,9 @@
     <a href="#fsspec_data.tests.test_growing_zarr.test_region_preserves_pinned_values_and_chunk_links">test_region_preserves_pinned_values_and_chunk_links()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_growing_zarr.test_strided_correction_spans_journal_parts_and_shares_skipped_chunks">test_strided_correction_spans_journal_parts_and_shares_skipped_chunks()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_growing_zarr.test_invalid_regions_leave_generation_unchanged">test_invalid_regions_leave_generation_unchanged()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -626,13 +629,16 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_growing_zarr.test_region_preserves_pinned_values_and_chunk_links" title="fsspec_data.tests.test_growing_zarr.test_region_preserves_pinned_values_and_chunk_links"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_region_preserves_pinned_values_and_chunk_links</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_growing_zarr.test_invalid_regions_leave_generation_unchanged" title="fsspec_data.tests.test_growing_zarr.test_invalid_regions_leave_generation_unchanged"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_invalid_regions_leave_generation_unchanged</span></code></a>(tmp_path)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_growing_zarr.test_strided_correction_spans_journal_parts_and_shares_skipped_chunks" title="fsspec_data.tests.test_growing_zarr.test_strided_correction_spans_journal_parts_and_shares_skipped_chunks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_strided_correction_spans_journal_parts_and_shares_skipped_chunks</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_growing_zarr.test_competing_region_writes_publish_once" title="fsspec_data.tests.test_growing_zarr.test_competing_region_writes_publish_once"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_competing_region_writes_publish_once</span></code></a>(tmp_path, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_growing_zarr.test_invalid_regions_leave_generation_unchanged" title="fsspec_data.tests.test_growing_zarr.test_invalid_regions_leave_generation_unchanged"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_invalid_regions_leave_generation_unchanged</span></code></a>(tmp_path)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_growing_zarr.test_zarr_layout_requires_exact_schema_policy" title="fsspec_data.tests.test_growing_zarr.test_zarr_layout_requires_exact_schema_policy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_zarr_layout_requires_exact_schema_policy</span></code></a>(tmp_path)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_growing_zarr.test_competing_region_writes_publish_once" title="fsspec_data.tests.test_growing_zarr.test_competing_region_writes_publish_once"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_competing_region_writes_publish_once</span></code></a>(tmp_path, ...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_growing_zarr.test_zarr_layout_requires_exact_schema_policy" title="fsspec_data.tests.test_growing_zarr.test_zarr_layout_requires_exact_schema_policy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_zarr_layout_requires_exact_schema_policy</span></code></a>(tmp_path)</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -693,6 +699,11 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_growing_zarr.test_region_preserves_pinned_values_and_chunk_links">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_growing_zarr.</span></span><span class="sig-name descname"><span class="pre">test_region_preserves_pinned_values_and_chunk_links</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">complete</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_growing_zarr.test_region_preserves_pinned_values_and_chunk_links" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_growing_zarr.test_strided_correction_spans_journal_parts_and_shares_skipped_chunks">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_growing_zarr.</span></span><span class="sig-name descname"><span class="pre">test_strided_correction_spans_journal_parts_and_shares_skipped_chunks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stride</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_growing_zarr.test_strided_correction_spans_journal_parts_and_shares_skipped_chunks" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -784,6 +795,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_growing_zarr.test_region_preserves_pinned_values_and_chunk_links">test_region_preserves_pinned_values_and_chunk_links()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_growing_zarr.test_strided_correction_spans_journal_parts_and_shares_skipped_chunks">test_strided_correction_spans_journal_parts_and_shares_skipped_chunks()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_growing_zarr.test_invalid_regions_leave_generation_unchanged">test_invalid_regions_leave_generation_unchanged()</a>

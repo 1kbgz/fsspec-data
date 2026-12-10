@@ -545,6 +545,9 @@
   <li class="fd-toc-item" data-depth="1">
     <a href="#read-and-watch-without-blocking-an-event-loop">Read and watch without blocking an event loop</a>
   </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#compact-parts-or-migrate-a-schema">Compact parts or migrate a schema</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -832,6 +835,37 @@ last position saved after successful processing. Use an async context manager or
 scan/watch to reject large decoded batches. See the <a class="reference internal" href="manifest-tables.html#asynchronous-reads"><span class="std std-ref">async reference</span></a>
 for allocation and cancellation limits.</p>
 </section>
+<section id="compact-parts-or-migrate-a-schema">
+<h2>Compact parts or migrate a schema<a class="headerlink" href="#compact-parts-or-migrate-a-schema" title="Link to this heading">¶</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">rewrite</span></code> when many small Parquet parts make a row table expensive to scan.
+Pin the generation you intend to replace and choose a target part size in bytes.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">before</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span>
+<span class="n">receipt</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">rewrite</span><span class="p">(</span>
+    <span class="n">expected_generation</span><span class="o">=</span><span class="n">before</span><span class="o">.</span><span class="n">generation</span><span class="p">,</span>
+    <span class="n">options</span><span class="o">=</span><span class="n">SinkOptions</span><span class="p">(</span><span class="n">target_part_bytes</span><span class="o">=</span><span class="mi">8</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="k">assert</span> <span class="n">receipt</span><span class="o">.</span><span class="n">num_rows</span> <span class="o">==</span> <span class="n">before</span><span class="o">.</span><span class="n">num_rows</span>
+<span class="k">assert</span> <span class="n">receipt</span><span class="o">.</span><span class="n">complete</span> <span class="o">==</span> <span class="n">before</span><span class="o">.</span><span class="n">complete</span>
+</pre></div>
+</div>
+<p>To migrate the same rows, pass a target Arrow schema and a write policy. For
+example, convert an integer column named <code class="docutils literal notranslate"><span class="pre">value</span></code> to Float64 with an explicit cast:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">receipt</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">rewrite</span><span class="p">(</span>
+    <span class="n">expected_generation</span><span class="o">=</span><span class="n">receipt</span><span class="o">.</span><span class="n">recovery</span><span class="o">.</span><span class="n">generation</span><span class="p">,</span>
+    <span class="n">schema</span><span class="o">=</span><span class="n">pa</span><span class="o">.</span><span class="n">schema</span><span class="p">([(</span><span class="s2">"value"</span><span class="p">,</span> <span class="n">pa</span><span class="o">.</span><span class="n">float64</span><span class="p">())]),</span>
+    <span class="n">options</span><span class="o">=</span><span class="n">SinkOptions</span><span class="p">(</span><span class="n">schema_policy</span><span class="o">=</span><span class="s2">"coerce"</span><span class="p">),</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>The rewrite reads parts in order and publishes once. A conversion failure leaves
+the previous generation visible. If another writer publishes first, inspect its
+generation before retrying. For an unknown publication outcome, pass the error’s
+<code class="docutils literal notranslate"><span class="pre">recovery_token</span></code> to <code class="docutils literal notranslate"><span class="pre">table.recover</span></code>.</p>
+<p>Old generations keep their original parts, so compaction preserves pinned reads
+and uses additional storage. The replacement starts a new table identity. Take new watch
+checkpoints for the replacement. Producer retry keys from the old table belong
+to its original identity.</p>
+</section>
 </section>
 
 
@@ -896,6 +930,9 @@ for allocation and cancellation limits.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#read-and-watch-without-blocking-an-event-loop">Read and watch without blocking an event loop</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#compact-parts-or-migrate-a-schema">Compact parts or migrate a schema</a>
   </li>
 </ul>
 

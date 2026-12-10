@@ -531,6 +531,9 @@
     <a href="#fsspec_data.tests.test_cleanup.test_collect_preserves_old_snapshots_and_resolves_losing_writer">test_collect_preserves_old_snapshots_and_resolves_losing_writer()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_cleanup.test_collect_after_rewrite_retains_both_generations">test_collect_after_rewrite_retains_both_generations()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_cleanup.test_local_unchanged_files_future_attempts_and_symlinks">test_local_unchanged_files_future_attempts_and_symlinks()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -544,6 +547,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_cleanup.test_s3_growing_zarr_collects_only_losing_attempts">test_s3_growing_zarr_collects_only_losing_attempts()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks">test_s3_strided_correction_shares_unselected_chunks()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_cleanup.test_s3_collects_superseded_chunks_after_a_successful_write">test_s3_collects_superseded_chunks_after_a_successful_write()</a>
@@ -594,19 +600,25 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_collect_preserves_old_snapshots_and_resolves_losing_writer" title="fsspec_data.tests.test_cleanup.test_collect_preserves_old_snapshots_and_resolves_losing_writer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_collect_preserves_old_snapshots_and_resolves_losing_writer</span></code></a>(table)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_local_unchanged_files_future_attempts_and_symlinks" title="fsspec_data.tests.test_cleanup.test_local_unchanged_files_future_attempts_and_symlinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_local_unchanged_files_future_attempts_and_symlinks</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_collect_after_rewrite_retains_both_generations" title="fsspec_data.tests.test_cleanup.test_collect_after_rewrite_retains_both_generations"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_collect_after_rewrite_retains_both_generations</span></code></a>(table)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_invalid_retention" title="fsspec_data.tests.test_cleanup.test_invalid_retention"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_invalid_retention</span></code></a>(tmp_path, retention)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_local_unchanged_files_future_attempts_and_symlinks" title="fsspec_data.tests.test_cleanup.test_local_unchanged_files_future_attempts_and_symlinks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_local_unchanged_files_future_attempts_and_symlinks</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_new_collector_resets_retention_and_empty_namespace_is_untouched" title="fsspec_data.tests.test_cleanup.test_new_collector_resets_retention_and_empty_namespace_is_untouched"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_new_collector_resets_retention_and_empty_namespace_is_untouched</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_invalid_retention" title="fsspec_data.tests.test_cleanup.test_invalid_retention"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_invalid_retention</span></code></a>(tmp_path, retention)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.s3_zarr_dataset" title="fsspec_data.tests.test_cleanup.s3_zarr_dataset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">s3_zarr_dataset</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_new_collector_resets_retention_and_empty_namespace_is_untouched" title="fsspec_data.tests.test_cleanup.test_new_collector_resets_retention_and_empty_namespace_is_untouched"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_new_collector_resets_retention_and_empty_namespace_is_untouched</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_s3_growing_zarr_collects_only_losing_attempts" title="fsspec_data.tests.test_cleanup.test_s3_growing_zarr_collects_only_losing_attempts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_growing_zarr_collects_only_losing_attempts</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.s3_zarr_dataset" title="fsspec_data.tests.test_cleanup.s3_zarr_dataset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">s3_zarr_dataset</span></code></a>()</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_s3_growing_zarr_collects_only_losing_attempts" title="fsspec_data.tests.test_cleanup.test_s3_growing_zarr_collects_only_losing_attempts"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_growing_zarr_collects_only_losing_attempts</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks" title="fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_strided_correction_shares_unselected_chunks</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_cleanup.test_s3_collects_superseded_chunks_after_a_successful_write" title="fsspec_data.tests.test_cleanup.test_s3_collects_superseded_chunks_after_a_successful_write"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_collects_superseded_chunks_after_a_successful_write</span></code></a>(...)</p></td>
@@ -639,6 +651,11 @@
 <dd></dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_cleanup.test_collect_after_rewrite_retains_both_generations">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_cleanup.</span></span><span class="sig-name descname"><span class="pre">test_collect_after_rewrite_retains_both_generations</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">table</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_cleanup.test_collect_after_rewrite_retains_both_generations" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_cleanup.test_local_unchanged_files_future_attempts_and_symlinks">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_cleanup.</span></span><span class="sig-name descname"><span class="pre">test_local_unchanged_files_future_attempts_and_symlinks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_cleanup.test_local_unchanged_files_future_attempts_and_symlinks" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
@@ -661,6 +678,11 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_cleanup.test_s3_growing_zarr_collects_only_losing_attempts">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_cleanup.</span></span><span class="sig-name descname"><span class="pre">test_s3_growing_zarr_collects_only_losing_attempts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_zarr_dataset</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_cleanup.test_s3_growing_zarr_collects_only_losing_attempts" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_cleanup.</span></span><span class="sig-name descname"><span class="pre">test_s3_strided_correction_shares_unselected_chunks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_zarr_dataset</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -730,6 +752,9 @@
     <a href="#fsspec_data.tests.test_cleanup.test_collect_preserves_old_snapshots_and_resolves_losing_writer">test_collect_preserves_old_snapshots_and_resolves_losing_writer()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_cleanup.test_collect_after_rewrite_retains_both_generations">test_collect_after_rewrite_retains_both_generations()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_cleanup.test_local_unchanged_files_future_attempts_and_symlinks">test_local_unchanged_files_future_attempts_and_symlinks()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -743,6 +768,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_cleanup.test_s3_growing_zarr_collects_only_losing_attempts">test_s3_growing_zarr_collects_only_losing_attempts()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks">test_s3_strided_correction_shares_unselected_chunks()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_cleanup.test_s3_collects_superseded_chunks_after_a_successful_write">test_s3_collects_superseded_chunks_after_a_successful_write()</a>

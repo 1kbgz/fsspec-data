@@ -598,11 +598,11 @@ process failures on local storage.</p>
 <section id="correct-published-values">
 <h2>Correct published values<a class="headerlink" href="#correct-published-values" title="Link to this heading">¶</a></h2>
 <p>Pin the generation you inspected and pass positional slices by dimension name.
-For example, to correct the second asset at two time steps on an existing
+For example, to correct the second asset at time positions 0 and 2 on an existing
 <code class="docutils literal notranslate"><span class="pre">GrowingZarr</span></code> dataset:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">before</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span>
 <span class="n">receipt</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">write_region</span><span class="p">(</span>
-    <span class="p">{</span><span class="s2">"time"</span><span class="p">:</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">"asset"</span><span class="p">:</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)},</span>
+    <span class="p">{</span><span class="s2">"time"</span><span class="p">:</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="s2">"asset"</span><span class="p">:</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)},</span>
     <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">4.25</span><span class="p">],</span> <span class="p">[</span><span class="mf">6.25</span><span class="p">]],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">before</span><span class="o">.</span><span class="n">layout</span><span class="o">.</span><span class="n">dtype</span><span class="p">),</span>
     <span class="n">expected_generation</span><span class="o">=</span><span class="n">before</span><span class="o">.</span><span class="n">generation</span><span class="p">,</span>
 <span class="p">)</span>
@@ -610,7 +610,8 @@ For example, to correct the second asset at two time steps on an existing
 </pre></div>
 </div>
 <p>Use a NumPy array with the exact shape and dtype of the region. Omitted dimensions
-select their full extent. Slices must be nonempty, in bounds and have unit stride.
+select their full extent. Use a positive integer stride on any dimension. Bounds
+must fall inside the published extent and select at least one position.
 The correction preserves shape, coordinates and completion status. Pinned readers
 can still read the old values. A watch on the old table ends with
 <code class="docutils literal notranslate"><span class="pre">WatchEnd.REPLACED</span></code>. Start a fresh watch to consume the corrected data.</p>

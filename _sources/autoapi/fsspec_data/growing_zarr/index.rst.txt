@@ -39,6 +39,7 @@ Functions
    fsspec_data.growing_zarr._schema
    fsspec_data.growing_zarr._batch
    fsspec_data.growing_zarr._digests
+   fsspec_data.growing_zarr._chunk_indices
    fsspec_data.growing_zarr._dataset_from_url
    fsspec_data.growing_zarr.source_from_url
    fsspec_data.growing_zarr.sink_from_url
@@ -106,6 +107,11 @@ Module Contents
 
 
 
+.. py:function:: _chunk_indices(rows, chunk)
+
+   Yield the distinct chunks touched by an increasing range of rows.
+
+
 .. py:class:: GrowingZarr(root, *, storage_options=None)
 
    Bases: :py:obj:`fsspec_data.describe.DataSource`
@@ -128,7 +134,7 @@ Module Contents
 
    .. py:method:: write_region(selection, values, *, expected_generation, options=None)
 
-      Publish a rectangular correction to an existing generation.
+      Publish a correction selected by positive-stride slices on named dimensions.
 
 
 
@@ -280,7 +286,7 @@ Module Contents
    .. py:property:: recovery_token
 
 
-   .. py:method:: _stage(base=None, changed_chunks=range(0))
+   .. py:method:: _stage(base=None, changed_rows=range(0))
 
 
    .. py:method:: _write_region(base, journal, region, values)

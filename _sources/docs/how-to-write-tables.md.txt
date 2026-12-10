@@ -307,3 +307,39 @@ last position saved after successful processing. Use an async context manager or
 Set `max_part_bytes` on the table to bound encoded parts and `max_batch_bytes` on the
 scan/watch to reject large decoded batches. See the [async reference](manifest-tables.md#asynchronous-reads)
 for allocation and cancellation limits.
+
+## Compact parts or migrate a schema
+
+Use `rewrite` when many small Parquet parts make a row table expensive to scan.
+Pin the generation you intend to replace and choose a target part size in bytes.
+
+```python
+before = table.snapshot()
+receipt = table.rewrite(
+    expected_generation=before.generation,
+    options=SinkOptions(target_part_bytes=8 * 1024 * 1024),
+)
+assert receipt.num_rows == before.num_rows
+assert receipt.complete == before.complete
+```
+
+To migrate the same rows, pass a target Arrow schema and a write policy. For
+example, convert an integer column named `value` to Float64 with an explicit cast:
+
+```python
+receipt = table.rewrite(
+    expected_generation=receipt.recovery.generation,
+    schema=pa.schema([("value", pa.float64())]),
+    options=SinkOptions(schema_policy="coerce"),
+)
+```
+
+The rewrite reads parts in order and publishes once. A conversion failure leaves
+the previous generation visible. If another writer publishes first, inspect its
+generation before retrying. For an unknown publication outcome, pass the error's
+`recovery_token` to `table.recover`.
+
+Old generations keep their original parts, so compaction preserves pinned reads
+and uses additional storage. The replacement starts a new table identity. Take new watch
+checkpoints for the replacement. Producer retry keys from the old table belong
+to its original identity.

@@ -766,7 +766,7 @@ Package Contents
 
    .. py:method:: write_region(selection, values, *, expected_generation, options=None)
 
-      Publish a rectangular correction to an existing generation.
+      Publish a correction selected by positive-stride slices on named dimensions.
 
 
 
@@ -2258,6 +2258,12 @@ Package Contents
 
 
    .. py:method:: open_writer(schema: pyarrow.Schema, *, mode: Literal['create', 'append', 'replace'] = 'create', options: SinkOptions | collections.abc.Mapping[str, Any] | None = None) -> TableWriter
+
+
+   .. py:method:: rewrite(*, expected_generation: int, schema: pyarrow.Schema | None = None, options: SinkOptions | collections.abc.Mapping[str, Any] | None = None) -> PublicationReceipt
+
+      Compact a pinned row table or migrate it to a new schema in a replacement generation.
+
 
 
    .. py:method:: recover(token: RecoveryToken, *, retry: bool = False, options: SinkOptions | None = None) -> PublicationReceipt

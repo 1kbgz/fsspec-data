@@ -17,11 +17,13 @@ Functions
    fsspec_data.tests.test_cleanup.table
    fsspec_data.tests.test_cleanup.stage
    fsspec_data.tests.test_cleanup.test_collect_preserves_old_snapshots_and_resolves_losing_writer
+   fsspec_data.tests.test_cleanup.test_collect_after_rewrite_retains_both_generations
    fsspec_data.tests.test_cleanup.test_local_unchanged_files_future_attempts_and_symlinks
    fsspec_data.tests.test_cleanup.test_invalid_retention
    fsspec_data.tests.test_cleanup.test_new_collector_resets_retention_and_empty_namespace_is_untouched
    fsspec_data.tests.test_cleanup.s3_zarr_dataset
    fsspec_data.tests.test_cleanup.test_s3_growing_zarr_collects_only_losing_attempts
+   fsspec_data.tests.test_cleanup.test_s3_strided_correction_shares_unselected_chunks
    fsspec_data.tests.test_cleanup.test_s3_collects_superseded_chunks_after_a_successful_write
    fsspec_data.tests.test_cleanup.test_s3_growing_zarr_publishes_multipart_chunk
    fsspec_data.tests.test_cleanup.test_delete_retains_pinned_parts_through_cleanup_and_recreation
@@ -36,6 +38,8 @@ Module Contents
 
 .. py:function:: test_collect_preserves_old_snapshots_and_resolves_losing_writer(table)
 
+.. py:function:: test_collect_after_rewrite_retains_both_generations(table)
+
 .. py:function:: test_local_unchanged_files_future_attempts_and_symlinks(tmp_path)
 
 .. py:function:: test_invalid_retention(tmp_path, retention)
@@ -45,6 +49,8 @@ Module Contents
 .. py:function:: s3_zarr_dataset()
 
 .. py:function:: test_s3_growing_zarr_collects_only_losing_attempts(s3_zarr_dataset)
+
+.. py:function:: test_s3_strided_correction_shares_unselected_chunks(s3_zarr_dataset)
 
 .. py:function:: test_s3_collects_superseded_chunks_after_a_successful_write(s3_zarr_dataset)
 

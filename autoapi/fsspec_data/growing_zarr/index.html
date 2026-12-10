@@ -573,6 +573,9 @@
     <a href="#fsspec_data.growing_zarr.ZarrSnapshot.open_group">ZarrSnapshot.open_group()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.growing_zarr._chunk_indices">_chunk_indices()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.growing_zarr.GrowingZarr">GrowingZarr</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -853,16 +856,19 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.growing_zarr._digests" title="fsspec_data.growing_zarr._digests"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_digests</span></code></a>(values)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.growing_zarr._dataset_from_url" title="fsspec_data.growing_zarr._dataset_from_url"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_dataset_from_url</span></code></a>(url[, storage_options])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.growing_zarr._chunk_indices" title="fsspec_data.growing_zarr._chunk_indices"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_chunk_indices</span></code></a>(rows, chunk)</p></td>
+<td><p>Yield the distinct chunks touched by an increasing range of rows.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.growing_zarr._dataset_from_url" title="fsspec_data.growing_zarr._dataset_from_url"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_dataset_from_url</span></code></a>(url[, storage_options])</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.growing_zarr.source_from_url" title="fsspec_data.growing_zarr.source_from_url"><code class="xref py py-obj docutils literal notranslate"><span class="pre">source_from_url</span></code></a>(url, options)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.growing_zarr.source_from_url" title="fsspec_data.growing_zarr.source_from_url"><code class="xref py py-obj docutils literal notranslate"><span class="pre">source_from_url</span></code></a>(url, options)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.growing_zarr.sink_from_url" title="fsspec_data.growing_zarr.sink_from_url"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sink_from_url</span></code></a>(url, options)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.growing_zarr.sink_from_url" title="fsspec_data.growing_zarr.sink_from_url"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sink_from_url</span></code></a>(url, options)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.growing_zarr._serialized" title="fsspec_data.growing_zarr._serialized"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_serialized</span></code></a>(method)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.growing_zarr._serialized" title="fsspec_data.growing_zarr._serialized"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_serialized</span></code></a>(method)</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -947,6 +953,12 @@
 
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.growing_zarr._chunk_indices">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.growing_zarr.</span></span><span class="sig-name descname"><span class="pre">_chunk_indices</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rows</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chunk</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#_chunk_indices"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr._chunk_indices" title="Link to this definition">¶</a></dt>
+<dd><p>Yield the distinct chunks touched by an increasing range of rows.</p>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.growing_zarr.GrowingZarr">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.growing_zarr.</span></span><span class="sig-name descname"><span class="pre">GrowingZarr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">storage_options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#GrowingZarr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.GrowingZarr" title="Link to this definition">¶</a></dt>
@@ -975,7 +987,7 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.growing_zarr.GrowingZarr.write_region">
 <span class="sig-name descname"><span class="pre">write_region</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">selection</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">expected_generation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#GrowingZarr.write_region"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.GrowingZarr.write_region" title="Link to this definition">¶</a></dt>
-<dd><p>Publish a rectangular correction to an existing generation.</p>
+<dd><p>Publish a correction selected by positive-stride slices on named dimensions.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -1213,7 +1225,7 @@
 
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.growing_zarr.ZarrWriter._stage">
-<span class="sig-name descname"><span class="pre">_stage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">base</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">changed_chunks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">range(0)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#ZarrWriter._stage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.ZarrWriter._stage" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_stage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">base</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">changed_rows</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">range(0)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/growing_zarr.html#ZarrWriter._stage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.growing_zarr.ZarrWriter._stage" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -1390,6 +1402,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.growing_zarr.ZarrSnapshot.open_group">ZarrSnapshot.open_group()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.growing_zarr._chunk_indices">_chunk_indices()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.growing_zarr.GrowingZarr">GrowingZarr</a>

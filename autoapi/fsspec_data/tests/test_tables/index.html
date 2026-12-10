@@ -626,6 +626,18 @@
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key">test_manifest_coercion_rejects_invalid_rows_before_accepting_key()</a>
   </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_rewrite_compacts_parts_and_preserves_pinned_table">test_rewrite_compacts_parts_and_preserves_pinned_table()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_rewrite_migrates_schema_and_aborts_after_late_conversion_error">test_rewrite_migrates_schema_and_aborts_after_late_conversion_error()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_empty_rewrite_validates_schema_and_preserves_completion">test_empty_rewrite_validates_schema_and_preserves_completion()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_s3_rewrite_recovers_after_lost_ack">test_s3_rewrite_recovers_after_lost_ack()</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -759,6 +771,18 @@
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key" title="fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_manifest_coercion_rejects_invalid_rows_before_accepting_key</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_rewrite_compacts_parts_and_preserves_pinned_table" title="fsspec_data.tests.test_tables.test_rewrite_compacts_parts_and_preserves_pinned_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_rewrite_compacts_parts_and_preserves_pinned_table</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_rewrite_migrates_schema_and_aborts_after_late_conversion_error" title="fsspec_data.tests.test_tables.test_rewrite_migrates_schema_and_aborts_after_late_conversion_error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_rewrite_migrates_schema_and_aborts_after_late_conversion_error</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_empty_rewrite_validates_schema_and_preserves_completion" title="fsspec_data.tests.test_tables.test_empty_rewrite_validates_schema_and_preserves_completion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_empty_rewrite_validates_schema_and_preserves_completion</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_s3_rewrite_recovers_after_lost_ack" title="fsspec_data.tests.test_tables.test_s3_rewrite_recovers_after_lost_ack"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_rewrite_recovers_after_lost_ack</span></code></a>(s3_store)</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -941,6 +965,26 @@
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_manifest_coercion_rejects_invalid_rows_before_accepting_key</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_rewrite_compacts_parts_and_preserves_pinned_table">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_rewrite_compacts_parts_and_preserves_pinned_table</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">complete</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_rewrite_compacts_parts_and_preserves_pinned_table" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_rewrite_migrates_schema_and_aborts_after_late_conversion_error">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_rewrite_migrates_schema_and_aborts_after_late_conversion_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_rewrite_migrates_schema_and_aborts_after_late_conversion_error" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_empty_rewrite_validates_schema_and_preserves_completion">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_empty_rewrite_validates_schema_and_preserves_completion</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_empty_rewrite_validates_schema_and_preserves_completion" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_s3_rewrite_recovers_after_lost_ack">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_s3_rewrite_recovers_after_lost_ack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_s3_rewrite_recovers_after_lost_ack" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 </section>
 </section>
 
@@ -1087,6 +1131,18 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key">test_manifest_coercion_rejects_invalid_rows_before_accepting_key()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_rewrite_compacts_parts_and_preserves_pinned_table">test_rewrite_compacts_parts_and_preserves_pinned_table()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_rewrite_migrates_schema_and_aborts_after_late_conversion_error">test_rewrite_migrates_schema_and_aborts_after_late_conversion_error()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_empty_rewrite_validates_schema_and_preserves_completion">test_empty_rewrite_validates_schema_and_preserves_completion()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_s3_rewrite_recovers_after_lost_ack">test_s3_rewrite_recovers_after_lost_ack()</a>
   </li>
 </ul>
 

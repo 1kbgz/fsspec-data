@@ -938,7 +938,7 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">suppress</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">asdict</span><span class="p">,</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">asdict</span><span class="p">,</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">replace</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">StrEnum</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">importlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">import_module</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">TracebackType</span>
@@ -1188,6 +1188,27 @@ window.runMermaid = runMermaid;</script>
             <span class="n">options</span><span class="o">.</span><span class="n">schema_policy</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">TableWriter</span><span class="p">(</span><span class="n">native</span><span class="p">,</span> <span class="n">native</span><span class="o">.</span><span class="n">schema</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="ManifestTable.rewrite">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/tables/index.html#fsspec_data.ManifestTable.rewrite">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">rewrite</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">expected_generation</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="n">pa</span><span class="o">.</span><span class="n">Schema</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="n">SinkOptions</span> <span class="o">|</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PublicationReceipt</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Compact a pinned row table or migrate it to a new schema in a replacement generation."""</span>
+        <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">expected_generation</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">expected_generation</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"expected_generation must be a nonnegative integer"</span><span class="p">)</span>
+        <span class="n">snapshot</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">snapshot</span><span class="p">(</span><span class="n">expected_generation</span><span class="p">)</span>
+        <span class="n">options</span> <span class="o">=</span> <span class="n">options</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">options</span><span class="p">,</span> <span class="n">SinkOptions</span><span class="p">)</span> <span class="k">else</span> <span class="n">SinkOptions</span><span class="p">(</span><span class="o">**</span><span class="p">(</span><span class="n">options</span> <span class="ow">or</span> <span class="p">{}))</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">options</span><span class="o">.</span><span class="n">partition_values</span><span class="p">:</span>
+            <span class="n">options</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">options</span><span class="p">,</span> <span class="n">partition_values</span><span class="o">=</span><span class="n">snapshot</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"partition_values"</span><span class="p">])</span>
+        <span class="n">writer</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">open_writer</span><span class="p">(</span><span class="n">snapshot</span><span class="o">.</span><span class="n">schema</span> <span class="k">if</span> <span class="n">schema</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">schema</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"replace"</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>
+        <span class="n">token</span> <span class="o">=</span> <span class="n">writer</span><span class="o">.</span><span class="n">recovery_token</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">PublicationReceipt</span><span class="o">.</span><span class="n">_from_json</span><span class="p">(</span><span class="n">writer</span><span class="o">.</span><span class="n">_native</span><span class="o">.</span><span class="n">rewrite_from</span><span class="p">(</span><span class="n">snapshot</span><span class="o">.</span><span class="n">_native</span><span class="p">))</span>
+        <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="nb">vars</span><span class="p">(</span><span class="n">error</span><span class="p">)[</span><span class="s2">"recovery_token"</span><span class="p">]</span> <span class="o">=</span> <span class="n">token</span>
+            <span class="k">raise</span></div>
 
 
 <div class="viewcode-block" id="ManifestTable.recover">
