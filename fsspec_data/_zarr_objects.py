@@ -29,7 +29,21 @@ class PinnedZarrFiles(AbstractFileSystem):
                 raw = native._read_zarr_object(publication, _INDEX_LIMIT)
             except FileNotFoundError as exc:
                 raise OSError("missing published Zarr index") from exc
-        self.entries = json.loads(raw)
+        index = json.loads(raw)
+        if isinstance(index, list):
+            if self.index_path.startswith("zarr/indexes/"):
+                raise OSError("invalid legacy Zarr index")
+            try:
+                checksum = native._read_zarr_object(f"{owner}/index.sha256", 32)
+            except FileNotFoundError as exc:
+                raise OSError("missing paged Zarr index checksum") from exc
+            if hashlib.sha256(raw).digest() != checksum:
+                raise OSError("Zarr index SHA-256 mismatch")
+            try:
+                index = _read_pages(native, owner, index)
+            except FileNotFoundError as exc:
+                raise OSError("missing published Zarr index page") from exc
+        self.entries = index
         if not isinstance(self.entries, dict) or not {"value/zarr.json", "zarr.json"} <= self.entries.keys():
             raise OSError("invalid Zarr index")
         for key, entry in self.entries.items():
@@ -80,6 +94,23 @@ class PinnedZarrFiles(AbstractFileSystem):
         return io.BytesIO(data)
 
 
+def _read_pages(native, owner, digests):
+    entries = {}
+    previous = None
+    for digest in digests:
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise OSError("invalid Zarr index page reference")
+        page = native._read_zarr_object(f"{owner}/{digest}", _INDEX_LIMIT)
+        if hashlib.sha256(page).hexdigest() != digest:
+            raise OSError("Zarr index page SHA-256 mismatch")
+        page_entries = json.loads(page)
+        if not isinstance(page_entries, dict) or not page_entries or (previous is not None and min(page_entries) <= previous):
+            raise OSError("invalid or overlapping Zarr index page")
+        entries.update(page_entries)
+        previous = max(page_entries)
+    return entries
+
+
 def upload_stage(native, root, entries, token, *, publish=False):
     owner = f"{token.generation:020}/{token.publication_id}"
     known = {entry[0].rsplit("/", 1)[-1]: entry for entry in entries.values()}
@@ -95,8 +126,33 @@ def upload_stage(native, root, entries, token, *, publish=False):
                 known[digest] = [object_id, size]
             entries[key] = known[digest]
     if publish:
-        index = json.dumps(entries, sort_keys=True, separators=(",", ":")).encode()
+        _publish_index(native, owner, entries)
+
+
+def _publish_index(native, owner, entries):
+    digests = []
+
+    def put_page(page):
+        digest = hashlib.sha256(page).hexdigest()
+        native._put_zarr_object(f"{owner}/{digest}", page)
+        digests.append(digest)
+
+    page = bytearray(b"{")
+    for key in sorted(entries):
+        item = json.dumps({key: entries[key]}, separators=(",", ":")).encode()[1:-1]
+        if len(item) + 2 > _INDEX_LIMIT:
+            raise ValueError("Zarr index entry exceeds page limit")
+        if len(page) + len(item) + 2 > _INDEX_LIMIT and len(page) > 1:
+            put_page(bytes(page) + b"}")
+            page = bytearray(b"{")
+        if len(page) > 1:
+            page.extend(b",")
+        page.extend(item)
+    index = bytes(page) + b"}"
+    if digests:
+        put_page(index)
+        index = json.dumps(digests, separators=(",", ":")).encode()
         if len(index) > _INDEX_LIMIT:
-            raise ValueError("Zarr index exceeds 8 MiB")
-        native._put_zarr_object(f"{owner}/index", index)
-        native._put_zarr_object(f"{owner}/index.sha256", hashlib.sha256(index).digest())
+            raise ValueError("Zarr index page directory exceeds byte limit")
+    native._put_zarr_object(f"{owner}/index", index)
+    native._put_zarr_object(f"{owner}/index.sha256", hashlib.sha256(index).digest())
