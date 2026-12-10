@@ -621,12 +621,16 @@ first `sample_size` bytes. Python metadata is the filesystem's `info()` without 
 Rust metadata holds `size` for files, `created` and `mtime` in seconds since the Unix epoch
 when known, and the filesystem's extra fields as strings.
 
-For files handled by the built-in Parquet codec, `metadata(path)` also reads the
-footer and returns `num_rows` and `num_rows_exact=True`. This includes empty
-files with a valid footer. A standalone file has no publication signal, so
-`complete` defaults to false. When the filesystem supplies a modification time,
-`modified` is available alongside the filesystem attributes. Fetch and decoding
-errors propagate to the caller. Metadata lookup reads no column pages.
+Standalone files with a decodable table format, including registered codecs,
+report `complete=False` unless the filesystem supplies a `complete` attribute
+of boolean true or the string `"true"`. When a modification time is available,
+`modified` is returned alongside the filesystem attributes. Directories and
+raw-only files expose their filesystem metadata.
+
+For the built-in Parquet codec, `metadata(path)` reads the footer and returns
+`num_rows` and `num_rows_exact=True`, including for zero-row files. Fetch and
+decoding errors propagate to the caller. Other codecs use file information
+alone. Metadata lookup does not scan records or estimate counts from file size.
 
 Parquet scans read footer metadata by suffix, then fetch selected column chunks or pages
 for each selected row group. Filtered scans also read available page indexes. No data
