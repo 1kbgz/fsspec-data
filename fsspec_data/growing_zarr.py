@@ -88,12 +88,17 @@ class ZarrSnapshot:
 
 
 def _chunk_indices(rows, chunk):
-    """Yield the distinct chunks touched by an increasing range of rows."""
+    """Yield distinct chunks touched by increasing row positions."""
     if rows:
-        if rows.step <= chunk:
+        if isinstance(rows, range) and rows.step <= chunk:
             yield from range(rows[0] // chunk, rows[-1] // chunk + 1)
         else:
-            yield from (row // chunk for row in rows)
+            previous = None
+            for row in rows:
+                index = row // chunk
+                if index != previous:
+                    yield index
+                    previous = index
 
 
 class GrowingZarr(DataSource):
@@ -129,7 +134,7 @@ class GrowingZarr(DataSource):
         return ZarrSnapshot(path, snap.generation, snap.progress, snap.complete, layout)
 
     def write_region(self, selection, values, *, expected_generation, options=None):
-        """Publish a correction selected by positive-stride slices on named dimensions."""
+        """Publish a correction selected by slices or lists of positions on named dimensions."""
         import numpy as np
 
         if type(expected_generation) is not int or expected_generation < 0:
@@ -139,10 +144,17 @@ class GrowingZarr(DataSource):
         layout = base.layout
         shape = (base.progress, *layout.shape[1:])
         if not isinstance(selection, dict) or selection.keys() - set(layout.dimensions):
-            raise ValueError("select slices by dimension name")
+            raise ValueError("select positions by dimension name")
         region = []
         for name, size in zip(layout.dimensions, shape):
             bounds = selection.get(name, slice(None))
+            if isinstance(bounds, (list, tuple)):
+                if not bounds or any(isinstance(v, bool) or not isinstance(v, (int, np.integer)) or not 0 <= v < size for v in bounds):
+                    raise ValueError(f"invalid positions for dimension {name}")
+                if len(set(bounds)) != len(bounds):
+                    raise ValueError(f"duplicate positions for dimension {name}")
+                region.append(tuple(map(int, bounds)))
+                continue
             if not isinstance(bounds, slice) or (bounds.step is not None and (not isinstance(bounds.step, (int, np.integer)) or bounds.step <= 0)):
                 raise ValueError("a region requires slices with positive integer strides")
             step = 1 if bounds.step is None else int(bounds.step)
@@ -150,12 +162,8 @@ class GrowingZarr(DataSource):
             stop = size if bounds.stop is None else bounds.stop
             if not isinstance(start, int) or not isinstance(stop, int) or not 0 <= start < stop <= size:
                 raise ValueError(f"region outside dimension {name}")
-            region.append(slice(start, stop, step))
-        if (
-            not isinstance(values, np.ndarray)
-            or values.dtype != np.dtype(layout.dtype)
-            or values.shape != tuple(len(range(b.start, b.stop, b.step)) for b in region)
-        ):
+            region.append(range(start, stop, step))
+        if not isinstance(values, np.ndarray) or values.dtype != np.dtype(layout.dtype) or values.shape != tuple(len(axis) for axis in region):
             raise ValueError("values must match the region shape and dtype")
         if options is None:
             options = SinkOptions(partition_values=journal.metadata["partition_values"])
@@ -448,12 +456,17 @@ class ZarrWriter:
         return self._array
 
     def _write_region(self, base, journal, region, values):
+        import numpy as np
+
         first = region[0]
         chunk = base.layout.chunk_shape[0]
         rows = self._max_batch_rows()
         if rows < 1:
             raise ValueError("one corrected step exceeds the writer memory limit")
-        selected = range(first.start, first.stop, first.step)
+        indexed_rows = None if isinstance(first, range) else {row: i for i, row in enumerate(first)}
+        selected = first if indexed_rows is None else sorted(indexed_rows)
+        orthogonal = any(not isinstance(axis, range) for axis in region[1:])
+        trailing = np.ix_(*region[1:]) if orthogonal else tuple(slice(axis.start, axis.stop, axis.step) for axis in region[1:])
         array = self._stage(base, selected)
         publication = self.recovery_token.publication_id
         for batch in journal.scan(batch_size=min(1024, rows)):
@@ -471,8 +484,13 @@ class ZarrWriter:
                     steps = array[lo:hi]
                     if not _digests(steps).equals(hashes.slice(lo - offset, hi - lo)):
                         raise OSError("Zarr values differ from their published checksums")
-                    src = selected.index(lo)
-                    steps[(slice(None, None, first.step), *region[1:])] = values[src : src + right - left]
+                    if indexed_rows is None and not orthogonal:
+                        src = selected.index(lo)
+                        steps[(slice(None, None, first.step), *trailing)] = values[src : src + right - left]
+                    else:
+                        for row in within[left:right]:
+                            src = first.index(row) if indexed_rows is None else indexed_rows[row]
+                            steps[(row - lo, *trailing)] = values[src]
                     array[lo:hi] = steps
                     parts.extend((hashes.slice(cursor - offset, lo - cursor), _digests(steps)))
                     cursor = hi

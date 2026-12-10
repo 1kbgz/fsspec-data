@@ -311,6 +311,32 @@ def test_strided_correction_spans_journal_parts_and_shares_skipped_chunks(tmp_pa
         assert os.path.samefile(old.path / key, latest.path / key) == (chunk not in changed)
 
 
+@pytest.mark.parametrize("positions", [[9, 2, 7], slice(1, 8, 3)])
+def test_indexed_corrections_use_caller_order_on_each_axis(tmp_path, positions):
+    dataset = GrowingZarr(tmp_path)
+    info = ArrayInfo(["time", "asset", "side"], [0, 5, 3], "int64", chunk_shape=[2, 5, 3])
+    values = np.arange(165, dtype="int64").reshape(11, 5, 3)
+    with dataset.sink(info).open_writer() as writer:
+        for i in range(0, 11, 4):
+            writer.append(values[i : i + 4], expected_position=i, key=str(i))
+            writer.flush()
+        writer.finish()
+    before = dataset.snapshot()
+    times = np.arange(11)[positions]
+    patch = -1 - np.arange(12, dtype="int64").reshape(3, 2, 2)
+    expected = values.copy()
+    expected[np.ix_(times, [4, 1], [0, 2])] = patch
+    dataset.write_region({"time": positions, "asset": [4, 1], "side": slice(None, None, 2)}, patch, expected_generation=before.generation)
+    after = dataset.snapshot()
+    np.testing.assert_array_equal(after.open_group()["value"][:], expected)
+    np.testing.assert_array_equal(before.open_group()["value"][:], values)
+    with dataset.watch(request=WatchRequest(batch_size=4)) as watch:
+        np.testing.assert_array_equal(np.concatenate([item.batch.column(0).to_numpy_ndarray() for item in watch]), expected)
+    for chunk in range(6):
+        key = f"value/c/{chunk}/0/0"
+        assert os.path.samefile(before.path / key, after.path / key) == (chunk not in times // 2)
+
+
 def test_invalid_regions_leave_generation_unchanged(tmp_path):
     dataset = GrowingZarr(tmp_path)
     values = np.ones((2, 2), dtype="int64")
@@ -319,6 +345,10 @@ def test_invalid_regions_leave_generation_unchanged(tmp_path):
     pinned = dataset.snapshot()
     for selection, replacement in [
         ({"unknown": slice(None)}, values),
+        ({"time": [1, 1]}, values),
+        ({"asset": [0, 2]}, values),
+        ({"time": [False, 1]}, values),
+        ({"time": []}, values[:0]),
         ({"time": slice(0, 3)}, values),
         ({"time": slice(1, 1)}, values),
         ({"time": slice(None, None, 2)}, values),

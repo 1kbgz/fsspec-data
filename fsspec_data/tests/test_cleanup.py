@@ -195,6 +195,29 @@ def test_s3_strided_correction_shares_unselected_chunks(s3_zarr_dataset):
         assert (before._files.entries[key] == after._files.entries[key]) == (i % 2 == 1)
 
 
+def test_s3_indexed_write_preserves_unselected_chunks(s3_zarr_dataset):
+    import numpy as np
+
+    from fsspec_data import ArrayInfo
+
+    dataset = s3_zarr_dataset
+    values = np.arange(44, dtype="int64").reshape(11, 4)
+    with dataset.sink(ArrayInfo(["time", "asset"], [0, 4], "int64", chunk_shape=[2, 4])).open_writer() as writer:
+        writer.append(values, expected_position=0, key="base")
+    before = dataset.snapshot()
+    indices = [9, 2, 3]
+    patch = -1 - np.arange(6, dtype="int64").reshape(3, 2)
+    dataset.write_region({"time": indices, "asset": [3, 0]}, patch, expected_generation=before.generation)
+    after = dataset.snapshot()
+    expected = values.copy()
+    expected[np.ix_(indices, [3, 0])] = patch
+    np.testing.assert_array_equal(after.open_group()["value"][:], expected)
+    np.testing.assert_array_equal(before.open_group()["value"][:], values)
+    for i in range(6):
+        key = f"value/c/{i}/0"
+        assert (before._files.entries[key] == after._files.entries[key]) == (i not in (1, 4))
+
+
 def test_s3_collects_superseded_chunks_after_a_successful_write(s3_zarr_dataset):
     import numpy as np
 
