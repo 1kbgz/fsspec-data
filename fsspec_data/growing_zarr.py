@@ -320,6 +320,14 @@ def sink_from_url(url, options):
     return dataset.sink(ArrayInfo(**(json.loads(layout) if isinstance(layout, str) else layout)))
 
 
+def _coordinate_bytes(values):
+    import numpy as np
+
+    if isinstance(values[0], str):
+        return 4 + sum(4 + len(v.encode("utf-8")) for v in values)
+    return np.asarray(values).nbytes
+
+
 class ZarrSink:
     def __init__(self, dataset, layout):
         import numpy as np
@@ -333,8 +341,12 @@ class ZarrSink:
         names = {name.casefold() for name in layout.dimensions}
         if "value" in names or len(names) != len(layout.dimensions) or not all(name.isidentifier() for name in names):
             raise ValueError("dimension names must be distinct identifiers and cannot use the array name 'value'")
-        if any(np.asarray(values).dtype.kind not in "biuf" for values in layout.coordinates.values()):
-            raise ValueError("fixed coordinates require numeric or boolean values")
+        for values in layout.coordinates.values():
+            if any(isinstance(v, str) for v in values):
+                if not all(isinstance(v, str) for v in values):
+                    raise ValueError("string coordinates cannot share an axis with numeric or boolean coordinates")
+            elif np.asarray(values).dtype.kind not in "biuf":
+                raise ValueError("fixed coordinates require numeric, boolean, or string values")
         self.dataset = dataset
         self.layout = layout
         self.schema = _schema(layout)
@@ -351,7 +363,7 @@ class ZarrSink:
             raise ValueError("writer schema must contain one value per append step with the configured dtype and shape")
 
         step_bytes = math.prod(self.layout.shape[1:]) * np.dtype(self.layout.dtype).itemsize
-        coord_bytes = sum(np.asarray(v).nbytes for v in self.layout.coordinates.values())
+        coord_bytes = sum(_coordinate_bytes(values) for values in self.layout.coordinates.values())
         if max(self._chunk_bytes, coord_bytes) > options.memory_limit:
             raise ValueError("Zarr chunk or coordinates exceed the writer memory limit")
         encoded = json.dumps(self.layout.to_dict(), sort_keys=True, allow_nan=False).encode()
@@ -457,7 +469,13 @@ class ZarrWriter:
                 shutil.copytree(chunks, root / "value/c", copy_function=copy_chunk)
         else:
             for name, values in layout.coordinates.items():
-                group.create_array(name, data=np.asarray(values), dimension_names=[name], compressors=None, config={"write_empty_chunks": True})
+                options = {"dimension_names": [name], "compressors": None, "config": {"write_empty_chunks": True}}
+                if isinstance(values[0], str):
+                    group.create_array(name, shape=(len(values),), chunks=(len(values),), dtype="string", **options)[:] = np.asarray(
+                        values, dtype=object
+                    )
+                else:
+                    group.create_array(name, data=np.asarray(values), **options)
         return self._array
 
     def _write_region(self, base, journal, region, values):

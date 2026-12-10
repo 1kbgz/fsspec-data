@@ -69,9 +69,11 @@ metadata. Enabled codecs include bytes, Blosc, gzip, Zstandard, transpose, CRC32
 and indexed sharding. Unsupported codecs and data types return errors.
 
 Dimension names come from v3 `dimension_names`, v2 `_ARRAY_DIMENSIONS`, or generated
-`dim_0`, `dim_1`, … names. Matching one-dimensional numeric or boolean sibling
-arrays supply coordinate labels. Their shape must match the dimension. String
-coordinate arrays are not supported by this initial backend.
+`dim_0`, `dim_1`, … names. A one-dimensional sibling array with the same name and length as a
+dimension supplies its coordinate labels. Supported labels include numeric and
+boolean values, Zarr v3 variable-length UTF-8 strings (`string`), and Zarr v2
+strings encoded with `vlen-utf8`. The reader loads the labels before selecting
+value chunks. String axes count toward the coordinate read byte limit.
 
 Reads decode only chunks intersecting the selection, once per requested chunk.
 Missing chunks produce the declared fill value. Boundary chunks retain their
@@ -79,7 +81,7 @@ stored chunk shape during decoding. Storage failures preserve their structured
 error and retry flag. Invalid encoded chunks report corruption. Reads do not pin
 a Zarr version or provide snapshot isolation against concurrent writes.
 
-Groups expose `children` and `metadata`. Arrays expose `array`, `table`, and
+Groups expose `children` and `metadata`. String arrays expose their metadata. Numeric and boolean arrays expose `array`, `table`, and
 `metadata`. Metadata returns Zarr attributes. Table scans materialize the array
 within the default array limits before applying tabular scan operations. Column
 filters on a table scan do not become array selections. For versioned local writes, see

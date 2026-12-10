@@ -14,7 +14,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 use zarrs::{
-    array::{Array as ZArray, ElementOwned},
+    array::{Array as ZArray, ArrayBytes, ElementOwned},
     plugin::{ExtensionName, ZarrVersion},
     storage::{
         byte_range::{ByteRange, ByteRangeIterator},
@@ -256,6 +256,11 @@ impl ZarrDataSource {
             if array.shape() != [*size as u64] {
                 continue;
             }
+            if array.data_type().name(ZarrVersion::V3).as_deref() == Some("string") {
+                let labels = string_coordinates(&array, &store, *size)?;
+                info.coordinates.insert(name.clone(), labels);
+                continue;
+            }
             let coordinate_info = Self::info(&array)?;
             let options = ArrayReadOptions {
                 max_bytes: store.max_bytes,
@@ -308,7 +313,12 @@ impl DataSource for ZarrDataSource {
             zarrs::group::Group::open(store.clone(), &node).map_err(|e| store.decode_error(e))?;
             return Ok(Node::new(path, [Facet::Children, Facet::Metadata]));
         }
-        self.array_info(path)?;
+        let array = self.open(path, store.clone())?;
+        if array.data_type().name(ZarrVersion::V3).as_deref() == Some("string") {
+            return Ok(Node::new(path, [Facet::Metadata]));
+        }
+        let mut info = Self::info(&array)?;
+        self.coordinates(path, store, &mut info)?;
         Ok(Node::new(
             path,
             [Facet::Array, Facet::Table, Facet::Metadata],
@@ -420,6 +430,65 @@ impl DataSource for ZarrDataSource {
             cancellation,
         )
     }
+}
+
+fn string_coordinates(array: &ZArray<Store>, store: &Store, size: usize) -> Result<Vec<Value>> {
+    if array.chunk_grid().name(ZarrVersion::V3).as_deref() != Some("regular") {
+        return Err(invalid("only regular Zarr chunk grids are supported"));
+    }
+    let width = array
+        .chunk_shape_usize(&[0])
+        .map_err(|e| store.decode_error(e))?[0];
+    let budget = |count: usize| {
+        let limit = || invalid("Zarr string coordinates exceed read limit");
+        if count > ArrayReadOptions::default().max_elements {
+            return Err(limit());
+        }
+        // vlen-utf8 stores a 32-bit count and a 32-bit length per label.
+        let overhead = count
+            .checked_add(1)
+            .and_then(|n| n.checked_mul(4))
+            .ok_or_else(limit)?;
+        store.max_bytes.checked_sub(overhead).ok_or_else(limit)
+    };
+    let mut remaining = budget(size)?;
+    let chunk_limit = budget(width)?;
+    let mut labels = Vec::new();
+    for start in (0..size).step_by(width) {
+        store.check()?;
+        let count = width.min(size - start);
+        let chunk = array
+            .retrieve_chunk_if_exists::<ArrayBytes>(&[(start / width) as u64])
+            .map_err(|e| store.decode_error(e))?;
+        if let Some(bytes) = chunk {
+            if bytes.size() > chunk_limit {
+                return Err(invalid("decoded Zarr string chunk exceeds byte limit"));
+            }
+            let strings = String::from_array_bytes(array.data_type(), bytes)
+                .map_err(|e| store.decode_error(e))?;
+            if strings.len() != width {
+                return Err(error(
+                    ErrorKind::Corrupt,
+                    "Zarr string chunk length does not match metadata",
+                ));
+            }
+            for label in strings.into_iter().take(count) {
+                remaining = remaining
+                    .checked_sub(label.len())
+                    .ok_or_else(|| invalid("Zarr string coordinates exceed read limit"))?;
+                labels.push(Value::String(label));
+            }
+        } else {
+            let fill = std::str::from_utf8(array.fill_value().as_ne_bytes())
+                .map_err(|e| store.decode_error(e))?;
+            if fill.len() > chunk_limit / width || fill.len() > remaining / count {
+                return Err(invalid("Zarr string coordinates exceed read limit"));
+            }
+            remaining -= fill.len() * count;
+            labels.resize(labels.len() + count, Value::String(fill.to_owned()));
+        }
+    }
+    Ok(labels)
 }
 
 type ChunkSelections = BTreeMap<Vec<u64>, Vec<(usize, usize)>>;

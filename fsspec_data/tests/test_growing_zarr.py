@@ -60,6 +60,28 @@ def test_published_chunks_coordinates_and_resume(tmp_path):
     assert dataset.recover(complete.recovery) == complete
 
 
+def test_ticker_coordinates_persist_across_appends(tmp_path):
+    dataset = GrowingZarr(tmp_path)
+    tickers = ["IBM", "東京", "ABC\0"]
+    info = ArrayInfo(["time", "asset"], [0, 3], "int64", {"asset": tickers}, [2, 2])
+    sink = dataset.sink(info)
+    with sink.open_writer() as writer:
+        writer.append(np.arange(3).reshape(1, 3), expected_position=0, key="open")
+    pinned = dataset.snapshot()
+    with sink.open_writer(mode="append") as writer:
+        writer.append(np.arange(3, 6).reshape(1, 3), expected_position=1, key="close")
+    selection = {"asset": {"kind": "coordinates", "values": ["ABC\0", "東京"]}}
+    for snapshot, expected in [(pinned, [[2, 1]]), (dataset.snapshot(), [[2, 1], [5, 4]])]:
+        assert snapshot.open_group()["asset"][:].tolist() == tickers
+        assert snapshot.as_source().read_array("value", selection).to_numpy().tolist() == expected
+
+
+def test_utf8_coordinate_bytes_count_toward_writer_limit(tmp_path):
+    info = ArrayInfo(["time", "asset"], [0, 2], "uint8", {"asset": ["東" * 64, "京" * 64]}, [1, 2])
+    with pytest.raises(ValueError, match="coordinates exceed"):
+        GrowingZarr(tmp_path).sink(info).open_writer(options=SinkOptions(target_part_bytes=128, memory_limit=256))
+
+
 def test_process_exit_after_staging_and_retry(tmp_path):
     dataset = GrowingZarr(tmp_path)
     dataset.sink(layout()).open_writer().commit()
@@ -210,7 +232,7 @@ def test_watch_preserves_float_bits_in_fill_chunks(tmp_path):
         (["time", "asset"], [0, 2], None, {}, "requires a chunk shape"),
         (["time"], [0], [1], {"time": []}, "positional coordinates"),
         (["time", "Value"], [0, 2], [2, 2], {}, "dimension names"),
-        (["time", "asset"], [0, 2], [2, 2], {"asset": ["A", "B"]}, "numeric or boolean"),
+        (["time", "asset"], [0, 2], [2, 2], {"asset": [1, "B"]}, "cannot share an axis"),
     ],
 )
 def test_invalid_append_layout_leaves_destination_unpublished(tmp_path, dimensions, shape, chunks, coords, reason):
