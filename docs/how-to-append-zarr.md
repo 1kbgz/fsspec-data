@@ -76,13 +76,13 @@ process failures on local storage.
 ## Correct published values
 
 Pin the generation you inspected and pass positional slices by dimension name.
-For example, to correct the second asset at two time steps on an existing
+For example, to correct the second asset at time positions 0 and 2 on an existing
 `GrowingZarr` dataset:
 
 ```python
 before = dataset.snapshot()
 receipt = dataset.write_region(
-    {"time": slice(1, 3), "asset": slice(1, 2)},
+    {"time": slice(0, 3, 2), "asset": slice(1, 2)},
     np.array([[4.25], [6.25]], dtype=before.layout.dtype),
     expected_generation=before.generation,
 )
@@ -90,7 +90,8 @@ after = dataset.snapshot(receipt.recovery.generation)
 ```
 
 Use a NumPy array with the exact shape and dtype of the region. Omitted dimensions
-select their full extent. Slices must be nonempty, in bounds and have unit stride.
+select their full extent. Use a positive integer stride on any dimension. Bounds
+must fall inside the published extent and select at least one position.
 The correction preserves shape, coordinates and completion status. Pinned readers
 can still read the old values. A watch on the old table ends with
 `WatchEnd.REPLACED`. Start a fresh watch to consume the corrected data.

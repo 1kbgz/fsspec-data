@@ -9,6 +9,7 @@ import os
 import shutil
 import tempfile
 import threading
+from bisect import bisect_left
 from dataclasses import dataclass, field, replace
 from functools import wraps
 from pathlib import Path
@@ -86,6 +87,15 @@ class ZarrSnapshot:
         return zarr.open_group(store=store, mode="r", zarr_format=3)
 
 
+def _chunk_indices(rows, chunk):
+    """Yield the distinct chunks touched by an increasing range of rows."""
+    if rows:
+        if rows.step <= chunk:
+            yield from range(rows[0] // chunk, rows[-1] // chunk + 1)
+        else:
+            yield from (row // chunk for row in rows)
+
+
 class GrowingZarr(DataSource):
     """Local or S3 Zarr generations published by a create-if-absent manifest."""
 
@@ -119,7 +129,7 @@ class GrowingZarr(DataSource):
         return ZarrSnapshot(path, snap.generation, snap.progress, snap.complete, layout)
 
     def write_region(self, selection, values, *, expected_generation, options=None):
-        """Publish a rectangular correction to an existing generation."""
+        """Publish a correction selected by positive-stride slices on named dimensions."""
         import numpy as np
 
         if type(expected_generation) is not int or expected_generation < 0:
@@ -133,14 +143,19 @@ class GrowingZarr(DataSource):
         region = []
         for name, size in zip(layout.dimensions, shape):
             bounds = selection.get(name, slice(None))
-            if not isinstance(bounds, slice) or bounds.step not in (None, 1):
-                raise ValueError("a region requires contiguous slices")
+            if not isinstance(bounds, slice) or (bounds.step is not None and (not isinstance(bounds.step, (int, np.integer)) or bounds.step <= 0)):
+                raise ValueError("a region requires slices with positive integer strides")
+            step = 1 if bounds.step is None else int(bounds.step)
             start = 0 if bounds.start is None else bounds.start
             stop = size if bounds.stop is None else bounds.stop
             if not isinstance(start, int) or not isinstance(stop, int) or not 0 <= start < stop <= size:
                 raise ValueError(f"region outside dimension {name}")
-            region.append(slice(start, stop))
-        if not isinstance(values, np.ndarray) or values.dtype != np.dtype(layout.dtype) or values.shape != tuple(b.stop - b.start for b in region):
+            region.append(slice(start, stop, step))
+        if (
+            not isinstance(values, np.ndarray)
+            or values.dtype != np.dtype(layout.dtype)
+            or values.shape != tuple(len(range(b.start, b.stop, b.step)) for b in region)
+        ):
             raise ValueError("values must match the region shape and dtype")
         if options is None:
             options = SinkOptions(partition_values=journal.metadata["partition_values"])
@@ -369,7 +384,7 @@ class ZarrWriter:
     def recovery_token(self):
         return self._journal.recovery_token
 
-    def _stage(self, base=None, changed_chunks=range(0)):
+    def _stage(self, base=None, changed_rows=range(0)):
         import numpy as np
         import zarr
 
@@ -388,8 +403,8 @@ class ZarrWriter:
             root.mkdir(parents=True)
         if self._inherit:
             base = dataset.snapshot(token.generation - 1)
-            complete, partial = divmod(base.progress, layout.chunk_shape[0])
-            changed_chunks = range(complete, complete + bool(partial))
+            partial = base.progress % layout.chunk_shape[0]
+            changed_rows = range(base.progress - partial, base.progress)
         length = base.progress if base else 0
         group = zarr.open_group(root, mode="w", zarr_format=3)
         self._array = group.create_array(
@@ -407,7 +422,7 @@ class ZarrWriter:
         )
         if base and base._files is not None:
             self._entries = base._files.entries.copy()
-            for index in changed_chunks:
+            for index in _chunk_indices(changed_rows, layout.chunk_shape[0]):
                 key = "/".join(["value", "c", str(index), *(["0"] * (len(layout.shape) - 1))])
                 boundary = root / key
                 boundary.parent.mkdir(parents=True, exist_ok=True)
@@ -419,7 +434,9 @@ class ZarrWriter:
             if chunks.exists():
 
                 def copy_chunk(src, dst):
-                    if int(Path(src).relative_to(chunks).parts[0]) in changed_chunks:
+                    start = int(Path(src).relative_to(chunks).parts[0]) * layout.chunk_shape[0]
+                    index = bisect_left(changed_rows, start)
+                    if index < len(changed_rows) and changed_rows[index] < start + layout.chunk_shape[0]:
                         shutil.copyfile(src, dst)
                     else:
                         os.link(src, dst)
@@ -436,25 +453,30 @@ class ZarrWriter:
         rows = self._max_batch_rows()
         if rows < 1:
             raise ValueError("one corrected step exceeds the writer memory limit")
-        array = self._stage(base, range(first.start // chunk, (first.stop - 1) // chunk + 1))
-        # Rebuild the replacement journal, reading array values only for corrected steps.
+        selected = range(first.start, first.stop, first.step)
+        array = self._stage(base, selected)
         publication = self.recovery_token.publication_id
         for batch in journal.scan(batch_size=min(1024, rows)):
             offset = self.position
             end = offset + batch.num_rows
-            start, stop = max(first.start, offset), min(first.stop, end)
-            if start < stop:
+            within = selected[bisect_left(selected, offset) : bisect_left(selected, end)]
+            if within:
                 hashes = batch.column(0)
-                parts = [hashes.slice(0, start - offset)]
-                for i in range(start // chunk, (stop - 1) // chunk + 1):
-                    lo, hi = max(start, i * chunk), min(stop, (i + 1) * chunk)
+                parts = []
+                cursor = offset
+                for i in _chunk_indices(within, chunk):
+                    left = bisect_left(within, i * chunk)
+                    right = bisect_left(within, (i + 1) * chunk)
+                    lo, hi = within[left], within[right - 1] + 1
                     steps = array[lo:hi]
                     if not _digests(steps).equals(hashes.slice(lo - offset, hi - lo)):
                         raise OSError("Zarr values differ from their published checksums")
-                    steps[(slice(None), *region[1:])] = values[lo - first.start : hi - first.start]
+                    src = selected.index(lo)
+                    steps[(slice(None, None, first.step), *region[1:])] = values[src : src + right - left]
                     array[lo:hi] = steps
-                    parts.append(_digests(steps))
-                parts.append(hashes.slice(stop - offset))
+                    parts.extend((hashes.slice(cursor - offset, lo - cursor), _digests(steps)))
+                    cursor = hi
+                parts.append(hashes.slice(cursor - offset))
                 batch = pa.record_batch([pa.concat_arrays(parts)], schema=self._journal.schema)
             self._journal.write_batch(batch, expected_position=offset, key=f"{publication}-{offset}")
         if self.position != base.progress:
