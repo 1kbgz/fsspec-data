@@ -40,6 +40,33 @@ def test_files_describe_directories_tables_and_other_files(files):
     assert "size" not in files.metadata("/data/nested")
 
 
+@pytest.mark.parametrize("suffix", ["CSV", "ndjson", "arrow", "avro"])
+def test_standalone_table_state_uses_only_file_info(tmp_path, monkeypatch, suffix):
+    path = tmp_path / f"records.{suffix}"
+    path.write_bytes(b"")
+    fs = fsspec.filesystem("file")
+
+    def unexpected_read(*args, **kwargs):
+        pytest.fail("table metadata read file contents")
+
+    monkeypatch.setattr(fs, "open", unexpected_read)
+    monkeypatch.setattr(fs, "cat_ranges", unexpected_read)
+    state = FileDataSource(fs).metadata(str(path))
+    assert state["complete"] is False
+    assert state["modified"] == state["mtime"] == path.stat().st_mtime
+    assert state["size"] == 0
+    assert {"num_rows", "num_rows_exact", "generation", "progress"}.isdisjoint(state)
+
+
+@pytest.mark.parametrize(("hint", "complete"), [(True, True), ("true", True), ("false", False), ("unknown", False)])
+def test_file_info_completion_applies_only_to_tables(files, monkeypatch, hint, complete):
+    info = files.fs.info
+    monkeypatch.setattr(files.fs, "info", lambda path: dict(info(path), complete=hint))
+    assert files.metadata("/data/orders.csv")["complete"] is complete
+    assert files.metadata("/data/notes.txt")["complete"] == hint
+    assert files.metadata("/data/nested")["complete"] == hint
+
+
 def test_files_read_tables_by_native_format(files):
     assert files.schema("/data/orders.csv").names == ["id", "customer"]
     assert rows(files.scan("/data/orders.csv")) == 2
