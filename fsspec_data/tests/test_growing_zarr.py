@@ -207,7 +207,7 @@ def test_watch_preserves_float_bits_in_fill_chunks(tmp_path):
     ("dimensions", "shape", "chunks", "coords", "reason"),
     [
         (["time"], [1], [1], {}, "empty leading dimension"),
-        (["time", "asset"], [0, 2], [2, 1], {}, "span the trailing dimensions"),
+        (["time", "asset"], [0, 2], None, {}, "requires a chunk shape"),
         (["time"], [0], [1], {"time": []}, "positional coordinates"),
         (["time", "Value"], [0, 2], [2, 2], {}, "dimension names"),
         (["time", "asset"], [0, 2], [2, 2], {"asset": ["A", "B"]}, "numeric or boolean"),
@@ -219,6 +219,21 @@ def test_invalid_append_layout_leaves_destination_unpublished(tmp_path, dimensio
         dataset.sink(ArrayInfo(dimensions, shape, "int64", coords, chunks))
     with pytest.raises(FileNotFoundError):
         dataset.snapshot()
+
+
+def test_tiled_writer_budgets_padded_chunk_and_preserves_layout(tmp_path):
+    dataset = GrowingZarr(tmp_path)
+    info = ArrayInfo(["time", "asset"], [0, 2], "int64", chunk_shape=[4, 8])
+    sink = dataset.sink(info)
+    with pytest.raises(ValueError, match="chunk or coordinates exceed"):
+        sink.open_writer(options=SinkOptions(target_part_bytes=128, memory_limit=200))
+    with sink.open_writer() as writer:
+        writer.append(np.ones((1, 2), dtype="int64"), expected_position=0, key="first")
+    different = ArrayInfo(["time", "asset"], [0, 2], "int64", chunk_shape=[4, 1])
+    with pytest.raises(OSError) as error:
+        dataset.sink(different).open_writer(mode="append")
+    assert error.value.kind == "conflict"
+    np.testing.assert_array_equal(dataset.snapshot().open_group()["value"][:], [[1, 1]])
 
 
 def test_registered_source_exposes_published_array_and_watch(tmp_path):
