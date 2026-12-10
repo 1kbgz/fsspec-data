@@ -207,7 +207,8 @@ class _NativeSource(DataSource):
     def read_array(self, path, selection=None, *, max_elements=16 * 1024 * 1024, max_bytes=64 * 1024 * 1024):
         from .arrays import ArrayBlock, _selection
 
-        selection = _selection(selection, self.array_info(path))
+        info = self.array_info(path) if any(isinstance(v, slice) and v.stop is None for v in (selection or {}).values()) else None
+        selection = _selection(selection, info)
         return ArrayBlock._from_native(self._source.read_array(path, json.dumps(selection, allow_nan=False), max_elements, max_bytes))
 
     def __init__(self, source):

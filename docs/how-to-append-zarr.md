@@ -16,7 +16,7 @@ from fsspec_data import ArrayInfo, SourcePosition, WatchEnd, WatchRequest, open_
 
 with TemporaryDirectory() as directory:
     url = (Path(directory) / "prices").as_uri().replace("file:", "growing-zarr:", 1)
-    layout = ArrayInfo(["time", "asset"], [0, 2], "float64", {"asset": [10, 20]}, [2, 2])
+    layout = ArrayInfo(["time", "asset"], [0, 2], "float64", {"asset": ["IBM", "MSFT"]}, [2, 2])
     with open_sink(url, options={"layout": layout.to_dict()}).open_writer() as writer:
         writer.append(np.array([[1.0, 2.0]]), expected_position=0, key="opening")
 
@@ -42,7 +42,8 @@ with TemporaryDirectory() as directory:
     pinned = source.snapshot(opening.generation)
     group = zarr.open_group(pinned.path, mode="r")
     assert group["value"].shape == (1, 2)
-    assert source.read_array(path).shape == (3, 2)
+    msft = source.read_array(path, {"asset": {"kind": "coordinates", "values": ["MSFT"]}})
+    np.testing.assert_array_equal(msft.to_numpy(), [[2], [4], [6]])
 ```
 
 Keep a stable key and expected position for each input batch. Progress counts
@@ -69,8 +70,8 @@ Pass a NumPy array or a named `ArrayBlock` to `append`.
 Set one chunk size per dimension. For example, `chunk_shape=[8, 32, 4]` on a
 `time × asset × field` array stores eight time steps for up to 32 assets and
 four fields per chunk. A reader selecting a few assets can read their tiles.
-Appends still supply complete time steps. The append axis uses positional indices. Fixed axes accept numeric
-or boolean coordinates. `SinkOptions.memory_limit` bounds the size of an append,
+Appends still supply complete time steps. The append axis uses positional indices. Fixed axes accept numeric, boolean, or UTF-8 string coordinates. Each string axis uses
+a variable-length UTF-8 sibling array. `SinkOptions.memory_limit` bounds the size of an append,
 its checksum column and the uncompressed chunk. NumPy, Arrow, Zarr and Parquet
 can allocate additional working memory. Publication and recovery cover writer
 process failures on local storage.

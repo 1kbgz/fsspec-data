@@ -291,19 +291,22 @@ pub(crate) fn resolve(
     }) {
         return Err(invalid("selected coordinates exceed element limit"));
     }
-    selected.coordinates = info
-        .coordinates
-        .iter()
-        .map(|(name, values)| {
-            let axis = &axes[info.dimensions.iter().position(|d| d == name).unwrap()];
-            (
-                name.clone(),
-                (0..axis.len())
-                    .map(|i| values[axis.at(i)].clone())
-                    .collect(),
-            )
-        })
-        .collect();
+    let mut remaining = options.max_bytes;
+    for (name, values) in &info.coordinates {
+        let axis = &axes[info.dimensions.iter().position(|d| d == name).unwrap()];
+        let labels = (0..axis.len())
+            .map(|i| {
+                let value = &values[axis.at(i)];
+                if let Value::String(s) = value {
+                    remaining = remaining
+                        .checked_sub(s.len())
+                        .ok_or_else(|| invalid("selected string coordinates exceed byte limit"))?;
+                }
+                Ok(value.clone())
+            })
+            .collect::<Result<Vec<_>>>()?;
+        selected.coordinates.insert(name.clone(), labels);
+    }
     Ok((selected, axes))
 }
 

@@ -103,6 +103,60 @@ def test_zarr_array_source_reads_selected_chunks_and_table_views(tmp_path, versi
         source.read_array("missing")
 
 
+@pytest.mark.parametrize("version", [2, 3])
+def test_zarr_string_coordinates(tmp_path, version):
+    import asyncio
+
+    from fsspec.implementations.local import LocalFileSystem
+
+    group = zarr.open_group(tmp_path, mode="w", zarr_format=version)
+    kwargs = {"dimension_names": ["asset"]} if version == 3 else {}
+    array = group.create_array("prices", data=np.arange(5), **kwargs)
+    if version == 2:
+        array.attrs["_ARRAY_DIMENSIONS"] = ["asset"]
+    labels = group.create_array("asset", shape=(5,), chunks=(2,), dtype="string", fill_value="", compressors=None)
+    labels[:4] = np.asarray(["IBM", "東京", "ABC\0", "IBM"], dtype=object)
+    source = ZarrDataSource(FileDataSource(LocalFileSystem()), str(tmp_path))
+    assert source.array_info("prices").coordinates["asset"] == ("IBM", "東京", "ABC\0", "IBM", "")
+    assert {n.path for n in source.children("")} == {"prices", "asset"}
+    assert source.describe("asset").facets == {Facet.METADATA}
+    selection = {"asset": {"kind": "coordinates", "values": ["", "ABC\0", "東京", "東京"]}}
+    for block in [source.read_array("prices", selection), asyncio.run(source.read_array_async("prices", selection))]:
+        assert block.to_numpy().tolist() == [4, 2, 1, 1]
+        assert block.info.coordinates["asset"] == ("", "ABC\0", "東京", "東京")
+    for label, message in [("IBM", "ambiguous"), ("absent", "not found")]:
+        with pytest.raises(ValueError, match=message):
+            source.read_array("prices", {"asset": {"kind": "coordinates", "values": [label]}})
+
+
+def test_zarr_rejects_invalid_utf8_coordinate(tmp_path):
+    from fsspec.implementations.local import LocalFileSystem
+
+    group = zarr.open_group(tmp_path, mode="w", zarr_format=3)
+    group.create_array("prices", data=np.arange(1), dimension_names=["asset"])
+    group.create_array("asset", shape=(1,), dtype="string", compressors=None)[:] = ["X"]
+    chunk = tmp_path / "asset/c/0"
+    chunk.write_bytes(chunk.read_bytes()[:-1] + b"\xff")
+    source = ZarrDataSource(FileDataSource(LocalFileSystem()), str(tmp_path))
+    with pytest.raises(OSError) as error:
+        source.read_array("prices")
+    assert error.value.kind == "corrupt"
+
+
+def test_zarr_string_coordinates_enforce_read_budget(tmp_path):
+    from fsspec.implementations.local import LocalFileSystem
+
+    group = zarr.open_group(tmp_path, mode="w", zarr_format=3)
+    group.create_array("prices", data=np.arange(4), dimension_names=["asset"])
+    labels = group.create_array("asset", shape=(4,), chunks=(1,), dtype="string")
+    labels[:] = ["東京" * 120] * 4
+    source = ZarrDataSource(FileDataSource(LocalFileSystem()), str(tmp_path))
+    with pytest.raises(ValueError, match="coordinates exceed"):
+        source.read_array("prices", max_bytes=2048)
+    with pytest.raises(ValueError, match="coordinates exceed"):
+        source.read_array("prices", {"asset": [0] * 10}, max_bytes=4096)
+
+
 @pytest.mark.parametrize("dtype", ["bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64", "float32", "float64"])
 def test_zarr_decodes_numeric_values(tmp_path, dtype):
     from fsspec.implementations.local import LocalFileSystem
