@@ -65,6 +65,8 @@ def test_rendered_files_hold_converted_rows_schemas_and_metadata(memory):
     assert json.loads(read(fs, "orders.schema.json")) == {
         "fields": [{"name": "id", "type": "int64", "nullable": True}, {"name": "customer", "type": "string", "nullable": True}]
     }
+    state = json.loads(read(fs, "orders.metadata.json"))
+    assert state["complete"] is False and "num_rows" not in state
     assert json.loads(read(fs, "notes.txt.metadata.json"))["size"] == 5
     assert [row["name"] for row in json.loads(read(fs, "nested.json"))] == ["ids.parquet"]
     assert fs.info("orders.parquet")["size"] > 0

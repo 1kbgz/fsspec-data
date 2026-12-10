@@ -449,14 +449,18 @@ impl DataSource for FileDataSource {
                 metadata.insert(key.into(), seconds.into());
             }
         }
-        if self.node(&info)?.native_format == Some(DataFormat::Parquet)
-            && DEFAULT_REGISTRY.is_builtin(&DataFormat::Parquet)?
-        {
-            let rows = crate::ParquetCodec
-                .num_rows_from_ranges(range_fetcher(self.fs.clone(), path.to_owned()))?;
-            metadata.insert("num_rows".into(), rows.into());
-            metadata.insert("num_rows_exact".into(), true.into());
-            metadata.insert("complete".into(), false.into());
+        if let Some(format) = self.node(&info)?.native_format {
+            if format == DataFormat::Parquet && DEFAULT_REGISTRY.is_builtin(&format)? {
+                let rows = crate::ParquetCodec
+                    .num_rows_from_ranges(range_fetcher(self.fs.clone(), path.to_owned()))?;
+                metadata.insert("num_rows".into(), rows.into());
+                metadata.insert("num_rows_exact".into(), true.into());
+            }
+            let complete = info
+                .extra
+                .get("complete")
+                .is_some_and(|value| value == "true");
+            metadata.insert("complete".into(), complete.into());
             if let Some(modified) = metadata.get("mtime").cloned() {
                 metadata.insert("modified".into(), modified);
             }
@@ -583,6 +587,24 @@ mod tests {
             .metadata("/data/orders.csv")
             .unwrap()
             .contains_key("num_rows"));
+    }
+
+    #[test]
+    fn standalone_state_uses_the_table_facet() {
+        let source = files();
+        for suffix in ["csv", "ndjson", "arrow", "avro"] {
+            let path = format!("/data/empty.{suffix}");
+            source.fs.pipe_file(&path, b"").unwrap();
+            let state = source.metadata(&path).unwrap();
+            assert_eq!(state["complete"], false);
+            assert_eq!(state.get("modified"), state.get("mtime"));
+            for key in ["num_rows", "num_rows_exact", "generation", "progress"] {
+                assert!(!state.contains_key(key));
+            }
+        }
+        for path in ["/data/notes.txt", "/data/nested"] {
+            assert!(!source.metadata(path).unwrap().contains_key("complete"));
+        }
     }
 
     #[test]

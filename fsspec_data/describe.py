@@ -420,8 +420,12 @@ class FileDataSource(DataSource):
             if key in ("name", "type") or (key == "size" and info["type"] == "directory"):
                 continue
             metadata[key] = value if isinstance(value, (str, int, float, bool, type(None))) else str(value)
-        if self._node(info).native_format == DataFormat.PARQUET and DEFAULT_REGISTRY.get(DataFormat.PARQUET).builtin:
-            metadata.update(num_rows=_rust.parquet_num_rows(self._parquet_fetch(path)), num_rows_exact=True, complete=False)
+        native_format = self._node(info).native_format
+        if native_format is not None:
+            if native_format == DataFormat.PARQUET and DEFAULT_REGISTRY.get(native_format).builtin:
+                metadata.update(num_rows=_rust.parquet_num_rows(self._parquet_fetch(path)), num_rows_exact=True)
+            complete = info.get("complete")
+            metadata["complete"] = complete is True or (isinstance(complete, str) and complete == "true")
             modified = info.get("modified", info.get("mtime", info.get("LastModified")))
             if isinstance(modified, datetime) and modified.tzinfo is not None:
                 modified = modified.timestamp()

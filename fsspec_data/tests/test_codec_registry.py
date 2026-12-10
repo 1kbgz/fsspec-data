@@ -96,6 +96,7 @@ def test_custom_codec_sources_and_views():
     path = f"/codec-tests/{uuid4().hex}/rows.{name}"
     fs.pipe(path, DEFAULT_REGISTRY.get(name).encode_batches([batch]))
     source = FileDataSource(fs)
+    assert source.metadata(path)["complete"] is False
     assert DataFormat.from_path(path) == name
     assert source.scan(path).collect().batches[0] == batch
     view = DataViewFileSystem(fs=fs, fo=path.rsplit("/", 1)[0], mapping={"table": [name, "csv"]})
@@ -198,6 +199,8 @@ def test_encode_only_codec_does_not_advertise_file_table():
     fs = MemoryFileSystem()
     path = f"/codec-tests/file.{name}"
     fs.pipe(path, b"unreadable format")
-    assert not FileDataSource(fs).describe(path).has(Facet.TABLE)
+    source = FileDataSource(fs)
+    assert not source.describe(path).has(Facet.TABLE)
+    assert "complete" not in source.metadata(path)
     with pytest.raises(NotImplementedError):
         DEFAULT_REGISTRY.get(name).decode_batches(b"invalid")
