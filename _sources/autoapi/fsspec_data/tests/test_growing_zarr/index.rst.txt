@@ -18,6 +18,7 @@ Functions
    fsspec_data.tests.test_growing_zarr.test_arrow_tensor_slice_and_checksums
    fsspec_data.tests.test_growing_zarr.test_watch_preserves_float_bits_in_fill_chunks
    fsspec_data.tests.test_growing_zarr.test_invalid_append_layout_leaves_destination_unpublished
+   fsspec_data.tests.test_growing_zarr.test_tiled_writer_budgets_padded_chunk_and_preserves_layout
    fsspec_data.tests.test_growing_zarr.test_registered_source_exposes_published_array_and_watch
    fsspec_data.tests.test_growing_zarr.test_region_preserves_pinned_values_and_chunk_links
    fsspec_data.tests.test_growing_zarr.test_strided_correction_spans_journal_parts_and_shares_skipped_chunks
@@ -47,6 +48,8 @@ Module Contents
 .. py:function:: test_watch_preserves_float_bits_in_fill_chunks(tmp_path)
 
 .. py:function:: test_invalid_append_layout_leaves_destination_unpublished(tmp_path, dimensions, shape, chunks, coords, reason)
+
+.. py:function:: test_tiled_writer_budgets_padded_chunk_and_preserves_layout(tmp_path)
 
 .. py:function:: test_registered_source_exposes_published_array_and_watch(tmp_path)
 

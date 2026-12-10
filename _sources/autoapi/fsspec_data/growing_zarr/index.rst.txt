@@ -231,6 +231,9 @@ Module Contents
    .. py:attribute:: schema
 
 
+   .. py:attribute:: _chunk_bytes
+
+
    .. py:method:: open_writer(schema=None, *, mode='create', options=None)
 
 
@@ -286,7 +289,7 @@ Module Contents
    .. py:property:: recovery_token
 
 
-   .. py:method:: _stage(base=None, changed_rows=range(0))
+   .. py:method:: _stage(base=None, changed_rows=range(0), changed_axes=())
 
 
    .. py:method:: _write_region(base, journal, region, values)
