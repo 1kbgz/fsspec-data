@@ -15,6 +15,9 @@ Functions
    fsspec_data.tests.test_arrays.test_dimension_selection_and_output_limits
    fsspec_data.tests.test_arrays.test_coordinate_table_pivot_rejects_holes_and_duplicates
    fsspec_data.tests.test_arrays.test_zarr_array_source_reads_selected_chunks_and_table_views
+   fsspec_data.tests.test_arrays.test_zarr_string_coordinates
+   fsspec_data.tests.test_arrays.test_zarr_rejects_invalid_utf8_coordinate
+   fsspec_data.tests.test_arrays.test_zarr_string_coordinates_enforce_read_budget
    fsspec_data.tests.test_arrays.test_zarr_decodes_numeric_values
    fsspec_data.tests.test_arrays.test_invalid_storage_metadata_is_rejected
    fsspec_data.tests.test_arrays.test_async_array_provider_pending_read_cleanup
@@ -35,6 +38,12 @@ Module Contents
 .. py:function:: test_coordinate_table_pivot_rejects_holes_and_duplicates()
 
 .. py:function:: test_zarr_array_source_reads_selected_chunks_and_table_views(tmp_path, version)
+
+.. py:function:: test_zarr_string_coordinates(tmp_path, version)
+
+.. py:function:: test_zarr_rejects_invalid_utf8_coordinate(tmp_path)
+
+.. py:function:: test_zarr_string_coordinates_enforce_read_budget(tmp_path)
 
 .. py:function:: test_zarr_decodes_numeric_values(tmp_path, dtype)
 

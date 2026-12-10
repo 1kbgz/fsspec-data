@@ -11,6 +11,8 @@ Functions
 
    fsspec_data.tests.test_growing_zarr.layout
    fsspec_data.tests.test_growing_zarr.test_published_chunks_coordinates_and_resume
+   fsspec_data.tests.test_growing_zarr.test_ticker_coordinates_persist_across_appends
+   fsspec_data.tests.test_growing_zarr.test_utf8_coordinate_bytes_count_toward_writer_limit
    fsspec_data.tests.test_growing_zarr.test_process_exit_after_staging_and_retry
    fsspec_data.tests.test_growing_zarr.test_publishers_race_and_replacement_ends_watch
    fsspec_data.tests.test_growing_zarr.test_failed_append_and_abort_leave_published_values_intact
@@ -34,6 +36,10 @@ Module Contents
 .. py:function:: layout(dtype='int64')
 
 .. py:function:: test_published_chunks_coordinates_and_resume(tmp_path)
+
+.. py:function:: test_ticker_coordinates_persist_across_appends(tmp_path)
+
+.. py:function:: test_utf8_coordinate_bytes_count_toward_writer_limit(tmp_path)
 
 .. py:function:: test_process_exit_after_staging_and_retry(tmp_path)
 

@@ -540,6 +540,15 @@
     <a href="#fsspec_data.tests.test_arrays.test_zarr_array_source_reads_selected_chunks_and_table_views">test_zarr_array_source_reads_selected_chunks_and_table_views()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_arrays.test_zarr_string_coordinates">test_zarr_string_coordinates()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_arrays.test_zarr_rejects_invalid_utf8_coordinate">test_zarr_rejects_invalid_utf8_coordinate()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_arrays.test_zarr_string_coordinates_enforce_read_budget">test_zarr_string_coordinates_enforce_read_budget()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_arrays.test_zarr_decodes_numeric_values">test_zarr_decodes_numeric_values()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -599,16 +608,25 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_arrays.test_zarr_array_source_reads_selected_chunks_and_table_views" title="fsspec_data.tests.test_arrays.test_zarr_array_source_reads_selected_chunks_and_table_views"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_zarr_array_source_reads_selected_chunks_and_table_views</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_arrays.test_zarr_decodes_numeric_values" title="fsspec_data.tests.test_arrays.test_zarr_decodes_numeric_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_zarr_decodes_numeric_values</span></code></a>(tmp_path, dtype)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_arrays.test_zarr_string_coordinates" title="fsspec_data.tests.test_arrays.test_zarr_string_coordinates"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_zarr_string_coordinates</span></code></a>(tmp_path, version)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_arrays.test_invalid_storage_metadata_is_rejected" title="fsspec_data.tests.test_arrays.test_invalid_storage_metadata_is_rejected"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_invalid_storage_metadata_is_rejected</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_arrays.test_zarr_rejects_invalid_utf8_coordinate" title="fsspec_data.tests.test_arrays.test_zarr_rejects_invalid_utf8_coordinate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_zarr_rejects_invalid_utf8_coordinate</span></code></a>(tmp_path)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_arrays.test_async_array_provider_pending_read_cleanup" title="fsspec_data.tests.test_arrays.test_async_array_provider_pending_read_cleanup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_async_array_provider_pending_read_cleanup</span></code></a>(stop)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_arrays.test_zarr_string_coordinates_enforce_read_budget" title="fsspec_data.tests.test_arrays.test_zarr_string_coordinates_enforce_read_budget"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_zarr_string_coordinates_enforce_read_budget</span></code></a>(tmp_path)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_arrays.test_async_zarr_returns_sync_selection_for_compressed_chunks" title="fsspec_data.tests.test_arrays.test_async_zarr_returns_sync_selection_for_compressed_chunks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_async_zarr_returns_sync_selection_for_compressed_chunks</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_arrays.test_zarr_decodes_numeric_values" title="fsspec_data.tests.test_arrays.test_zarr_decodes_numeric_values"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_zarr_decodes_numeric_values</span></code></a>(tmp_path, dtype)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_arrays.test_invalid_storage_metadata_is_rejected" title="fsspec_data.tests.test_arrays.test_invalid_storage_metadata_is_rejected"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_invalid_storage_metadata_is_rejected</span></code></a>()</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_arrays.test_async_array_provider_pending_read_cleanup" title="fsspec_data.tests.test_arrays.test_async_array_provider_pending_read_cleanup"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_async_array_provider_pending_read_cleanup</span></code></a>(stop)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_arrays.test_async_zarr_returns_sync_selection_for_compressed_chunks" title="fsspec_data.tests.test_arrays.test_async_zarr_returns_sync_selection_for_compressed_chunks"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_async_zarr_returns_sync_selection_for_compressed_chunks</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -644,6 +662,21 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_arrays.test_zarr_array_source_reads_selected_chunks_and_table_views">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_arrays.</span></span><span class="sig-name descname"><span class="pre">test_zarr_array_source_reads_selected_chunks_and_table_views</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_arrays.test_zarr_array_source_reads_selected_chunks_and_table_views" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_arrays.test_zarr_string_coordinates">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_arrays.</span></span><span class="sig-name descname"><span class="pre">test_zarr_string_coordinates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">version</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_arrays.test_zarr_string_coordinates" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_arrays.test_zarr_rejects_invalid_utf8_coordinate">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_arrays.</span></span><span class="sig-name descname"><span class="pre">test_zarr_rejects_invalid_utf8_coordinate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_arrays.test_zarr_rejects_invalid_utf8_coordinate" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_arrays.test_zarr_string_coordinates_enforce_read_budget">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_arrays.</span></span><span class="sig-name descname"><span class="pre">test_zarr_string_coordinates_enforce_read_budget</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tmp_path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_arrays.test_zarr_string_coordinates_enforce_read_budget" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -725,6 +758,15 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_arrays.test_zarr_array_source_reads_selected_chunks_and_table_views">test_zarr_array_source_reads_selected_chunks_and_table_views()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_arrays.test_zarr_string_coordinates">test_zarr_string_coordinates()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_arrays.test_zarr_rejects_invalid_utf8_coordinate">test_zarr_rejects_invalid_utf8_coordinate()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_arrays.test_zarr_string_coordinates_enforce_read_budget">test_zarr_string_coordinates_enforce_read_budget()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_arrays.test_zarr_decodes_numeric_values">test_zarr_decodes_numeric_values()</a>

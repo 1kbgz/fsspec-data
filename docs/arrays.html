@@ -613,15 +613,17 @@ at runtime. It supports regular chunk grids in Zarr v3 and v3-compatible Zarr v2
 metadata. Enabled codecs include bytes, Blosc, gzip, Zstandard, transpose, CRC32C,
 and indexed sharding. Unsupported codecs and data types return errors.</p>
 <p>Dimension names come from v3 <code class="docutils literal notranslate"><span class="pre">dimension_names</span></code>, v2 <code class="docutils literal notranslate"><span class="pre">_ARRAY_DIMENSIONS</span></code>, or generated
-<code class="docutils literal notranslate"><span class="pre">dim_0</span></code>, <code class="docutils literal notranslate"><span class="pre">dim_1</span></code>, … names. Matching one-dimensional numeric or boolean sibling
-arrays supply coordinate labels. Their shape must match the dimension. String
-coordinate arrays are not supported by this initial backend.</p>
+<code class="docutils literal notranslate"><span class="pre">dim_0</span></code>, <code class="docutils literal notranslate"><span class="pre">dim_1</span></code>, … names. A one-dimensional sibling array with the same name and length as a
+dimension supplies its coordinate labels. Supported labels include numeric and
+boolean values, Zarr v3 variable-length UTF-8 strings (<code class="docutils literal notranslate"><span class="pre">string</span></code>), and Zarr v2
+strings encoded with <code class="docutils literal notranslate"><span class="pre">vlen-utf8</span></code>. The reader loads the labels before selecting
+value chunks. String axes count toward the coordinate read byte limit.</p>
 <p>Reads decode only chunks intersecting the selection, once per requested chunk.
 Missing chunks produce the declared fill value. Boundary chunks retain their
 stored chunk shape during decoding. Storage failures preserve their structured
 error and retry flag. Invalid encoded chunks report corruption. Reads do not pin
 a Zarr version or provide snapshot isolation against concurrent writes.</p>
-<p>Groups expose <code class="docutils literal notranslate"><span class="pre">children</span></code> and <code class="docutils literal notranslate"><span class="pre">metadata</span></code>. Arrays expose <code class="docutils literal notranslate"><span class="pre">array</span></code>, <code class="docutils literal notranslate"><span class="pre">table</span></code>, and
+<p>Groups expose <code class="docutils literal notranslate"><span class="pre">children</span></code> and <code class="docutils literal notranslate"><span class="pre">metadata</span></code>. String arrays expose their metadata. Numeric and boolean arrays expose <code class="docutils literal notranslate"><span class="pre">array</span></code>, <code class="docutils literal notranslate"><span class="pre">table</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">metadata</span></code>. Metadata returns Zarr attributes. Table scans materialize the array
 within the default array limits before applying tabular scan operations. Column
 filters on a table scan do not become array selections. For versioned local writes, see

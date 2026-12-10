@@ -43,6 +43,7 @@ Functions
    fsspec_data.growing_zarr._dataset_from_url
    fsspec_data.growing_zarr.source_from_url
    fsspec_data.growing_zarr.sink_from_url
+   fsspec_data.growing_zarr._coordinate_bytes
    fsspec_data.growing_zarr._serialized
 
 
@@ -219,6 +220,8 @@ Module Contents
 .. py:function:: source_from_url(url, options)
 
 .. py:function:: sink_from_url(url, options)
+
+.. py:function:: _coordinate_bytes(values)
 
 .. py:class:: ZarrSink(dataset, layout)
 
