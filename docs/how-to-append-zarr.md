@@ -132,7 +132,13 @@ coordinate objects are shared across generations. Publication creates the journa
 after the blobs and index are durable. Reopen a generation through `open_group()` or
 `as_source()`. On S3, a snapshot's `path` identifies its index.
 
-The index is limited to 8 MiB. Staging requires local disk space for objects changed since
+Indexes up to 8 MiB keep the flat format. For larger indexes, the writer splits the sorted
+keys across immutable pages of at most 8 MiB each. The index contains the SHA-256 of each
+page in key order and has the same 8 MiB object limit. Opening a snapshot reads the pages
+and keeps the key map in memory. Upgrade readers and orphan collectors before publishing
+the first paged generation. Older versions can still open earlier flat generations.
+
+Staging requires local disk space for objects changed since
 the last commit, plus temporary space for the exclusive upload of one blob. Uploads use
 5 MiB parts. For a custom endpoint, set `conditional_multipart=True` in `storage_options`
 only after verifying it honors create-if-absent at multipart completion. Larger blobs

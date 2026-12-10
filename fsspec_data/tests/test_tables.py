@@ -656,7 +656,52 @@ def test_zarr_legacy_index_and_blob(s3_store):
     assert files.cat_file("value/zarr.json") == data
 
 
-def test_s3_zarr_region_shares_untouched_blobs(s3_store):
+def test_large_zarr_index_round_trip(s3_store):
+    from fsspec_data._zarr_objects import _INDEX_LIMIT, PinnedZarrFiles, _publish_index
+
+    table, _, _ = s3_store
+    native = table._native
+    publication = "a" * 32
+    owner = f"{0:020}/{publication}"
+    payload = b"chunk"
+    reference = [f"{owner}/{hashlib.sha256(payload).hexdigest()}", len(payload)]
+    native._put_zarr_object(reference[0], payload)
+    entries = {f"value/c/{i}": reference for i in range(66_000)}
+    entries.update({"value/zarr.json": reference, "zarr.json": reference})
+    assert len(json.dumps(entries, separators=(",", ":"))) > _INDEX_LIMIT
+    _publish_index(native, owner, entries)
+    pages = json.loads(native._read_zarr_object(f"{owner}/index", _INDEX_LIMIT))
+    assert isinstance(pages, list) and len(pages) == 2
+    files = PinnedZarrFiles(native, 0, publication)
+    assert files.entries == entries
+    assert files.cat_file("value/c/65999") == payload
+
+
+@pytest.mark.parametrize("fault", ["missing", "damaged", "overlap", "unsealed"])
+def test_paged_zarr_reader_rejects_incomplete_index(s3_store, fault):
+    from fsspec_data._zarr_objects import PinnedZarrFiles
+
+    table, _, _ = s3_store
+    native = table._native
+    publication = "b" * 32
+    owner = f"{0:020}/{publication}"
+    page = json.dumps({k: ["a" * 64, 2] for k in ("zarr.json", "value/zarr.json")}).encode()
+    digest = hashlib.sha256(page).hexdigest()
+    directory = json.dumps([digest, digest] if fault == "overlap" else [digest]).encode()
+    native._put_zarr_object(f"{owner}/index", directory)
+    if fault != "unsealed":
+        native._put_zarr_object(f"{owner}/index.sha256", hashlib.sha256(directory).digest())
+    if fault != "missing":
+        native._put_zarr_object(f"{owner}/{digest}", b"{}" if fault == "damaged" else page)
+    with pytest.raises(
+        OSError, match={"missing": "missing published", "damaged": "SHA-256", "overlap": "overlapping", "unsealed": "missing paged"}[fault]
+    ):
+        PinnedZarrFiles(native, 0, publication)
+
+
+@pytest.mark.parametrize("limit", [8 * 1024 * 1024, 400], ids=["flat", "paged"])
+def test_s3_zarr_region_shares_untouched_blobs(s3_store, monkeypatch, limit):
+    monkeypatch.setattr("fsspec_data._zarr_objects._INDEX_LIMIT", limit)
     _, state, options = s3_store
     dataset = GrowingZarr("s3://test/correction", storage_options=options)
     sink = dataset.sink(ArrayInfo(["time"], [0], "int64", chunk_shape=[2]))
