@@ -173,6 +173,28 @@ def test_s3_growing_zarr_collects_only_losing_attempts(s3_zarr_dataset):
     assert dataset.snapshot().open_group()["value"][:].tolist() == [1, 2]
 
 
+def test_s3_strided_correction_shares_unselected_chunks(s3_zarr_dataset):
+    import numpy as np
+
+    from fsspec_data import ArrayInfo
+
+    dataset = s3_zarr_dataset
+    values = np.arange(44, dtype="int64").reshape(11, 4)
+    with dataset.sink(ArrayInfo(["time", "asset"], [0, 4], "int64", chunk_shape=[2, 4])).open_writer() as writer:
+        writer.append(values, expected_position=0, key="base")
+    before = dataset.snapshot()
+    patch = -values[1::4, ::2]
+    dataset.write_region({"time": slice(1, None, 4), "asset": slice(None, None, 2)}, patch, expected_generation=before.generation)
+    after = dataset.snapshot()
+    expected = values.copy()
+    expected[1::4, ::2] = patch
+    np.testing.assert_array_equal(after.open_group()["value"][:], expected)
+    np.testing.assert_array_equal(before.open_group()["value"][:], values)
+    for i in range(6):
+        key = f"value/c/{i}/0"
+        assert (before._files.entries[key] == after._files.entries[key]) == (i % 2 == 1)
+
+
 def test_s3_collects_superseded_chunks_after_a_successful_write(s3_zarr_dataset):
     import numpy as np
 

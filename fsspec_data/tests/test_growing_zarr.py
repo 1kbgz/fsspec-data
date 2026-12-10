@@ -283,6 +283,34 @@ def test_region_preserves_pinned_values_and_chunk_links(tmp_path, complete):
     assert getattr(error.value, "kind", None) == "conflict"
 
 
+@pytest.mark.parametrize("stride", [2, 9])
+def test_strided_correction_spans_journal_parts_and_shares_skipped_chunks(tmp_path, stride):
+    dataset = GrowingZarr(tmp_path)
+    info = ArrayInfo(["time", "asset", "side"], [0, 5, 3], "int64", chunk_shape=[4, 5, 3])
+    values = np.arange(29 * 5 * 3, dtype="int64").reshape(29, 5, 3)
+    with dataset.sink(info).open_writer() as writer:
+        for start in range(0, len(values), 7):
+            writer.append(values[start : start + 7], expected_position=start, key=str(start))
+            writer.flush()
+        writer.finish()
+    old = dataset.snapshot()
+    selection = (slice(3, 29, stride), slice(1, 5, 2), slice(None, None, 2))
+    expected = values.copy()
+    patch = -values[selection]
+    expected[selection] = patch
+    dataset.write_region(dict(zip(info.dimensions, selection)), patch, expected_generation=old.generation)
+    latest = dataset.snapshot()
+    np.testing.assert_array_equal(old.open_group()["value"][:], values)
+    np.testing.assert_array_equal(latest.open_group()["value"][:], expected)
+    with dataset.watch(request=WatchRequest(batch_size=6)) as watch:
+        actual = np.concatenate([item.batch.column(0).to_numpy_ndarray() for item in watch])
+    np.testing.assert_array_equal(actual, expected)
+    changed = {row // 4 for row in range(len(values))[selection[0]]}
+    for chunk in range(8):
+        key = f"value/c/{chunk}/0/0"
+        assert os.path.samefile(old.path / key, latest.path / key) == (chunk not in changed)
+
+
 def test_invalid_regions_leave_generation_unchanged(tmp_path):
     dataset = GrowingZarr(tmp_path)
     values = np.ones((2, 2), dtype="int64")
@@ -294,6 +322,9 @@ def test_invalid_regions_leave_generation_unchanged(tmp_path):
         ({"time": slice(0, 3)}, values),
         ({"time": slice(1, 1)}, values),
         ({"time": slice(None, None, 2)}, values),
+        ({"time": slice(None, None, 0)}, values),
+        ({"time": slice(None, None, -1)}, values),
+        ({"asset": slice(None, None, 1.5)}, values),
         ({}, values[:1]),
         ({}, values.astype("float32")),
     ]:
