@@ -92,6 +92,11 @@ after = dataset.snapshot(receipt.recovery.generation)
 Use a NumPy array with the exact shape and dtype of the region. Omitted dimensions
 select their full extent. Use a positive integer stride on any dimension. Bounds
 must fall inside the published extent and select at least one position.
+For irregular positions, pass a list on any axis. For example,
+`{"time": [9, 2, 7], "asset": [4, 1]}` takes a 3 × 2 array. Its first row
+updates time 9 at assets 4 and 1 in that order. Each list must contain distinct,
+in-bounds, nonnegative integers. Lists and slices can be combined.
+
 The correction preserves shape, coordinates and completion status. Pinned readers
 can still read the old values. A watch on the old table ends with
 `WatchEnd.REPLACED`. Start a fresh watch to consume the corrected data.
