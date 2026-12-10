@@ -441,7 +441,7 @@ class ZarrWriter:
             chunk_key_encoding={"name": "default", "separator": "/"},
         )
         if base and base._files is not None:
-            self._entries = base._files.entries.copy()
+            self._entries = base._files.entries
             # Corrections verify complete row checksums, including untouched trailing tiles.
             grid = tuple((size + chunk - 1) // chunk for size, chunk in zip(layout.shape[1:], layout.chunk_shape[1:]))
             for index in _chunk_indices(changed_rows, layout.chunk_shape[0]):
