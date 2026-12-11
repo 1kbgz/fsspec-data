@@ -81,7 +81,7 @@ from .tables import (
 from .view import DEFAULT_MAPPING, DataViewFileSystem, ViewEntry
 from .writable import SinkBinding, SinkDataSource
 
-__version__ = "0.13.0"
+__version__ = "0.14.0"
 
 __all__ = [
     "CONVERTER_ENTRY_POINT_GROUP",
