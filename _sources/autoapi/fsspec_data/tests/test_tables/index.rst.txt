@@ -43,6 +43,7 @@ Functions
    fsspec_data.tests.test_tables.test_zarr_legacy_index_and_blob
    fsspec_data.tests.test_tables.test_large_zarr_index_round_trip
    fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index
+   fsspec_data.tests.test_tables.test_zarr_page_directory_and_deferred_errors
    fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs
    fsspec_data.tests.test_tables.test_tiled_zarr_append_and_correction
    fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema
@@ -123,6 +124,8 @@ Module Contents
 .. py:function:: test_large_zarr_index_round_trip(s3_store)
 
 .. py:function:: test_paged_zarr_reader_rejects_incomplete_index(s3_store, fault)
+
+.. py:function:: test_zarr_page_directory_and_deferred_errors(s3_store, fault)
 
 .. py:function:: test_s3_zarr_region_shares_untouched_blobs(s3_store, monkeypatch, limit)
 

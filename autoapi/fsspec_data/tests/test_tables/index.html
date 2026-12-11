@@ -624,6 +624,9 @@
     <a href="#fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index">test_paged_zarr_reader_rejects_incomplete_index()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_zarr_page_directory_and_deferred_errors">test_zarr_page_directory_and_deferred_errors()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs">test_s3_zarr_region_shares_untouched_blobs()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -779,28 +782,31 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index" title="fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_paged_zarr_reader_rejects_incomplete_index</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs" title="fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_zarr_region_shares_untouched_blobs</span></code></a>(s3_store, ...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_zarr_page_directory_and_deferred_errors" title="fsspec_data.tests.test_tables.test_zarr_page_directory_and_deferred_errors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_zarr_page_directory_and_deferred_errors</span></code></a>(s3_store, ...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_tiled_zarr_append_and_correction" title="fsspec_data.tests.test_tables.test_tiled_zarr_append_and_correction"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_tiled_zarr_append_and_correction</span></code></a>(tmp_path, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs" title="fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_zarr_region_shares_untouched_blobs</span></code></a>(s3_store, ...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema" title="fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_manifest_projection_replays_published_rows_with_target_schema</span></code></a>(...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_tiled_zarr_append_and_correction" title="fsspec_data.tests.test_tables.test_tiled_zarr_append_and_correction"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_tiled_zarr_append_and_correction</span></code></a>(tmp_path, ...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key" title="fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_manifest_coercion_rejects_invalid_rows_before_accepting_key</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema" title="fsspec_data.tests.test_tables.test_manifest_projection_replays_published_rows_with_target_schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_manifest_projection_replays_published_rows_with_target_schema</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_rewrite_compacts_parts_and_preserves_pinned_table" title="fsspec_data.tests.test_tables.test_rewrite_compacts_parts_and_preserves_pinned_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_rewrite_compacts_parts_and_preserves_pinned_table</span></code></a>(...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key" title="fsspec_data.tests.test_tables.test_manifest_coercion_rejects_invalid_rows_before_accepting_key"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_manifest_coercion_rejects_invalid_rows_before_accepting_key</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_rewrite_migrates_schema_and_aborts_after_late_conversion_error" title="fsspec_data.tests.test_tables.test_rewrite_migrates_schema_and_aborts_after_late_conversion_error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_rewrite_migrates_schema_and_aborts_after_late_conversion_error</span></code></a>(...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_rewrite_compacts_parts_and_preserves_pinned_table" title="fsspec_data.tests.test_tables.test_rewrite_compacts_parts_and_preserves_pinned_table"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_rewrite_compacts_parts_and_preserves_pinned_table</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_empty_rewrite_validates_schema_and_preserves_completion" title="fsspec_data.tests.test_tables.test_empty_rewrite_validates_schema_and_preserves_completion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_empty_rewrite_validates_schema_and_preserves_completion</span></code></a>(...)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_rewrite_migrates_schema_and_aborts_after_late_conversion_error" title="fsspec_data.tests.test_tables.test_rewrite_migrates_schema_and_aborts_after_late_conversion_error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_rewrite_migrates_schema_and_aborts_after_late_conversion_error</span></code></a>(...)</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_s3_rewrite_recovers_after_lost_ack" title="fsspec_data.tests.test_tables.test_s3_rewrite_recovers_after_lost_ack"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_rewrite_recovers_after_lost_ack</span></code></a>(s3_store)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_empty_rewrite_validates_schema_and_preserves_completion" title="fsspec_data.tests.test_tables.test_empty_rewrite_validates_schema_and_preserves_completion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_empty_rewrite_validates_schema_and_preserves_completion</span></code></a>(...)</p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.tests.test_tables.test_s3_rewrite_recovers_after_lost_ack" title="fsspec_data.tests.test_tables.test_s3_rewrite_recovers_after_lost_ack"><code class="xref py py-obj docutils literal notranslate"><span class="pre">test_s3_rewrite_recovers_after_lost_ack</span></code></a>(s3_store)</p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -976,6 +982,11 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_paged_zarr_reader_rejects_incomplete_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fault</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.tests.test_tables.test_zarr_page_directory_and_deferred_errors">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.tests.test_tables.</span></span><span class="sig-name descname"><span class="pre">test_zarr_page_directory_and_deferred_errors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">s3_store</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fault</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#fsspec_data.tests.test_tables.test_zarr_page_directory_and_deferred_errors" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py function">
@@ -1161,6 +1172,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_paged_zarr_reader_rejects_incomplete_index">test_paged_zarr_reader_rejects_incomplete_index()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.tests.test_tables.test_zarr_page_directory_and_deferred_errors">test_zarr_page_directory_and_deferred_errors()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.tests.test_tables.test_s3_zarr_region_shares_untouched_blobs">test_s3_zarr_region_shares_untouched_blobs()</a>

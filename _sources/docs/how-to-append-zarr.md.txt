@@ -136,11 +136,18 @@ coordinate objects are shared across generations. Publication creates the journa
 after the blobs and index are durable. Reopen a generation through `open_group()` or
 `as_source()`. On S3, a snapshot's `path` identifies its index.
 
-Indexes up to 8 MiB keep the flat format. For larger indexes, the writer splits the sorted
-keys across immutable pages of at most 8 MiB each. The index contains the SHA-256 of each
-page in key order and has the same 8 MiB object limit. Opening a snapshot reads the pages
-and keeps the key map in memory. Upgrade readers and orphan collectors before publishing
-the first paged generation. Older versions can still open earlier flat generations.
+Indexes up to 8 MiB use a flat key map. For larger indexes, the writer records the first
+key, last key and SHA-256 of each page in a checksummed directory. It targets 256 KiB
+per page. The directory and individual pages each have an 8 MiB limit.
+
+Opening a snapshot fetches the directory and the pages containing the group and value
+array metadata. A selection fetches additional pages for its coordinate and chunk keys.
+The snapshot caches the four most recently used pages. Writers, full listings and orphan
+collection still traverse the complete index. Cleanup verifies the published key ranges and
+page checksums before deleting objects.
+
+Upgrade readers and collectors before publishing the first generation with page ranges.
+New readers can also open flat indexes and older paged indexes containing only hashes.
 
 Staging requires local disk space for objects changed since
 the last commit, plus temporary space for the exclusive upload of one blob. Uploads use

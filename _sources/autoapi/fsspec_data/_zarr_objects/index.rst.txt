@@ -15,6 +15,7 @@ Attributes
 .. autoapisummary::
 
    fsspec_data._zarr_objects._INDEX_LIMIT
+   fsspec_data._zarr_objects._PAGE_TARGET
 
 
 Classes
@@ -30,8 +31,12 @@ Functions
 
 .. autoapisummary::
 
+   fsspec_data._zarr_objects._validate_entries
+   fsspec_data._zarr_objects._read_page
+   fsspec_data._zarr_objects._read_range_page
    fsspec_data._zarr_objects._read_pages
    fsspec_data._zarr_objects.upload_stage
+   fsspec_data._zarr_objects._index_pages
    fsspec_data._zarr_objects._publish_index
 
 
@@ -40,6 +45,10 @@ Module Contents
 
 .. py:data:: _INDEX_LIMIT
    :value: 8388608
+
+
+.. py:data:: _PAGE_TARGET
+   :value: 262144
 
 
 .. py:class:: PinnedZarrFiles(native, generation, publication)
@@ -89,7 +98,26 @@ Module Contents
    .. py:attribute:: index_path
 
 
-   .. py:attribute:: entries
+   .. py:attribute:: _directory
+      :value: []
+
+
+
+   .. py:attribute:: _flat
+
+
+   .. py:method:: _entry(key)
+
+
+   .. py:method:: _pages(prefix)
+
+
+   .. py:method:: _items(prefix)
+
+
+   .. py:property:: entries
+
+      Materialize a private copy for writers that must republish all keys.
 
 
    .. py:method:: ls(path, detail=True, **kwargs)
@@ -131,15 +159,41 @@ Module Contents
 
 
 
+   .. py:method:: info(path, **kwargs)
+
+      Give details of entry at path
+
+      Returns a single dictionary, with exactly the same information as ``ls``
+      would with ``detail=True``.
+
+      The default implementation calls ls and could be overridden by a
+      shortcut. kwargs are passed on to ```ls()``.
+
+      Some file systems might not be able to measure the file's size, in
+      which case, the returned dict will include ``'size': None``.
+
+      :returns: * **dict with keys** (*name (full path in the FS), size (in bytes), type (file,*)
+                * *directory, or something else) and other FS-specific keys.*
+
+
+
    .. py:method:: _open(path, mode='rb', block_size=None, autocommit=True, cache_options=None, **kwargs)
 
       Return raw bytes-mode file-like from the file-system
 
 
 
+.. py:function:: _validate_entries(entries, generation, publication)
+
+.. py:function:: _read_page(native, owner, digest)
+
+.. py:function:: _read_range_page(native, owner, generation, publication, first, last, digest)
+
 .. py:function:: _read_pages(native, owner, digests)
 
 .. py:function:: upload_stage(native, root, entries, token, *, publish=False)
+
+.. py:function:: _index_pages(entries, keys, target)
 
 .. py:function:: _publish_index(native, owner, entries)
 
