@@ -251,6 +251,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="manifest_dataset/index.html">
+      <span class="fd-link-text">fsspec_data.manifest_dataset</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="partition_union/index.html">
       <span class="fd-link-text">fsspec_data.partition_union</span>
     </a>
@@ -383,6 +388,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="tests/test_growing_zarr/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_growing_zarr</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="tests/test_manifest_dataset/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_manifest_dataset</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -1290,6 +1300,36 @@
     <a href="#fsspec_data.json_schema_to_arrow">json_schema_to_arrow()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.ManifestDataset">ManifestDataset</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset._declared">ManifestDataset._declared</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset._candidates">ManifestDataset._candidates()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset._days">ManifestDataset._days()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset.describe">ManifestDataset.describe()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset.children">ManifestDataset.children()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset.metadata">ManifestDataset.metadata()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset._data_schema">ManifestDataset._data_schema</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset.schema">ManifestDataset.schema()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset.scan_request">ManifestDataset.scan_request()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.DatePin">DatePin</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -1339,6 +1379,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.PartitionUnion._identity">PartitionUnion._identity</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._candidates">PartitionUnion._candidates()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.PartitionUnion._choose">PartitionUnion._choose()</a>
@@ -2445,6 +2488,7 @@
 <li class="toctree-l1"><a class="reference internal" href="growing_zarr/index.html">fsspec_data.growing_zarr</a></li>
 <li class="toctree-l1"><a class="reference internal" href="interchange/index.html">fsspec_data.interchange</a></li>
 <li class="toctree-l1"><a class="reference internal" href="json_schema/index.html">fsspec_data.json_schema</a></li>
+<li class="toctree-l1"><a class="reference internal" href="manifest_dataset/index.html">fsspec_data.manifest_dataset</a></li>
 <li class="toctree-l1"><a class="reference internal" href="partition_union/index.html">fsspec_data.partition_union</a></li>
 <li class="toctree-l1"><a class="reference internal" href="registration/index.html">fsspec_data.registration</a></li>
 <li class="toctree-l1"><a class="reference internal" href="renderers/index.html">fsspec_data.renderers</a></li>
@@ -2622,127 +2666,130 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaPolicy" title="fsspec_data.SchemaPolicy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaPolicy</span></code></a></p></td>
 <td><p>str(object='') -&gt; str</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DatePin" title="fsspec_data.DatePin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DatePin</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ManifestDataset" title="fsspec_data.ManifestDataset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ManifestDataset</span></code></a></p></td>
+<td><p>Discover YYYY-MM-DD tables below each root. The rows table spans [start, stop).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DatePin" title="fsspec_data.DatePin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DatePin</span></code></a></p></td>
 <td><p>Assign ISO date partitions in [start, stop) to a named member.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.PartitionResolution" title="fsspec_data.PartitionResolution"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PartitionResolution</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.PartitionResolution" title="fsspec_data.PartitionResolution"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PartitionResolution</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.PartitionUnion" title="fsspec_data.PartitionUnion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PartitionUnion</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.PartitionUnion" title="fsspec_data.PartitionUnion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PartitionUnion</span></code></a></p></td>
 <td><p>Read flat table partitions from ordered catalogs of snapshot openers.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataSinkRegistry" title="fsspec_data.DataSinkRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSinkRegistry</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataSinkRegistry" title="fsspec_data.DataSinkRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSinkRegistry</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataSourceRegistry" title="fsspec_data.DataSourceRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSourceRegistry</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataSourceRegistry" title="fsspec_data.DataSourceRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSourceRegistry</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ViewRendererRegistry" title="fsspec_data.ViewRendererRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewRendererRegistry</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ViewRendererRegistry" title="fsspec_data.ViewRendererRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewRendererRegistry</span></code></a></p></td>
 <td><p>Named document renderers. Callbacks receive JSON-compatible data and return bytes.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.S3ParquetSource" title="fsspec_data.S3ParquetSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3ParquetSource</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.S3ParquetSource" title="fsspec_data.S3ParquetSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3ParquetSource</span></code></a></p></td>
 <td><p>Async Parquet source retaining one native client and credential-context identity.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.FilterPlan" title="fsspec_data.FilterPlan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FilterPlan</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.FilterPlan" title="fsspec_data.FilterPlan"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FilterPlan</span></code></a></p></td>
 <td><p>Partition a filter into exact backend work and a local residual.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ScanRequest" title="fsspec_data.ScanRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanRequest</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ScanRequest" title="fsspec_data.ScanRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanRequest</span></code></a></p></td>
 <td><p>Filter rows, skip matching rows, then project and apply output limits.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ScanIdentity" title="fsspec_data.ScanIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanIdentity</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ScanIdentity" title="fsspec_data.ScanIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScanIdentity</span></code></a></p></td>
 <td><p>Compare resolved scan requests without exposing contents in repr.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourceIdentity" title="fsspec_data.SourceIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceIdentity</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourceIdentity" title="fsspec_data.SourceIdentity"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceIdentity</span></code></a></p></td>
 <td><p>One source configuration and credential context; retain this token for reuse.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ResolvedSchema" title="fsspec_data.ResolvedSchema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ResolvedSchema</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ResolvedSchema" title="fsspec_data.ResolvedSchema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ResolvedSchema</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaDocument" title="fsspec_data.SchemaDocument"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaDocument</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaDocument" title="fsspec_data.SchemaDocument"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaDocument</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaFormat</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaFormat" title="fsspec_data.SchemaFormat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaFormat</span></code></a></p></td>
 <td><p>str(object='') -&gt; str</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaProvenance" title="fsspec_data.SchemaProvenance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaProvenance</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaProvenance" title="fsspec_data.SchemaProvenance"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaProvenance</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaRef" title="fsspec_data.SchemaRef"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaRef</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaRef" title="fsspec_data.SchemaRef"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaRef</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SchemaResolverRegistry" title="fsspec_data.SchemaResolverRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaResolverRegistry</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SchemaResolverRegistry" title="fsspec_data.SchemaResolverRegistry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SchemaResolverRegistry</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataSink" title="fsspec_data.DataSink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSink</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataSink" title="fsspec_data.DataSink"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSink</span></code></a></p></td>
 <td><p>One configured table destination; existing ManifestTable conforms structurally.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataWriter" title="fsspec_data.DataWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataWriter</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataWriter" title="fsspec_data.DataWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataWriter</span></code></a></p></td>
 <td><p>Positioned Arrow writes; receipts and recovery stay backend-specific.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourcePosition" title="fsspec_data.SourcePosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourcePosition</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourcePosition" title="fsspec_data.SourcePosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourcePosition</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourceWatchBatch" title="fsspec_data.SourceWatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatchBatch</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourceWatchBatch" title="fsspec_data.SourceWatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatchBatch</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SourceWatcher" title="fsspec_data.SourceWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatcher</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SourceWatcher" title="fsspec_data.SourceWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SourceWatcher</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchRequest" title="fsspec_data.WatchRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchRequest</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchRequest" title="fsspec_data.WatchRequest"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchRequest</span></code></a></p></td>
 <td><p>Set intervals in seconds. The serialized form uses whole milliseconds.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.AsyncTableWatcher" title="fsspec_data.AsyncTableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AsyncTableWatcher</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.AsyncTableWatcher" title="fsspec_data.AsyncTableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">AsyncTableWatcher</span></code></a></p></td>
 <td><p>Async batches with resumable checkpoints. Closing drains in-flight work.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.BatchReceipt" title="fsspec_data.BatchReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BatchReceipt</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.BatchReceipt" title="fsspec_data.BatchReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BatchReceipt</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.CleanupReport" title="fsspec_data.CleanupReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CleanupReport</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.CleanupReport" title="fsspec_data.CleanupReport"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CleanupReport</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ManifestTable" title="fsspec_data.ManifestTable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ManifestTable</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ManifestTable" title="fsspec_data.ManifestTable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ManifestTable</span></code></a></p></td>
 <td><p>One partition on native local or S3 storage, with retained saved generations.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.OrphanCollector" title="fsspec_data.OrphanCollector"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OrphanCollector</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.OrphanCollector" title="fsspec_data.OrphanCollector"><code class="xref py py-obj docutils literal notranslate"><span class="pre">OrphanCollector</span></code></a></p></td>
 <td><p>Observe abandoned files and remove them after retention in occupied generations.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.PublicationReceipt" title="fsspec_data.PublicationReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublicationReceipt</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.PublicationReceipt" title="fsspec_data.PublicationReceipt"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PublicationReceipt</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.RecoveryToken" title="fsspec_data.RecoveryToken"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RecoveryToken</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.RecoveryToken" title="fsspec_data.RecoveryToken"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RecoveryToken</span></code></a></p></td>
 <td><p>Persist before publication; restore using the same storage configuration.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SinkOptions" title="fsspec_data.SinkOptions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkOptions</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SinkOptions" title="fsspec_data.SinkOptions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkOptions</span></code></a></p></td>
 <td><p>Part buffering and publication limits; memory_limit is not a process RSS cap.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.TableSnapshot" title="fsspec_data.TableSnapshot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableSnapshot</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.TableSnapshot" title="fsspec_data.TableSnapshot"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableSnapshot</span></code></a></p></td>
 <td><p>Frozen published metadata and checksum-verified, demand-driven part reads.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.TableWatcher" title="fsspec_data.TableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWatcher</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.TableWatcher" title="fsspec_data.TableWatcher"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWatcher</span></code></a></p></td>
 <td><p>Iterator of batches and checkpoints. Inspect end_reason after exhaustion.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.TableWriter" title="fsspec_data.TableWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWriter</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.TableWriter" title="fsspec_data.TableWriter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TableWriter</span></code></a></p></td>
 <td><p>Positioned Arrow writes; clean context exit commits, exceptional exit aborts.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchBatch" title="fsspec_data.WatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchBatch</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchBatch" title="fsspec_data.WatchBatch"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchBatch</span></code></a></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchEnd" title="fsspec_data.WatchEnd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchEnd</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchEnd" title="fsspec_data.WatchEnd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchEnd</span></code></a></p></td>
 <td><p>Enum where members are also (and must be) strings</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.WatchPosition" title="fsspec_data.WatchPosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchPosition</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.WatchPosition" title="fsspec_data.WatchPosition"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WatchPosition</span></code></a></p></td>
 <td><p>Serializable checkpoint for the same source location and saved table generation.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.DataViewFileSystem" title="fsspec_data.DataViewFileSystem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataViewFileSystem</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.DataViewFileSystem" title="fsspec_data.DataViewFileSystem"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataViewFileSystem</span></code></a></p></td>
 <td><p>View of a data source, rendering each node's facets as files.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.ViewEntry" title="fsspec_data.ViewEntry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewEntry</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.ViewEntry" title="fsspec_data.ViewEntry"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ViewEntry</span></code></a></p></td>
 <td><p>A file or directory of a data view and what it renders. <code class="docutils literal notranslate"><span class="pre">facet</span></code> is <code class="docutils literal notranslate"><span class="pre">children</span></code>,</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SinkBinding" title="fsspec_data.SinkBinding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkBinding</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SinkBinding" title="fsspec_data.SinkBinding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkBinding</span></code></a></p></td>
 <td><p>A configured sink with an explicit subset of its supported write modes.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.SinkDataSource" title="fsspec_data.SinkDataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkDataSource</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.SinkDataSource" title="fsspec_data.SinkDataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SinkDataSource</span></code></a></p></td>
 <td><p>Delegate reads to a source and bind selected logical paths to table sinks.</p></td>
 </tr>
 </tbody>
@@ -4128,6 +4175,65 @@ provided field must be used or dropped unless <code class="docutils literal notr
 <dd></dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.ManifestDataset">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">ManifestDataset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">members</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">os.PathLike</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="tables/index.html#fsspec_data.tables.ManifestTable" title="fsspec_data.tables.ManifestTable"><span class="pre">fsspec_data.tables.ManifestTable</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">start</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">datetime.date</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stop</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">datetime.date</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pins</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Sequence</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="partition_union/index.html#fsspec_data.partition_union.DatePin" title="fsspec_data.partition_union.DatePin"><span class="pre">fsspec_data.partition_union.DatePin</span></a><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">schema</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pyarrow.Schema</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/manifest_dataset.html#ManifestDataset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ManifestDataset" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="partition_union/index.html#fsspec_data.partition_union.PartitionUnion" title="fsspec_data.partition_union.PartitionUnion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec_data.partition_union.PartitionUnion</span></code></a></p>
+<p>Discover YYYY-MM-DD tables below each root. The rows table spans [start, stop).</p>
+<p>Pass a configured ManifestTable as a root to use that member’s storage options.
+Resolved days stay pinned for the lifetime of the dataset. Supply a schema when
+an empty window should expose the same data columns as a populated one.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.ManifestDataset._declared">
+<span class="sig-name descname"><span class="pre">_declared</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.ManifestDataset._declared" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.ManifestDataset._candidates">
+<span class="sig-name descname"><span class="pre">_candidates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pinned</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/manifest_dataset.html#ManifestDataset._candidates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ManifestDataset._candidates" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.ManifestDataset._days">
+<span class="sig-name descname"><span class="pre">_days</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">date_filter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/manifest_dataset.html#ManifestDataset._days"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ManifestDataset._days" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.ManifestDataset.describe">
+<span class="sig-name descname"><span class="pre">describe</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/manifest_dataset.html#ManifestDataset.describe"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ManifestDataset.describe" title="Link to this definition">¶</a></dt>
+<dd><p>Describes the node at <code class="docutils literal notranslate"><span class="pre">path</span></code>, including paths that no listing returns.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.ManifestDataset.children">
+<span class="sig-name descname"><span class="pre">children</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/manifest_dataset.html#ManifestDataset.children"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ManifestDataset.children" title="Link to this definition">¶</a></dt>
+<dd><p>The children of a container. Encoded aliases of other nodes are left out, so a
+view does not show the same rows twice.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.ManifestDataset.metadata">
+<span class="sig-name descname"><span class="pre">metadata</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/manifest_dataset.html#ManifestDataset.metadata"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ManifestDataset.metadata" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="fsspec_data.ManifestDataset._data_schema">
+<em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">_data_schema</span></span><a class="headerlink" href="#fsspec_data.ManifestDataset._data_schema" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.ManifestDataset.schema">
+<span class="sig-name descname"><span class="pre">schema</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/manifest_dataset.html#ManifestDataset.schema"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ManifestDataset.schema" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.ManifestDataset.scan_request">
+<span class="sig-name descname"><span class="pre">scan_request</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">request</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1024</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">row_limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">byte_limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/manifest_dataset.html#ManifestDataset.scan_request"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ManifestDataset.scan_request" title="Link to this definition">¶</a></dt>
+<dd><p>Execute the full request, using local filtering for existing backends.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.DatePin">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">DatePin</span></span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#DatePin"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DatePin" title="Link to this definition">¶</a></dt>
 <dd><p>Assign ISO date partitions in [start, stop) to a named member.</p>
@@ -4214,6 +4320,11 @@ ManifestTable.snapshot implements the opener contract.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.PartitionUnion._identity">
 <span class="sig-name descname"><span class="pre">_identity</span></span><a class="headerlink" href="#fsspec_data.PartitionUnion._identity" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.PartitionUnion._candidates">
+<span class="sig-name descname"><span class="pre">_candidates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pinned</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/partition_union.html#PartitionUnion._candidates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.PartitionUnion._candidates" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -7105,6 +7216,36 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.json_schema_to_arrow">json_schema_to_arrow()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.ManifestDataset">ManifestDataset</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset._declared">ManifestDataset._declared</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset._candidates">ManifestDataset._candidates()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset._days">ManifestDataset._days()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset.describe">ManifestDataset.describe()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset.children">ManifestDataset.children()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset.metadata">ManifestDataset.metadata()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset._data_schema">ManifestDataset._data_schema</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset.schema">ManifestDataset.schema()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ManifestDataset.scan_request">ManifestDataset.scan_request()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.DatePin">DatePin</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -7154,6 +7295,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.PartitionUnion._identity">PartitionUnion._identity</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.PartitionUnion._candidates">PartitionUnion._candidates()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.PartitionUnion._choose">PartitionUnion._choose()</a>

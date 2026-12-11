@@ -655,6 +655,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/manifest_dataset/index.html">
+      <span class="fd-link-text">fsspec_data.manifest_dataset</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/partition_union/index.html">
       <span class="fd-link-text">fsspec_data.partition_union</span>
     </a>
@@ -787,6 +792,11 @@ window.runMermaid = runMermaid;</script>
   <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_growing_zarr/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_growing_zarr</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_manifest_dataset/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_manifest_dataset</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -950,6 +960,13 @@ window.runMermaid = runMermaid;</script>
 <span class="n">_RESOLUTION</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"fsspec_data.partition_resolution"</span>
 
 
+<div class="viewcode-block" id="_Unpublished">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/partition_union/index.html#fsspec_data._Unpublished">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">_Unpublished</span><span class="p">(</span><span class="ne">FileNotFoundError</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""No member has published this partition."""</span></div>
+
+
+
 <div class="viewcode-block" id="_Snapshot">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/partition_union/index.html#fsspec_data._Snapshot">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">_Snapshot</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
@@ -1067,16 +1084,22 @@ window.runMermaid = runMermaid;</script>
         <span class="bp">self</span><span class="o">.</span><span class="n">_resolved</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">PartitionResolution</span><span class="p">,</span> <span class="n">_Snapshot</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_identity</span> <span class="o">=</span> <span class="n">SourceIdentity</span><span class="p">()</span>
 
+<div class="viewcode-block" id="PartitionUnion._candidates">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/partition_union/index.html#fsspec_data.PartitionUnion._candidates">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_candidates</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">pinned</span><span class="p">):</span>
+        <span class="n">candidates</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_partitions</span><span class="p">[</span><span class="n">path</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">pinned</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">pinned</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> is assigned to </span><span class="si">{</span><span class="n">pinned</span><span class="si">!r}</span><span class="s2">, which does not list it"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">member</span> <span class="ow">in</span> <span class="p">(</span><span class="n">pinned</span><span class="p">,)</span> <span class="k">if</span> <span class="n">pinned</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">candidates</span><span class="p">:</span>
+            <span class="k">yield</span> <span class="n">member</span><span class="p">,</span> <span class="n">candidates</span><span class="p">[</span><span class="n">member</span><span class="p">]()</span></div>
+
+
 <div class="viewcode-block" id="PartitionUnion._choose">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/partition_union/index.html#fsspec_data.PartitionUnion._choose">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_choose</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
-        <span class="n">candidates</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_partitions</span><span class="p">[</span><span class="n">path</span><span class="p">]</span>
         <span class="n">pinned</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pins</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">pinned</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">pinned</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">candidates</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> is assigned to </span><span class="si">{</span><span class="n">pinned</span><span class="si">!r}</span><span class="s2">, which does not list it"</span><span class="p">)</span>
         <span class="n">first</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="k">for</span> <span class="n">member</span> <span class="ow">in</span> <span class="p">(</span><span class="n">pinned</span><span class="p">,)</span> <span class="k">if</span> <span class="n">pinned</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">candidates</span><span class="p">:</span>
-            <span class="n">snapshot</span> <span class="o">=</span> <span class="n">candidates</span><span class="p">[</span><span class="n">member</span><span class="p">]()</span>
+        <span class="k">for</span> <span class="n">member</span><span class="p">,</span> <span class="n">snapshot</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_candidates</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">pinned</span><span class="p">):</span>
             <span class="n">complete</span><span class="p">,</span> <span class="n">generation</span> <span class="o">=</span> <span class="n">snapshot</span><span class="o">.</span><span class="n">complete</span><span class="p">,</span> <span class="n">snapshot</span><span class="o">.</span><span class="n">generation</span>
             <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">complete</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">bool</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">member</span><span class="si">!r}</span><span class="s2"> must report boolean completeness for </span><span class="si">{</span><span class="n">path</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
@@ -1088,7 +1111,8 @@ window.runMermaid = runMermaid;</script>
                 <span class="k">return</span> <span class="n">result</span>
             <span class="k">if</span> <span class="n">first</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">first</span> <span class="o">=</span> <span class="n">result</span>
-        <span class="k">assert</span> <span class="n">first</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># Catalog keys are added with their first candidate.</span>
+        <span class="k">if</span> <span class="n">first</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="n">_Unpublished</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">first</span></div>
 
 

@@ -17,6 +17,14 @@ Attributes
    fsspec_data.partition_union._RESOLUTION
 
 
+Exceptions
+----------
+
+.. autoapisummary::
+
+   fsspec_data.partition_union._Unpublished
+
+
 Classes
 -------
 
@@ -42,6 +50,16 @@ Module Contents
 
 .. py:data:: _RESOLUTION
    :value: b'fsspec_data.partition_resolution'
+
+
+.. py:exception:: _Unpublished
+
+   Bases: :py:obj:`FileNotFoundError`
+
+
+   No member has published this partition.
+
+   Initialize self.  See help(type(self)) for accurate signature.
 
 
 .. py:class:: _Snapshot
@@ -181,6 +199,9 @@ Module Contents
 
 
    .. py:attribute:: _identity
+
+
+   .. py:method:: _candidates(path, pinned)
 
 
    .. py:method:: _choose(path)

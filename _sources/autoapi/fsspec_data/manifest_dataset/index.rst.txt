@@ -1,0 +1,99 @@
+fsspec_data.manifest_dataset
+============================
+
+.. py:module:: fsspec_data.manifest_dataset
+
+.. autoapi-nested-parse::
+
+   Date-partitioned manifest tables on local or S3 storage.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   fsspec_data.manifest_dataset._ORIGIN
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.manifest_dataset.ManifestDataset
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.manifest_dataset._catalog
+   fsspec_data.manifest_dataset._filter_columns
+   fsspec_data.manifest_dataset._matches
+
+
+Module Contents
+---------------
+
+.. py:data:: _ORIGIN
+
+.. py:function:: _catalog(root, start, stop)
+
+.. py:function:: _filter_columns(expr)
+
+.. py:function:: _matches(batch, request)
+
+.. py:class:: ManifestDataset(members: collections.abc.Mapping[str, str | os.PathLike[str] | fsspec_data.tables.ManifestTable], *, start: datetime.date | None = None, stop: datetime.date | None = None, pins: collections.abc.Sequence[fsspec_data.partition_union.DatePin] = (), schema: pyarrow.Schema | None = None)
+
+   Bases: :py:obj:`fsspec_data.partition_union.PartitionUnion`
+
+
+   Discover YYYY-MM-DD tables below each root. The rows table spans [start, stop).
+
+   Pass a configured ManifestTable as a root to use that member's storage options.
+   Resolved days stay pinned for the lifetime of the dataset. Supply a schema when
+   an empty window should expose the same data columns as a populated one.
+
+
+   .. py:attribute:: _declared
+      :value: None
+
+
+
+   .. py:method:: _candidates(path, pinned)
+
+
+   .. py:method:: _days(date_filter=None)
+
+
+   .. py:method:: describe(path)
+
+      Describes the node at ``path``, including paths that no listing returns.
+
+
+
+   .. py:method:: children(path)
+
+      The children of a container. Encoded aliases of other nodes are left out, so a
+      view does not show the same rows twice.
+
+
+
+   .. py:method:: metadata(path)
+
+
+   .. py:property:: _data_schema
+
+
+   .. py:method:: schema(path)
+
+
+   .. py:method:: scan_request(path, request, *, batch_size=1024, row_limit=None, byte_limit=None)
+
+      Execute the full request, using local filtering for existing backends.
+
+
+

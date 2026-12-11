@@ -1,0 +1,40 @@
+fsspec_data.tests.test_manifest_dataset
+=======================================
+
+.. py:module:: fsspec_data.tests.test_manifest_dataset
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_manifest_dataset.rows
+   fsspec_data.tests.test_manifest_dataset.compare
+   fsspec_data.tests.test_manifest_dataset.test_discovery_and_pinned_range
+   fsspec_data.tests.test_manifest_dataset.test_partition_pruning_pushdown_and_global_limits
+   fsspec_data.tests.test_manifest_dataset.test_missing_pins_failure_and_empty_window
+   fsspec_data.tests.test_manifest_dataset.test_mixed_predicates_empty_projection_and_limits
+   fsspec_data.tests.test_manifest_dataset.test_dataset_schema_agrees_across_filters_and_rejects_reserved_fields
+   fsspec_data.tests.test_manifest_dataset.test_discovery_on_configured_storage
+
+
+Module Contents
+---------------
+
+.. py:function:: rows(stream)
+
+.. py:function:: compare(column, comparison, value)
+
+.. py:function:: test_discovery_and_pinned_range(tmp_path)
+
+.. py:function:: test_partition_pruning_pushdown_and_global_limits(tmp_path, monkeypatch)
+
+.. py:function:: test_missing_pins_failure_and_empty_window(tmp_path)
+
+.. py:function:: test_mixed_predicates_empty_projection_and_limits(tmp_path)
+
+.. py:function:: test_dataset_schema_agrees_across_filters_and_rejects_reserved_fields(tmp_path)
+
+.. py:function:: test_discovery_on_configured_storage()
+

@@ -249,6 +249,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/manifest_dataset/index.html">
+      <span class="fd-link-text">fsspec_data.manifest_dataset</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/partition_union/index.html">
       <span class="fd-link-text">fsspec_data.partition_union</span>
     </a>
@@ -384,6 +389,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_manifest_dataset/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_manifest_dataset</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_partition_union/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_partition_union</span>
     </a>
@@ -514,7 +524,7 @@
     </button>
     <div id="fd-toc-mobile" hidden><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
-    <a href="#">How to read partitions from live and archived tables</a>
+    <a href="#discover-daily-manifests-and-scan-a-date-range">Discover daily manifests and scan a date range</a>
   </li>
 </ul>
 </div>
@@ -590,6 +600,42 @@ If a selected member fails during a scan, the caller receives the failure.
 Other partitions can still be read. Register a configured union with the
 <a class="reference internal" href="how-to-register-data-backends.html"><span class="std std-doc">shared data-source registry</span></a> to read it
 from a Rust extension.</p>
+<section id="discover-daily-manifests-and-scan-a-date-range">
+<h2>Discover daily manifests and scan a date range<a class="headerlink" href="#discover-daily-manifests-and-scan-a-date-range" title="Link to this heading">¶</a></h2>
+<p>Store each day’s manifest table under its ISO date, for example
+<code class="docutils literal notranslate"><span class="pre">s3://prices/archive/2026-01-01</span></code>. Open the member roots together. Pass a
+configured <code class="docutils literal notranslate"><span class="pre">ManifestTable</span></code> for a member that needs storage options.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">date</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatePin</span><span class="p">,</span> <span class="n">ManifestDataset</span><span class="p">,</span> <span class="n">ManifestTable</span><span class="p">,</span> <span class="n">ScanRequest</span>
+
+<span class="n">prices</span> <span class="o">=</span> <span class="n">ManifestDataset</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"live"</span><span class="p">:</span> <span class="s2">"/data/prices/live"</span><span class="p">,</span> <span class="s2">"archive"</span><span class="p">:</span> <span class="n">ManifestTable</span><span class="p">(</span><span class="s2">"s3://prices/archive"</span><span class="p">)},</span>
+    <span class="n">start</span><span class="o">=</span><span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+    <span class="n">stop</span><span class="o">=</span><span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+    <span class="n">pins</span><span class="o">=</span><span class="p">[</span><span class="n">DatePin</span><span class="p">(</span><span class="s2">"live"</span><span class="p">,</span> <span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">30</span><span class="p">),</span> <span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">))],</span>
+<span class="p">)</span>
+<span class="n">days</span> <span class="o">=</span> <span class="n">prices</span><span class="o">.</span><span class="n">metadata</span><span class="p">(</span><span class="s2">"rows"</span><span class="p">)[</span><span class="s2">"partitions"</span><span class="p">]</span>
+<span class="n">stream</span> <span class="o">=</span> <span class="n">prices</span><span class="o">.</span><span class="n">scan</span><span class="p">(</span><span class="s2">"rows"</span><span class="p">,</span> <span class="n">request</span><span class="o">=</span><span class="n">ScanRequest</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"price"</span><span class="p">,</span> <span class="s2">"_partition"</span><span class="p">,</span> <span class="s2">"_member"</span><span class="p">,</span> <span class="s2">"_generation"</span><span class="p">]))</span>
+<span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">stream</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">to_pylist</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>The start date is inclusive and the stop date is exclusive. Discovery lists
+immediate directories under each root. A date becomes visible after its first
+manifest is published. Deleted tables and abandoned parts are invisible.
+Construct a new dataset to discover new dates or see corrections.</p>
+<p>Scan <code class="docutils literal notranslate"><span class="pre">rows</span></code> for all selected days in ascending date order, or scan a date by
+name for its original table. Each combined row identifies its date, member and
+generation. The combined scan pins its selected snapshots before reading
+parts. Its Arrow schema records the selection in
+<code class="docutils literal notranslate"><span class="pre">fsspec_data.partition_resolutions</span></code>, including when you project out the origin
+columns. Offsets and limits apply across dates after filtering.</p>
+<p>Use a filter on <code class="docutils literal notranslate"><span class="pre">_partition</span></code> to prune dates and a filter on a table column to
+filter the selected snapshots. By default the first published day in the window supplies the
+Arrow schema. Pass the stored columns’ schema with <code class="docutils literal notranslate"><span class="pre">schema=</span></code> to skip that
+lookup and read empty intervals with the same types. Stored schemas
+must agree and leave the three origin column names available.</p>
+</section>
 </section>
 
 
@@ -610,7 +656,7 @@ from a Rust extension.</p>
       <path class="fd-toc-thumb" fill="none" />
     </svg><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
-    <a href="#">How to read partitions from live and archived tables</a>
+    <a href="#discover-daily-manifests-and-scan-a-date-range">Discover daily manifests and scan a date range</a>
   </li>
 </ul>
 

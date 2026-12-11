@@ -28,7 +28,7 @@
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
     <link rel="next" title="fsspec_data.registration" href="../registration/index.html" />
-    <link rel="prev" title="fsspec_data.json_schema" href="../json_schema/index.html" />
+    <link rel="prev" title="fsspec_data.manifest_dataset" href="../manifest_dataset/index.html" />
     <script>
       (function () {
         var root = document.documentElement;
@@ -251,6 +251,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../manifest_dataset/index.html">
+      <span class="fd-link-text">fsspec_data.manifest_dataset</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link fd-current" href="#">
       <span class="fd-link-text">fsspec_data.partition_union</span>
     </a>
@@ -383,6 +388,11 @@
   <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_growing_zarr/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_growing_zarr</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_manifest_dataset/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_manifest_dataset</span>
     </a>
   </li>
   <li class="fd-tree-item">
@@ -519,6 +529,9 @@
     <a href="#attributes">Attributes</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
+    <a href="#exceptions">Exceptions</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#classes">Classes</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
@@ -529,6 +542,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.partition_union._RESOLUTION">_RESOLUTION</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.partition_union._Unpublished">_Unpublished</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.partition_union._Snapshot">_Snapshot</a>
@@ -609,6 +625,9 @@
     <a href="#fsspec_data.partition_union.PartitionUnion._identity">PartitionUnion._identity</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.partition_union.PartitionUnion._candidates">PartitionUnion._candidates()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.partition_union.PartitionUnion._choose">PartitionUnion._choose()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -674,6 +693,16 @@
 </tbody>
 </table>
 </section>
+<section id="exceptions">
+<h2>Exceptions<a class="headerlink" href="#exceptions" title="Link to this heading">¶</a></h2>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.partition_union._Unpublished" title="fsspec_data.partition_union._Unpublished"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_Unpublished</span></code></a></p></td>
+<td><p>No member has published this partition.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">¶</a></h2>
 <table class="autosummary longtable docutils align-default">
@@ -712,6 +741,14 @@
 <dt class="sig sig-object py" id="fsspec_data.partition_union._RESOLUTION">
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.partition_union.</span></span><span class="sig-name descname"><span class="pre">_RESOLUTION</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">b'fsspec_data.partition_resolution'</span></em><a class="headerlink" href="#fsspec_data.partition_union._RESOLUTION" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
+
+<dl class="py exception">
+<dt class="sig sig-object py" id="fsspec_data.partition_union._Unpublished">
+<em class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.partition_union.</span></span><span class="sig-name descname"><span class="pre">_Unpublished</span></span><a class="reference internal" href="../../../_modules/fsspec_data/partition_union.html#_Unpublished"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.partition_union._Unpublished" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">FileNotFoundError</span></code></p>
+<p>No member has published this partition.</p>
+<p>Initialize self.  See help(type(self)) for accurate signature.</p>
+</dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.partition_union._Snapshot">
@@ -879,6 +916,11 @@ ManifestTable.snapshot implements the opener contract.</p>
 <dd></dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.partition_union.PartitionUnion._candidates">
+<span class="sig-name descname"><span class="pre">_candidates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pinned</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/partition_union.html#PartitionUnion._candidates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.partition_union.PartitionUnion._candidates" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.partition_union.PartitionUnion._choose">
 <span class="sig-name descname"><span class="pre">_choose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/partition_union.html#PartitionUnion._choose"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.partition_union.PartitionUnion._choose" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
@@ -948,11 +990,11 @@ view does not show the same rows twice.</p>
 
       </div>
 <nav class="fd-pagination" aria-label="Pagination">
-  <a class="fd-pagination-card fd-pagination-prev" href="../json_schema/index.html" title="Previous: fsspec_data.json_schema">
+  <a class="fd-pagination-card fd-pagination-prev" href="../manifest_dataset/index.html" title="Previous: fsspec_data.manifest_dataset">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="m15 18-6-6 6-6"/></svg>
     <span class="fd-pagination-text">
       <span class="fd-pagination-label">Previous</span>
-      <span class="fd-pagination-title">fsspec_data.json_schema</span>
+      <span class="fd-pagination-title">fsspec_data.manifest_dataset</span>
     </span>
   </a>
   <a class="fd-pagination-card fd-pagination-next" href="../registration/index.html" title="Next: fsspec_data.registration">
@@ -982,6 +1024,9 @@ view does not show the same rows twice.</p>
     <a href="#attributes">Attributes</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
+    <a href="#exceptions">Exceptions</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#classes">Classes</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
@@ -992,6 +1037,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.partition_union._RESOLUTION">_RESOLUTION</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.partition_union._Unpublished">_Unpublished</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.partition_union._Snapshot">_Snapshot</a>
@@ -1070,6 +1118,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.partition_union.PartitionUnion._identity">PartitionUnion._identity</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.partition_union.PartitionUnion._candidates">PartitionUnion._candidates()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.partition_union.PartitionUnion._choose">PartitionUnion._choose()</a>

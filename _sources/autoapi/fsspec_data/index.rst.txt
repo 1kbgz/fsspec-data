@@ -22,6 +22,7 @@ Submodules
    /autoapi/fsspec_data/growing_zarr/index
    /autoapi/fsspec_data/interchange/index
    /autoapi/fsspec_data/json_schema/index
+   /autoapi/fsspec_data/manifest_dataset/index
    /autoapi/fsspec_data/partition_union/index
    /autoapi/fsspec_data/registration/index
    /autoapi/fsspec_data/renderers/index
@@ -105,6 +106,7 @@ Classes
    fsspec_data.InterchangeRequest
    fsspec_data.PlannedBatchStream
    fsspec_data.SchemaPolicy
+   fsspec_data.ManifestDataset
    fsspec_data.DatePin
    fsspec_data.PartitionResolution
    fsspec_data.PartitionUnion
@@ -1308,6 +1310,57 @@ Package Contents
 
 .. py:function:: json_schema_to_arrow(value: collections.abc.Mapping[str, Any]) -> pyarrow.Schema
 
+.. py:class:: ManifestDataset(members: collections.abc.Mapping[str, str | os.PathLike[str] | fsspec_data.tables.ManifestTable], *, start: datetime.date | None = None, stop: datetime.date | None = None, pins: collections.abc.Sequence[fsspec_data.partition_union.DatePin] = (), schema: pyarrow.Schema | None = None)
+
+   Bases: :py:obj:`fsspec_data.partition_union.PartitionUnion`
+
+
+   Discover YYYY-MM-DD tables below each root. The rows table spans [start, stop).
+
+   Pass a configured ManifestTable as a root to use that member's storage options.
+   Resolved days stay pinned for the lifetime of the dataset. Supply a schema when
+   an empty window should expose the same data columns as a populated one.
+
+
+   .. py:attribute:: _declared
+      :value: None
+
+
+
+   .. py:method:: _candidates(path, pinned)
+
+
+   .. py:method:: _days(date_filter=None)
+
+
+   .. py:method:: describe(path)
+
+      Describes the node at ``path``, including paths that no listing returns.
+
+
+
+   .. py:method:: children(path)
+
+      The children of a container. Encoded aliases of other nodes are left out, so a
+      view does not show the same rows twice.
+
+
+
+   .. py:method:: metadata(path)
+
+
+   .. py:property:: _data_schema
+
+
+   .. py:method:: schema(path)
+
+
+   .. py:method:: scan_request(path, request, *, batch_size=1024, row_limit=None, byte_limit=None)
+
+      Execute the full request, using local filtering for existing backends.
+
+
+
 .. py:class:: DatePin
 
    Assign ISO date partitions in [start, stop) to a named member.
@@ -1377,6 +1430,9 @@ Package Contents
 
 
    .. py:attribute:: _identity
+
+
+   .. py:method:: _candidates(path, pinned)
 
 
    .. py:method:: _choose(path)
