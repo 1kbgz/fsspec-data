@@ -29,6 +29,7 @@ from .interchange import (
     register_codec,
 )
 from .json_schema import json_schema_to_arrow
+from .manifest_dataset import ManifestDataset
 from .partition_union import DatePin, PartitionResolution, PartitionUnion
 from .registration import (
     DEFAULT_SINKS,
@@ -128,6 +129,7 @@ __all__ = [
     "GrowingZarr",
     "InterchangePlan",
     "InterchangeRequest",
+    "ManifestDataset",
     "ManifestTable",
     "Node",
     "OrphanCollector",

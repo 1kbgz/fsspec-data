@@ -20,6 +20,10 @@ from .scan_identity import ScanIdentity, SourceIdentity
 _RESOLUTION = b"fsspec_data.partition_resolution"
 
 
+class _Unpublished(FileNotFoundError):
+    """No member has published this partition."""
+
+
 class _Snapshot(Protocol):
     @property
     def complete(self) -> bool: ...
@@ -111,14 +115,17 @@ class PartitionUnion(DataSource):
         self._resolved: dict[str, tuple[PartitionResolution, _Snapshot]] = {}
         self._identity = SourceIdentity()
 
-    def _choose(self, path):
+    def _candidates(self, path, pinned):
         candidates = self._partitions[path]
-        pinned = self._pins.get(path)
         if pinned is not None and pinned not in candidates:
             raise FileNotFoundError(f"{path} is assigned to {pinned!r}, which does not list it")
-        first = None
         for member in (pinned,) if pinned is not None else candidates:
-            snapshot = candidates[member]()
+            yield member, candidates[member]()
+
+    def _choose(self, path):
+        pinned = self._pins.get(path)
+        first = None
+        for member, snapshot in self._candidates(path, pinned):
             complete, generation = snapshot.complete, snapshot.generation
             if type(complete) is not bool:
                 raise ValueError(f"{member!r} must report boolean completeness for {path!r}")
@@ -130,7 +137,8 @@ class PartitionUnion(DataSource):
                 return result
             if first is None:
                 first = result
-        assert first is not None  # Catalog keys are added with their first candidate.
+        if first is None:
+            raise _Unpublished(path)
         return first
 
     def _get(self, path):

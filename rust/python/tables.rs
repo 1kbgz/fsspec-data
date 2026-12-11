@@ -190,6 +190,47 @@ fn upload_blob(
 
 #[pymethods]
 impl NativeManifestTable {
+    fn _directories(&self, py: Python<'_>) -> PyResult<Vec<String>> {
+        py.detach(|| self.fs.ls(&self.root, true))
+            .map(|entries| {
+                entries
+                    .into_iter()
+                    .filter(|info| info.file_type == fsspec_rs::FileType::Directory)
+                    .filter_map(|info| {
+                        std::path::Path::new(&info.name)
+                            .file_name()
+                            .and_then(|name| name.to_str())
+                            .map(str::to_owned)
+                    })
+                    .collect()
+            })
+            .map_err(|err| storage_error(err.into()))
+    }
+
+    fn _published_child(
+        &self,
+        py: Python<'_>,
+        name: &str,
+    ) -> PyResult<Option<NativeTableSnapshot>> {
+        if name.len() != 10 || !name.bytes().all(|b| b.is_ascii_digit() || b == b'-') {
+            return Err(invalid("expected a date partition name"));
+        }
+        let root = format!("{}/{name}", self.root.trim_end_matches('/'));
+        py.detach(|| {
+            let reader = ManifestReader::new(self.fs.clone(), root, self.limits)?;
+            match reader.read(Selection::Latest) {
+                Ok(snapshot) if snapshot.manifest().deleted => Ok(None),
+                Ok(snapshot) => Ok(Some(NativeTableSnapshot {
+                    snapshot: Arc::new(snapshot),
+                    resources: None,
+                })),
+                Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+                Err(error) => Err(error),
+            }
+        })
+        .map_err(storage_error)
+    }
+
     fn _put_zarr_file(&self, py: Python<'_>, id: &str, source: PathBuf, size: u64) -> PyResult<()> {
         let path = self.zarr_path(id)?;
         let digest = id.rsplit('/').next().unwrap_or_default();

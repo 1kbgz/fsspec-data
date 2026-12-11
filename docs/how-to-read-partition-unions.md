@@ -70,3 +70,43 @@ If a selected member fails during a scan, the caller receives the failure.
 Other partitions can still be read. Register a configured union with the
 [shared data-source registry](how-to-register-data-backends.md) to read it
 from a Rust extension.
+
+## Discover daily manifests and scan a date range
+
+Store each day's manifest table under its ISO date, for example
+`s3://prices/archive/2026-01-01`. Open the member roots together. Pass a
+configured `ManifestTable` for a member that needs storage options.
+
+```python
+from datetime import date
+from fsspec_data import DatePin, ManifestDataset, ManifestTable, ScanRequest
+
+prices = ManifestDataset(
+    {"live": "/data/prices/live", "archive": ManifestTable("s3://prices/archive")},
+    start=date(2026, 1, 1),
+    stop=date(2026, 2, 1),
+    pins=[DatePin("live", date(2026, 1, 30), date(2026, 2, 1))],
+)
+days = prices.metadata("rows")["partitions"]
+stream = prices.scan("rows", request=ScanRequest(columns=["price", "_partition", "_member", "_generation"]))
+for batch in stream:
+    print(batch.to_pylist())
+```
+
+The start date is inclusive and the stop date is exclusive. Discovery lists
+immediate directories under each root. A date becomes visible after its first
+manifest is published. Deleted tables and abandoned parts are invisible.
+Construct a new dataset to discover new dates or see corrections.
+
+Scan `rows` for all selected days in ascending date order, or scan a date by
+name for its original table. Each combined row identifies its date, member and
+generation. The combined scan pins its selected snapshots before reading
+parts. Its Arrow schema records the selection in
+`fsspec_data.partition_resolutions`, including when you project out the origin
+columns. Offsets and limits apply across dates after filtering.
+
+Use a filter on `_partition` to prune dates and a filter on a table column to
+filter the selected snapshots. By default the first published day in the window supplies the
+Arrow schema. Pass the stored columns’ schema with `schema=` to skip that
+lookup and read empty intervals with the same types. Stored schemas
+must agree and leave the three origin column names available.
