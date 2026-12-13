@@ -1,6 +1,7 @@
 [build-system]
 requires = [
     "hatchling",
+    "fsspec-rs>=0.5.0,<0.6",
     "hatch-rs>=0.6.1",
 ]
 build-backend = "hatchling.build"
@@ -32,6 +33,7 @@ classifiers = [
 
 dependencies = [
     "fsspec",
+    "fsspec-rs>=0.5.0,<0.6",
     "pyarrow",
 ]
 
@@ -49,6 +51,7 @@ develop = [
     "cibuildwheel",
     "codespell",
     "hatchling",
+    "fsspec-rs>=0.5.0,<0.6",
     "hatch-rs>=0.6.1",
     "mdformat",
     "mdformat-myst",
@@ -113,12 +116,23 @@ filename = "rust/Cargo.toml"
 search = 'version = "{current_version}"'
 replace = 'version = "{new_version}"'
 
+[[tool.bumpversion.files]]
+filename = "rust/capi/Cargo.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "rust/sys/Cargo.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
 [tool.cibuildwheel]
 build = "cp311-*"
 test-command = "pytest -vvv {project}/fsspec_data/tests"
 test-extras = "develop"
 
 [tool.cibuildwheel.linux]
+repair-wheel-command = "auditwheel repair --exclude 'libfsspec.so*' --exclude 'libfsspec_data.so*' -w {dest_dir} {wheel}"
 before-all = """
 curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain=stable --profile=minimal -y
 rustup target add aarch64-unknown-linux-gnu
@@ -130,10 +144,12 @@ environment = {PATH="$HOME/.cargo/bin:$PATH", CARGO_TERM_COLOR="always"}
 skip = "*i686* *musllinux*"
 
 [tool.cibuildwheel.macos]
+repair-wheel-command = "bash {project}/scripts/repair-macos-wheel.sh {delocate_archs} {dest_dir} {wheel}"
 environment = {PATH="$HOME/.cargo/bin:$PATH", CARGO_TERM_COLOR="always", MACOS_DEPLOYMENT_TARGET=11.0}
 archs = "arm64"
 
 [tool.cibuildwheel.windows]
+repair-wheel-command = "delvewheel repair --exclude fsspec.dll --exclude fsspec_data.dll -w {dest_dir} {wheel}"
 environment = {PATH="$UserProfile\\.cargo\bin;$PATH", CARGO_TERM_COLOR="always"}
 skip = "*win32 *arm64"
 
@@ -166,12 +182,41 @@ module = "fsspec_data"
 path = "."
 env = { PYO3_BUILD_EXTENSION_MODULE = "1" }
 
+target-dir = "project"
+artifact-manifest = true
+
+[[tool.hatch.build.hooks.hatch-rs.artifacts]]
+name = "fsspec"
+python-package = "fsspec_rs"
+
+[[tool.hatch.build.hooks.hatch-rs.artifacts]]
+name = "fsspec_data"
+manifest = "rust/capi/Cargo.toml"
+destination = "fsspec_data/lib/{shared_library}"
+features = ["shared-fs"]
+links = ["fsspec"]
+include-import-lib = true
+
+[[tool.hatch.build.hooks.hatch-rs.artifacts]]
+name = "fsspec_data_py"
+manifest = "Cargo.toml"
+destination = "fsspec_data/{python_extension_name}"
+python-extension-name = "fsspec_data"
+links = ["fsspec", "fsspec_data"]
+
+[tool.hatch.build.hooks.hatch-rs.artifacts.library-source-features]
+bundled = ["capi"]
+external = ["capi"]
+static = ["direct"]
+direct = ["direct"]
+
 [tool.hatch.build.targets.sdist]
 packages = [
     "fsspec_data",
     "rust",
     "Cargo.toml",
     "Cargo.lock",
+    "scripts",
 ]
 exclude = [
     "*.dll",
@@ -188,6 +233,7 @@ artifacts = [
     "fsspec_data/*.dll",
     "fsspec_data/*.dylib",
     "fsspec_data/*.so",
+    "fsspec_data/lib/*",
 ]
 packages = [
     "fsspec_data",

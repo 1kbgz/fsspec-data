@@ -296,6 +296,7 @@ impl SchemaResolverRegistry {
                 &protocol,
                 provider.clone(),
                 replace,
+                false,
             ) {
                 return result;
             }
@@ -420,6 +421,16 @@ impl SchemaResolverRegistry {
         provider: Arc<dyn SchemaProvider>,
     ) -> Result<()> {
         let protocol = crate::source_registry::normalize_protocol(protocol)?;
+        if self.shared {
+            if let Some(result) = crate::registry_abi::shared_register_schema_provider(
+                &protocol,
+                provider.clone(),
+                false,
+                true,
+            ) {
+                return result;
+            }
+        }
         let previous = self
             .builtin_providers
             .write()

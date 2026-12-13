@@ -223,7 +223,15 @@ impl CodecRegistry {
         let name = DataFormat::new(name.as_ref())?;
         if self.shared {
             if let Some(result) = crate::registry_abi::shared_get_codec(name.as_str()) {
-                return result;
+                let codec = result?;
+                // Keep native range reads and row selection for built-ins.
+                // Always ask the host first so explicit replacements win.
+                if codec.is_builtin() {
+                    if let Some(entry) = self.builtins.get(name.as_str()) {
+                        return Ok(entry.codec.clone());
+                    }
+                }
+                return Ok(codec);
             }
         }
         self.get_local(name.as_str())

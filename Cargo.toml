@@ -5,11 +5,18 @@ edition = "2021"
 publish = false
 
 [lib]
-name = "fsspec_data"
+name = "fsspec_data_py"
 path = "rust/python/lib.rs"
 crate-type = ["cdylib"]
 
+[features]
+default = ["direct"]
+direct = []
+capi = ["dep:fsspec_sys", "dep:fsspec_data_sys"]
+
 [dependencies]
+fsspec_data_sys = { path = "./rust/sys", optional = true }
+fsspec_sys = { version = "0.5.0", optional = true }
 bytes = "1"
 tempfile = "3"
 sha2 = "0.10"

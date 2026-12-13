@@ -43,3 +43,6 @@ confluent = ["dep:ureq"]
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
+
+[workspace]
+members = [".", "sys", "capi"]

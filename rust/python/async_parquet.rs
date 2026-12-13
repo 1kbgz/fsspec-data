@@ -67,7 +67,7 @@ struct S3Source {
 impl S3Source {
     fn new(bucket: &str, options: &FsOptions, cache_bytes: usize) -> PyResult<Arc<Self>> {
         let context = AsyncContext::new(Limits::default()).map_err(storage_error)?;
-        let fs = AsyncFilesystem::s3(bucket, options, &context).map_err(storage_error)?;
+        let fs = super::storage::s3(bucket, options, &context).map_err(storage_error)?;
         Ok(Arc::new(Self {
             cache: RangeCache::new(
                 cache_bytes,

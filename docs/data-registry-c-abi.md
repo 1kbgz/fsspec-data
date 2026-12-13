@@ -1,11 +1,45 @@
 # Data registry C ABI
 
-The version 1 header is `rust/include/fsspec_data.h`. It includes Arrow's
-`arrow/c/abi.h`. Wheels install the header as `fsspec_data/include/fsspec_data.h`;
-PyArrow supplies the Arrow header under `pyarrow.get_include()`. The Python extension owns the default registry and exposes a
-`fsspec_data.registry.v1` capsule as `fsspec_data.fsspec_data._registry_v1`. A Rust
-host can export its default registries with `registry_abi::export_registry()`.
-The registry does not add Arrow or table APIs to libfsspec.
+Native wheels ship `libfsspec_data` in `fsspec_data/lib`. It owns the default data
+registry. Python and native plugins share sources, sinks, codecs, schema resolvers,
+converters and view renderers. Filesystem operations use `libfsspec` from
+`fsspec-rs`, including asynchronous S3 reads. The two libraries have separate ABIs.
+
+## Link a native client
+
+Include `fsspec_data.h` and Arrow's `arrow/c/abi.h`. For wheel installations,
+`fsspec_data.get_include()` and `pyarrow.get_include()` supply the include paths.
+Use `fsspec_data.get_library_dirs()` and `fsspec_data.get_libraries()` for linking.
+Keep the shared library on the runtime library search path.
+
+```c
+#include <fsspec_data.h>
+
+int main(void) {
+    if (fsspec_data_abi_version() != FSSPEC_DATA_ABI_VERSION) return 1;
+    const struct fsspec_data_handle *registry = fsspec_data_registry_v1();
+    if (!registry || registry->struct_size != sizeof(*registry)) return 2;
+    struct fsspec_data_response out = {0};
+    registry->invoke(registry->data, FSSPEC_DATA_SOURCES, (const uint8_t *)"{}", 2,
+                     NULL, NULL, NULL, &out);
+    int status = out.error_kind;
+    fsspec_data_response_release(&out);
+    return status;
+}
+```
+
+The registry pointer is borrowed until library unload. Never release it. Use
+`retain` for an owned reference. Native callers can initialize it before Python
+starts. Importing `fsspec_data` installs Python entry point discovery and exposes
+the same registry through the existing `fsspec_data.registry.v1` capsule.
+
+A standalone build with `cargo build --manifest-path rust/Cargo.toml -p fsspec_data_capi`
+uses an in-process filesystem registry. The wheel build enables `shared-fs` and
+links to `libfsspec`. Rust consumers linking to `libfsspec_data` can call
+`fsspec_data_sys::use_shared_registry()` once before registering providers.
+The consumer supplies the native linker search path and library. Direct builds
+(`HATCH_RS_LIBRARY_SOURCE=direct`) keep a private Rust registry and export the
+capsule without a separate data library.
 
 ## Handles and ownership
 
@@ -44,6 +78,18 @@ contract; they do not retain a structured fsspec-rs error category. The optional
 async source operations below preserve structured errors between batches.
 
 ## Registry and factory operations
+
+The following optional operations extend v1 without changing handle layouts.
+`GET_FACTORY` takes `[kind, protocol]` for a source or sink and returns an
+optional factory handle without discovery. The host can supply a child handle
+with `SET_DISCOVERY` and null arguments. Its `DISCOVER` callback takes
+`[kind, name, key]` and returns null. Kinds are `source`, `sink`, `codec`, `format`,
+`provider`, `converter` and `renderer`. Use source and target types for converters,
+facet and name for renderers, and an empty final key for other kinds.
+`IS_REGISTERED` accepts the same triple for codecs, schema formats and providers,
+converters and renderers. It checks explicit registrations without discovery.
+For schema providers and converters, `"builtin": true` registers a fallback that
+explicit entries and discovered providers can override.
 
 | Handle         | Operation                          | JSON arguments        | Success output                                              |
 | -------------- | ---------------------------------- | --------------------- | ----------------------------------------------------------- |

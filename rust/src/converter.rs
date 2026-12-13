@@ -75,6 +75,13 @@ impl ConverterRegistry {
             normalize_type(converter.source_type())?,
             normalize_type(converter.target_type())?,
         );
+        if self.shared {
+            if let Some(result) =
+                crate::registry_abi::shared_register_converter(converter.clone(), false, true)
+            {
+                return result;
+            }
+        }
         let previous = self
             .builtins
             .write()
@@ -101,7 +108,7 @@ impl ConverterRegistry {
         );
         if self.shared {
             if let Some(result) =
-                crate::registry_abi::shared_register_converter(converter.clone(), replace)
+                crate::registry_abi::shared_register_converter(converter.clone(), replace, false)
             {
                 return result;
             }

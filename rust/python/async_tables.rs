@@ -63,7 +63,7 @@ fn reader(table: &NativeManifestTable) -> PyResult<(ManifestReader, Option<Arc<R
     match &table.async_storage {
         Some((bucket, options)) => {
             let context = AsyncContext::new(Limits::default()).map_err(storage_error)?;
-            let fs = AsyncFilesystem::s3(bucket, options, &context).map_err(storage_error)?;
+            let fs = super::storage::s3(bucket, options, &context).map_err(storage_error)?;
             let reader = ManifestReader::new_async(fs.clone(), &table.root, table.limits)
                 .map_err(storage_error)?;
             Ok((reader, Some(Arc::new(Resources { fs, context }))))

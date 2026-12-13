@@ -40,6 +40,11 @@ struct fsspec_data_handle {
     void (*release)(void *data);
 };
 
+/* The v1 registry is borrowed until library unload. Do not release it.
+ * Check the ABI version before use. A NULL registry indicates initialization failure. */
+uint32_t fsspec_data_abi_version(void);
+const struct fsspec_data_handle *fsspec_data_registry_v1(void);
+
 struct fsspec_data_response {
     int32_t error_kind; /* 0: success; otherwise fsspec-rs ErrorKind. */
     uint8_t retry_safe;
@@ -51,6 +56,13 @@ struct fsspec_data_response {
 
 /* Owned responses and their release callbacks must support transfer to another thread. */
 enum fsspec_data_operation {
+    /* Optional host discovery callback. DISCOVER and IS_REGISTERED take
+     * [kind, name, secondary_key]. IS_REGISTERED excludes built-ins. */
+    FSSPEC_DATA_SET_DISCOVERY = 120,
+    FSSPEC_DATA_DISCOVER = 121,
+    FSSPEC_DATA_IS_REGISTERED = 122,
+    /* Query [kind, protocol] without discovery. Returns an optional factory handle. */
+    FSSPEC_DATA_GET_FACTORY = 123,
     /* Optional "watch":1 source capability. Cancel must not acquire the next-call lock. */
     FSSPEC_DATA_WATCH = 29,
     FSSPEC_DATA_WATCH_NEXT = 110,

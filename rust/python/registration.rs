@@ -681,16 +681,14 @@ fn register_data_factory(
 #[pyfunction]
 fn python_data_factory(py: Python<'_>, kind: &str, protocol: &str) -> PyResult<Option<Py<PyAny>>> {
     match kind {
-        "source" => Ok(DEFAULT_SOURCES
-            .factory(protocol)
+        "source" => Ok(registry_abi::local_source_factory(protocol)
             .map_err(py_error)?
             .and_then(|f| {
                 (f.as_ref() as &dyn std::any::Any)
                     .downcast_ref::<PythonSourceFactory>()
                     .map(|f| f.0.clone_ref(py))
             })),
-        "sink" => Ok(DEFAULT_SINKS
-            .factory(protocol)
+        "sink" => Ok(registry_abi::local_sink_factory(protocol)
             .map_err(py_error)?
             .and_then(|f| {
                 (f.as_ref() as &dyn std::any::Any)
@@ -704,13 +702,7 @@ fn python_data_factory(py: Python<'_>, kind: &str, protocol: &str) -> PyResult<O
 }
 #[pyfunction]
 fn data_protocols(kind: &str) -> PyResult<Vec<String>> {
-    match kind {
-        "source" => Ok(DEFAULT_SOURCES.protocols()),
-        "sink" => Ok(DEFAULT_SINKS.protocols()),
-        _ => Err(pyo3::exceptions::PyValueError::new_err(
-            "invalid registry kind",
-        )),
-    }
+    registry_abi::protocols(kind).map_err(py_error)
 }
 #[pyfunction]
 fn open_registered_source(
@@ -1106,22 +1098,44 @@ fn wrap_data_source(py: Python<'_>, source: Py<PyAny>) -> NativeSource {
     )))
 }
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    for (kind, source) in [("source", true), ("sink", false)] {
-        let discover: Arc<source_registry::Discovery> = Arc::new(move |protocol| {
-            crate::attach_callback(|py| {
-                py.import("fsspec_data.registration")?
+    #[cfg(feature = "capi")]
+    let registry = fsspec_data_sys::use_shared_registry().map_err(py_error)?;
+    #[cfg(not(feature = "capi"))]
+    let registry = registry_abi::export_registry();
+    registry_abi::set_discovery(Arc::new(|kind, name, key| {
+        crate::attach_callback(|py| {
+            match kind {
+                "source" | "sink" => py
+                    .import("fsspec_data.registration")?
                     .getattr("_discover")?
-                    .call1((kind, protocol))
-                    .map(|_| ())
-            })
-            .map_err(error)
-        });
-        if source {
-            DEFAULT_SOURCES.set_discovery(discover);
-        } else {
-            DEFAULT_SINKS.set_discovery(discover);
-        }
-    }
+                    .call1((kind, name)),
+                "codec" => py
+                    .import("fsspec_data.interchange")?
+                    .getattr("DEFAULT_REGISTRY")?
+                    .call_method1("_discover", (name,)),
+                "format" | "provider" => py
+                    .import("fsspec_data.schema")?
+                    .getattr("DEFAULT_SCHEMA_RESOLVERS")?
+                    .call_method1("_discover", (kind, name)),
+                "converter" => py
+                    .import("fsspec_data.converters")?
+                    .getattr("DEFAULT_CONVERTERS")?
+                    .call_method0("load_entry_points"),
+                "renderer" => py
+                    .import("fsspec_data.renderers")?
+                    .getattr("DEFAULT_VIEW_RENDERERS")?
+                    .call_method1("_discover", (name, key)),
+                _ => {
+                    return Err(pyo3::exceptions::PyValueError::new_err(
+                        "unknown registry kind",
+                    ))
+                }
+            }
+            .map(|_| ())
+        })
+        .map_err(error)
+    }))
+    .map_err(py_error)?;
     m.add_function(wrap_pyfunction!(register_data_factory, m)?)?;
     m.add_function(wrap_pyfunction!(wrap_data_source, m)?)?;
     m.add_function(wrap_pyfunction!(data_protocols, m)?)?;
@@ -1130,11 +1144,7 @@ pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(open_registered_sink, m)?)?;
     m.add(
         "_registry_v1",
-        PyCapsule::new_with_value(
-            m.py(),
-            registry_abi::export_registry(),
-            c"fsspec_data.registry.v1",
-        )?,
+        PyCapsule::new_with_value(m.py(), registry, c"fsspec_data.registry.v1")?,
     )?;
     Ok(())
 }

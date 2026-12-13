@@ -15,7 +15,7 @@ use fsspec_data::sink::{
 };
 use fsspec_data::watch::{ManifestWatcher, WatchOptions, WatchPosition};
 use fsspec_data::{CancellationToken, DataWriter, SchemaPolicy, StreamOptions};
-use fsspec_rs::{ErrorKind, FilesystemRegistry, FsOptions, OperationError, SharedFileSystem};
+use fsspec_rs::{ErrorKind, FsOptions, OperationError, SharedFileSystem};
 use pyo3::prelude::*;
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -287,10 +287,8 @@ impl NativeManifestTable {
         max_manifest_reads: usize,
     ) -> PyResult<Self> {
         py.detach(|| {
-            // A fresh configured instance avoids process-global credential/client caching.
-            let (fs, root) = FilesystemRegistry::default()
-                .url_to_fs_uncached(&url, &options)
-                .map_err(|e| storage_error(e.into()))?;
+            let (fs, root) =
+                super::storage::open(&url, &options).map_err(|e| storage_error(e.into()))?;
             let root = if fs.protocol().contains(&"file") {
                 std::path::absolute(root)
                     .map_err(|e| storage_error(fsspec_rs::FsError::IoError(e).into()))?
