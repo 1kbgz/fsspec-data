@@ -175,7 +175,7 @@ fn run(
             }
             IS_REGISTERED => {
                 let [kind, name, key]: [String; 3] = serde_json::from_value(args)?;
-                Response::value(json!(discovery::registered(&kind, &name, &key)?))
+                Response::value(json!(discovery::registered_local(&kind, &name, &key)?))
             }
             REGISTER_VIEW_RENDERER..=VIEW_RENDERERS => super::renderers::registry(op, args, child),
             REGISTER_SCHEMA_FORMAT..=CONVERTERS => super::extensions::registry(op, args, child),

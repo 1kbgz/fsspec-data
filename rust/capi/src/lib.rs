@@ -21,3 +21,6 @@ pub extern "C" fn fsspec_data_registry_v1() -> *const Handle {
     })
     .unwrap_or(ptr::null())
 }
+
+#[cfg(test)]
+mod tests;

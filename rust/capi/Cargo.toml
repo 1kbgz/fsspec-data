@@ -18,3 +18,8 @@ fsspec_sys = { version = "0.5.0", optional = true }
 
 [features]
 shared-fs = ["dep:fsspec_sys"]
+
+[dev-dependencies]
+# Cargo test has no wheel linker flags. Supply the C symbols in the test binary.
+fsspec_capi = "0.5.0"
+fsspec_data_sys = { path = "../sys" }

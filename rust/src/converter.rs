@@ -82,13 +82,20 @@ impl ConverterRegistry {
                 return result;
             }
         }
+        self.register_builtin_local(key, converter);
+        Ok(())
+    }
+    pub(crate) fn register_builtin_local(
+        &self,
+        key: (String, String),
+        converter: Arc<dyn Converter>,
+    ) {
         let previous = self
             .builtins
             .write()
             .unwrap_or_else(|e| e.into_inner())
             .insert(key, converter);
         drop(previous);
-        Ok(())
     }
     pub fn set_discovery(&self, discovery: Arc<ConverterDiscovery>) {
         let previous = self
@@ -148,6 +155,13 @@ impl ConverterRegistry {
                 return result;
             }
         }
+        self.get_local(source_type, target_type)
+    }
+    pub(crate) fn get_local(
+        &self,
+        source_type: String,
+        target_type: String,
+    ) -> Result<Arc<dyn Converter>> {
         if let Some(converter) = self.registered(&source_type, &target_type)? {
             return Ok(converter);
         }

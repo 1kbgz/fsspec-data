@@ -46,6 +46,10 @@ pub fn registered(kind: &str, name: &str, key: &str) -> Result<bool> {
             registry.json(IS_REGISTERED, json!([kind, name, key]))?,
         )?);
     }
+    registered_local(kind, name, key)
+}
+
+pub(super) fn registered_local(kind: &str, name: &str, key: &str) -> Result<bool> {
     Ok(match kind {
         "format" => DEFAULT_SCHEMA_RESOLVERS.registered_format(name)?.is_some(),
         "provider" => DEFAULT_SCHEMA_RESOLVERS
