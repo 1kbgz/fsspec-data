@@ -103,6 +103,10 @@ impl DataSourceRegistry {
     }
 
     pub fn open(&self, url: &str, options: &FsOptions) -> Result<OpenedSource> {
+        open_resolved(self.resolve_factory(url)?, url, options)
+    }
+
+    pub(crate) fn resolve_factory(&self, url: &str) -> Result<Option<Arc<dyn DataSourceFactory>>> {
         let protocol = protocol_from_url(url)?;
         let mut factory = self
             .factories
@@ -126,12 +130,19 @@ impl DataSourceRegistry {
                     .cloned();
             }
         }
-        match factory {
-            Some(factory) => factory.open(url, options),
-            None => {
-                let (fs, path) = url_to_fs(url, options)?;
-                Ok((Arc::new(FileDataSource::new(fs)), path))
-            }
+        Ok(factory)
+    }
+}
+pub(crate) fn open_resolved(
+    factory: Option<Arc<dyn DataSourceFactory>>,
+    url: &str,
+    options: &FsOptions,
+) -> Result<OpenedSource> {
+    match factory {
+        Some(factory) => factory.open(url, options),
+        None => {
+            let (fs, path) = url_to_fs(url, options)?;
+            Ok((Arc::new(FileDataSource::new(fs)), path))
         }
     }
 }

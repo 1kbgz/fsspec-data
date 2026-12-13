@@ -20,6 +20,7 @@ vcpkg_installed/
 # Rust
 target
 target-capi
+fsspec_data/include/
 
 # Distribution / packaging
 .Python

@@ -1,3 +1,13 @@
+import os as _os
+from pathlib import Path as _Path
+
+# Load libfsspec first, including when an editable checkout lives outside site-packages.
+import fsspec_rs as _fsspec_rs
+
+_PREFIX = _Path(__file__).resolve().parent
+if _os.name == "nt" and (_PREFIX / "lib").is_dir():
+    _DLL_DIRECTORY = _os.add_dll_directory(str(_PREFIX / "lib"))
+
 from .arrays import ArrayBlock, ArrayInfo, ZarrDataSource
 from .async_scan import AsyncDecodedBatchStream, scan_parquet_async
 from .async_watch import AsyncSourceWatcher
@@ -166,6 +176,10 @@ __all__ = [
     "WatchRequest",
     "ZarrDataSource",
     "__version__",
+    "get_include",
+    "get_libraries",
+    "get_library_dirs",
+    "get_prefix",
     "json_schema_to_arrow",
     "open_sink",
     "open_source",
@@ -180,3 +194,23 @@ __all__ = [
     "resolve_schema",
     "scan_parquet_async",
 ]
+
+
+def get_prefix() -> str:
+    """Installed package directory for native builds."""
+    return str(_PREFIX)
+
+
+def get_include() -> str:
+    """Directory containing fsspec_data.h."""
+    return str(_PREFIX / "include")
+
+
+def get_library_dirs() -> list[str]:
+    """Directories containing the bundled data library."""
+    return [str(_PREFIX / "lib")]
+
+
+def get_libraries() -> list[str]:
+    """Link names for consumers of the shared registry."""
+    return ["fsspec_data"]

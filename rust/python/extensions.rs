@@ -75,6 +75,9 @@ impl NativeSchemaRegistry {
         .map_err(to_python_error)
     }
     fn registered(&self, kind: &str, name: &str) -> PyResult<bool> {
+        if self.0.is_none() {
+            return registry_abi::registered(kind, name, "").map_err(to_python_error);
+        }
         match kind {
             "format" => self.registry().registered_format(name).map(|v| v.is_some()),
             "provider" => self
@@ -269,6 +272,9 @@ impl NativeConverterRegistry {
         .map_err(to_python_error)
     }
     fn registered(&self, source: &str, target: &str) -> PyResult<bool> {
+        if self.0.is_none() {
+            return registry_abi::registered("converter", source, target).map_err(to_python_error);
+        }
         self.registry()
             .registered(source, target)
             .map(|v| v.is_some())
@@ -334,23 +340,5 @@ impl NativeConverter {
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<NativeSchemaRegistry>()?;
     m.add_class::<NativeConverterRegistry>()?;
-    DEFAULT_SCHEMA_RESOLVERS.set_discovery(Arc::new(|kind, name| {
-        crate::attach_callback(|py| {
-            py.import("fsspec_data.schema")?
-                .getattr("DEFAULT_SCHEMA_RESOLVERS")?
-                .call_method1("_discover", (kind, name))
-                .map(|_| ())
-        })
-        .map_err(error)
-    }));
-    DEFAULT_CONVERTERS.set_discovery(Arc::new(|_, _| {
-        crate::attach_callback(|py| {
-            py.import("fsspec_data.converters")?
-                .getattr("DEFAULT_CONVERTERS")?
-                .call_method0("load_entry_points")
-                .map(|_| ())
-        })
-        .map_err(error)
-    }));
     Ok(())
 }

@@ -9,6 +9,7 @@ mod adapters;
 mod async_watches;
 mod asynchronous;
 mod codecs;
+mod discovery;
 mod dispatch;
 mod extensions;
 mod renderers;
@@ -16,6 +17,8 @@ mod scans;
 #[cfg(test)]
 mod tests;
 mod watches;
+
+pub use discovery::{protocols, registered, set_discovery, Discovery};
 
 use crate::{DataSinkFactory, DataSourceFactory, OpenedSource, RegisteredSink, Result};
 use arrow::{
@@ -33,6 +36,10 @@ use std::{
 pub const ABI_VERSION: u32 = 1;
 /// Operation numbers are scoped by handle kind. Unknown operations fail.
 pub mod operation {
+    pub const SET_DISCOVERY: u32 = 120;
+    pub const DISCOVER: u32 = 121;
+    pub const IS_REGISTERED: u32 = 122;
+    pub const GET_FACTORY: u32 = 123;
     pub const WATCH: u32 = 29;
     pub const WATCH_ASYNC: u32 = 113;
     pub const WATCH_NEXT: u32 = 110;
@@ -304,7 +311,10 @@ impl Response {
         let (kind, retry_safe) = match &error {
             Operation(e) => (e.kind(), e.retry_safe()),
             FileSystem(e) => (e.kind(), false),
-            FacetNotSupported { .. } => (ErrorKind::NotSupported, false),
+            FacetNotSupported { .. }
+            | CodecNotRegistered(_)
+            | CodecWriterNotSupported(_)
+            | UnsupportedPolicy(_) => (ErrorKind::NotSupported, false),
             StreamCancelled => (ErrorKind::Cancelled, false),
             StreamDeadlineExceeded => (ErrorKind::Timeout, false),
             _ => (ErrorKind::Invalid, false),
@@ -382,6 +392,42 @@ pub(crate) fn shared_open_sink(url: &str, options: &FsOptions) -> Option<Result<
         .get()
         .map(|r| adapters::open_sink(r, operation::OPEN_SINK, url, options))
 }
+/// Recover a factory implemented in this module without converting host-specific arguments.
+pub fn local_source_factory(protocol: &str) -> Result<Option<Arc<dyn DataSourceFactory>>> {
+    let Some(registry) = SHARED.get() else {
+        return crate::DEFAULT_SOURCES.factory(protocol);
+    };
+    let response = registry.call(
+        operation::GET_FACTORY,
+        json!(["source", protocol]),
+        None,
+        None,
+        None,
+    )?;
+    Ok(match dispatch::local(&response.handle) {
+        Some(dispatch::Object::SourceFactory(factory)) => Some(factory.clone()),
+        _ => None,
+    })
+}
+
+/// Recover a locally implemented sink, if it is still the registered factory.
+pub fn local_sink_factory(protocol: &str) -> Result<Option<Arc<dyn DataSinkFactory>>> {
+    let Some(registry) = SHARED.get() else {
+        return crate::DEFAULT_SINKS.factory(protocol);
+    };
+    let response = registry.call(
+        operation::GET_FACTORY,
+        json!(["sink", protocol]),
+        None,
+        None,
+        None,
+    )?;
+    Ok(match dispatch::local(&response.handle) {
+        Some(dispatch::Object::SinkFactory(factory)) => Some(factory.clone()),
+        _ => None,
+    })
+}
+
 pub(crate) fn shared_register_source(
     protocol: &str,
     factory: Arc<dyn DataSourceFactory>,
@@ -471,11 +517,12 @@ pub(crate) fn shared_register_schema_provider(
     name: &str,
     provider: Arc<dyn crate::SchemaProvider>,
     replace: bool,
+    builtin: bool,
 ) -> Option<Result<()>> {
     SHARED.get().map(|r| {
         r.call(
             operation::REGISTER_SCHEMA_PROVIDER,
-            json!({"name":name,"replace":replace}),
+            json!({"name":name,"replace":replace, "builtin":builtin}),
             Some(&dispatch::export(dispatch::Object::SchemaProvider(
                 provider,
             ))),
@@ -516,6 +563,10 @@ pub(crate) fn shared_schema_provider(
             return Ok(None);
         }
         response.handle.validate()?;
+        if let Some(dispatch::Object::SchemaProvider(provider)) = dispatch::local(&response.handle)
+        {
+            return Ok(Some(provider.clone()));
+        }
         Ok(Some(Arc::new(extensions::ForeignProvider(response.handle))
             as Arc<dyn crate::SchemaProvider>))
     })
@@ -535,8 +586,9 @@ pub(crate) fn shared_schema_names(providers: bool) -> Option<Result<Vec<String>>
 pub(crate) fn shared_register_converter(
     converter: Arc<dyn crate::Converter>,
     replace: bool,
+    builtin: bool,
 ) -> Option<Result<()>> {
-    SHARED.get().map(|r| r.call(operation::REGISTER_CONVERTER, json!({"source":converter.source_type(),"target":converter.target_type(),"replace":replace}), Some(&dispatch::export(dispatch::Object::Converter(converter.clone()))),None,None).map(|_| ()))
+    SHARED.get().map(|r| r.call(operation::REGISTER_CONVERTER, json!({"source":converter.source_type(),"target":converter.target_type(),"replace":replace, "builtin":builtin}), Some(&dispatch::export(dispatch::Object::Converter(converter.clone()))),None,None).map(|_| ()))
 }
 pub(crate) fn shared_converter(
     source: &str,
@@ -551,6 +603,9 @@ pub(crate) fn shared_converter(
             None,
         )?;
         response.handle.validate()?;
+        if let Some(dispatch::Object::Converter(converter)) = dispatch::local(&response.handle) {
+            return Ok(converter.clone());
+        }
         Ok(Arc::new(extensions::ForeignConverter {
             handle: response.handle,
             source_type: source.into(),

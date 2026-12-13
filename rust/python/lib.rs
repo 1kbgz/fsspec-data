@@ -11,6 +11,7 @@ mod registration;
 mod scan_identity;
 mod shared_reads;
 mod source_watch;
+mod storage;
 mod tables;
 mod view_renderer;
 mod view_write;
@@ -566,8 +567,17 @@ fn to_python_error(error: InterchangeError) -> PyErr {
     }
 }
 
+/// Whether this extension uses the linked libfsspec_data registry.
+#[pyfunction]
+fn linked_to_libfsspec_data() -> bool {
+    cfg!(feature = "capi")
+}
+
 #[pymodule]
 fn fsspec_data(m: &Bound<PyModule>) -> PyResult<()> {
+    #[cfg(feature = "capi")]
+    fsspec_sys::use_shared_registry();
+    m.add_function(wrap_pyfunction!(linked_to_libfsspec_data, m)?)?;
     registration::register(m)?;
     arrays::register(m)?;
     filters::register(m)?;

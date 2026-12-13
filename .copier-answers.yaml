@@ -2,7 +2,7 @@
 _commit: 7a254b7
 _src_path: https://github.com/python-project-templates/base.git
 add_benchmarks: false
-add_c_abi: false
+add_c_abi: true
 add_docs: true
 add_extension: rust
 add_pyodide: false

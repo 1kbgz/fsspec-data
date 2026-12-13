@@ -296,6 +296,7 @@ impl SchemaResolverRegistry {
                 &protocol,
                 provider.clone(),
                 replace,
+                false,
             ) {
                 return result;
             }
@@ -347,16 +348,20 @@ impl SchemaResolverRegistry {
             })
     }
     pub fn provider(&self, protocol: &str) -> Result<Option<Arc<dyn SchemaProvider>>> {
+        if self.shared && !protocol.is_empty() {
+            let name = crate::source_registry::normalize_protocol(protocol)?;
+            if let Some(result) = crate::registry_abi::shared_schema_provider(&name) {
+                return result;
+            }
+        }
+        self.provider_local(protocol)
+    }
+    pub(crate) fn provider_local(&self, protocol: &str) -> Result<Option<Arc<dyn SchemaProvider>>> {
         // Local file references have no protocol.
         if protocol.is_empty() {
             return Ok(None);
         }
         let protocol = crate::source_registry::normalize_protocol(protocol)?;
-        if self.shared {
-            if let Some(result) = crate::registry_abi::shared_schema_provider(&protocol) {
-                return result;
-            }
-        }
         if let Some(provider) = self.registered_provider(&protocol)? {
             return Ok(Some(provider));
         }
@@ -420,13 +425,30 @@ impl SchemaResolverRegistry {
         provider: Arc<dyn SchemaProvider>,
     ) -> Result<()> {
         let protocol = crate::source_registry::normalize_protocol(protocol)?;
+        if self.shared {
+            if let Some(result) = crate::registry_abi::shared_register_schema_provider(
+                &protocol,
+                provider.clone(),
+                false,
+                true,
+            ) {
+                return result;
+            }
+        }
+        self.register_builtin_local(protocol, provider);
+        Ok(())
+    }
+    pub(crate) fn register_builtin_local(
+        &self,
+        protocol: String,
+        provider: Arc<dyn SchemaProvider>,
+    ) {
         let previous = self
             .builtin_providers
             .write()
             .unwrap_or_else(|e| e.into_inner())
             .insert(protocol, provider);
         drop(previous);
-        Ok(())
     }
     pub fn register_filesystem(&mut self, protocol: &str, filesystem: SharedFileSystem) {
         self.filesystems.insert(protocol.to_lowercase(), filesystem);

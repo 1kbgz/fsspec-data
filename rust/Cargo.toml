@@ -43,3 +43,11 @@ confluent = ["dep:ureq"]
 
 [dev-dependencies]
 tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
+
+[workspace]
+members = [".", "sys", "capi"]
+
+# Link crc-fast's C exports into libfsspec_data before the ELF linker can
+# resolve them from libfsspec and leave the Rust export list unsatisfied.
+[profile.release]
+lto = true

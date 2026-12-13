@@ -90,6 +90,9 @@ fn codec_descriptors(registry: Option<&NativeCodecRegistry>) -> PyResult<String>
 }
 #[pyfunction]
 fn codec_registered(registry: Option<&NativeCodecRegistry>, name: &str) -> PyResult<bool> {
+    if registry.is_none() {
+        return registry_abi::registered("codec", name, "").map_err(super::to_python_error);
+    }
     Ok(self::registry(registry)
         .registered(name)
         .map_err(super::to_python_error)?
@@ -376,15 +379,6 @@ impl CodecOutput {
     }
 }
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    DEFAULT_REGISTRY.set_discovery(Arc::new(|name| {
-        crate::attach_callback(|py| {
-            py.import("fsspec_data.interchange")?
-                .getattr("DEFAULT_REGISTRY")?
-                .call_method1("_discover", (name,))
-                .map(|_| ())
-        })
-        .map_err(error)
-    }));
     m.add_class::<NativeCodecRegistry>()?;
     m.add_class::<NativeCodec>()?;
     m.add_function(wrap_pyfunction!(select_codec, m)?)?;

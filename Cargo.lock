@@ -984,7 +984,9 @@ dependencies = [
  "arrow-avro",
  "bytes",
  "fsspec_data",
+ "fsspec_data_sys",
  "fsspec_rs",
+ "fsspec_sys",
  "futures",
  "parquet",
  "pyo3",
@@ -993,6 +995,13 @@ dependencies = [
  "sha2 0.10.9",
  "tempfile",
  "tokio",
+]
+
+[[package]]
+name = "fsspec_data_sys"
+version = "0.14.0"
+dependencies = [
+ "fsspec_data",
 ]
 
 [[package]]
@@ -1011,6 +1020,15 @@ dependencies = [
  "tempfile",
  "tokio",
  "url",
+]
+
+[[package]]
+name = "fsspec_sys"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d64901455d2237c980346820c0d373dae0ade0caf11247f4ee900d8defbbdb6e"
+dependencies = [
+ "fsspec_rs",
 ]
 
 [[package]]

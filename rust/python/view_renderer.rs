@@ -67,6 +67,9 @@ impl NativeViewRendererRegistry {
             .map_err(to_python_error)
     }
     fn registered(&self, facet: &str, name: &str) -> PyResult<bool> {
+        if Arc::ptr_eq(&self.0, &DEFAULT_VIEW_RENDERERS) {
+            return registry_abi::registered("renderer", facet, name).map_err(to_python_error);
+        }
         self.0
             .registered(facet, name)
             .map(|r| r.is_some())
@@ -84,14 +87,5 @@ impl NativeViewRendererRegistry {
 }
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<NativeViewRendererRegistry>()?;
-    DEFAULT_VIEW_RENDERERS.set_discovery(Arc::new(|facet, name| {
-        crate::attach_callback(|py| {
-            py.import("fsspec_data.renderers")?
-                .getattr("DEFAULT_VIEW_RENDERERS")?
-                .call_method1("_discover", (facet, name))
-                .map(|_| ())
-        })
-        .map_err(error)
-    }));
     Ok(())
 }

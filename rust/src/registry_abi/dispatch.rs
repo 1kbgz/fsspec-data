@@ -18,6 +18,7 @@ use std::{
 
 pub(super) enum Object {
     Registry,
+    Discovery(Arc<super::Discovery>),
     Watch(Box<super::watches::Reader>),
     AsyncOperation(super::asynchronous::Pending),
     AsyncWatch(Arc<super::async_watches::Reader>),
@@ -56,6 +57,24 @@ fn export_arc(object: Arc<Object>) -> Handle {
         ..Handle::default()
     }
 }
+// A handle returned by the host may have originated here. Only this module's
+// invoke callback accepts this module's Arc<Object> as its context.
+pub(super) fn local(handle: &Handle) -> Option<&Object> {
+    if handle.data.is_null() || !std::ptr::fn_addr_eq(handle.invoke?, invoke as Invoke) {
+        return None;
+    }
+    // SAFETY: the handle contract requires data valid for invoke for the
+    // lifetime of the handle. This is the same borrow made by invoke below.
+    Some(unsafe { &*handle.data.cast::<Arc<Object>>() })
+}
+
+pub(super) fn retained(handle: &Handle, value: Value) -> Result<Response> {
+    Ok(Response {
+        handle: unsafe { handle.retain_foreign()? },
+        ..Response::value(value)?
+    })
+}
+
 unsafe extern "C" fn invoke(
     data: *mut c_void,
     op: u32,
@@ -140,7 +159,24 @@ fn run(
         Object::Codec(_) | Object::CodecWriter(_) | Object::Output(_) => {
             super::codecs::dispatch(object, op, args, child, schema, array)
         }
+        Object::Discovery(loader) if op == DISCOVER => {
+            let [kind, name, key]: [String; 3] = serde_json::from_value(args)?;
+            loader(&kind, &name, &key)?;
+            Response::value(Value::Null)
+        }
         Object::Registry => match op {
+            SET_DISCOVERY => {
+                let loader = child.ok_or_else(|| invalid("missing discovery callback"))?;
+                let loader = unsafe { loader.retain_foreign()? };
+                discovery::install(Arc::new(move |kind, name, key| {
+                    loader.json(DISCOVER, json!([kind, name, key])).map(|_| ())
+                }));
+                Response::value(Value::Null)
+            }
+            IS_REGISTERED => {
+                let [kind, name, key]: [String; 3] = serde_json::from_value(args)?;
+                Response::value(json!(discovery::registered_local(&kind, &name, &key)?))
+            }
             REGISTER_VIEW_RENDERER..=VIEW_RENDERERS => super::renderers::registry(op, args, child),
             REGISTER_SCHEMA_FORMAT..=CONVERTERS => super::extensions::registry(op, args, child),
             REGISTER_CODEC => {
@@ -160,6 +196,33 @@ fn run(
             CODEC_FROM_PATH => Response::value(json!(DEFAULT_REGISTRY
                 .from_path(text(&args, "path")?)?
                 .map(|f| f.as_str().to_owned()))),
+            GET_FACTORY => {
+                let [kind, protocol]: [String; 2] = serde_json::from_value(args)?;
+                match kind.as_str() {
+                    "source" => {
+                        if let Some(factory) = DEFAULT_SOURCES.factory(&protocol)? {
+                            if let Some(f) = (factory.as_ref() as &dyn std::any::Any)
+                                .downcast_ref::<adapters::ForeignSourceFactory>()
+                            {
+                                return retained(&f.0, Value::Null);
+                            }
+                            return object_response(Object::SourceFactory(factory), Value::Null);
+                        }
+                    }
+                    "sink" => {
+                        if let Some(factory) = DEFAULT_SINKS.factory(&protocol)? {
+                            if let Some(f) = (factory.as_ref() as &dyn std::any::Any)
+                                .downcast_ref::<adapters::ForeignSinkFactory>()
+                            {
+                                return retained(&f.0, Value::Null);
+                            }
+                            return object_response(Object::SinkFactory(factory), Value::Null);
+                        }
+                    }
+                    _ => return Err(invalid("unknown factory kind")),
+                }
+                Response::value(Value::Null)
+            }
             REGISTER_SOURCE | REGISTER_SINK => {
                 let protocol = text(&args, "protocol")?;
                 let replace = args
@@ -187,7 +250,16 @@ fn run(
                 let url = text(&args, "url")?;
                 let options = serde_json::from_value(args["options"].clone())?;
                 if op == OPEN_SOURCE {
-                    let (source, path) = DEFAULT_SOURCES.open(url, &options)?;
+                    // Forward the provider's response intact, including its optional
+                    // capabilities. Wrapping it would advertise newer operations to legacy providers.
+                    let factory = DEFAULT_SOURCES.resolve_factory(url)?;
+                    if let Some(f) = factory.as_deref().and_then(|f| {
+                        (f as &dyn std::any::Any).downcast_ref::<adapters::ForeignSourceFactory>()
+                    }) {
+                        return f.0.call(CREATE, args, None, None, None);
+                    }
+                    let (source, path) =
+                        crate::source_registry::open_resolved(factory, url, &options)?;
                     super::scans::source_response(source, path)
                 } else {
                     object_response(

@@ -108,37 +108,63 @@ pub(super) fn registry(op: u32, args: Value, child: Option<&Handle>) -> Result<R
         ),
         SCHEMA_FORMATS => Response::value(json!(DEFAULT_SCHEMA_RESOLVERS.formats()?)),
         REGISTER_SCHEMA_PROVIDER => {
-            DEFAULT_SCHEMA_RESOLVERS.register_provider_shared(
-                text(&args, "name")?,
-                Arc::new(ForeignProvider(child_handle(child)?)),
-                replace()?,
-            )?;
+            let name = text(&args, "name")?;
+            let provider = Arc::new(ForeignProvider(child_handle(child)?));
+            if args["builtin"] == true {
+                DEFAULT_SCHEMA_RESOLVERS.register_builtin_local(
+                    crate::source_registry::normalize_protocol(name)?,
+                    provider,
+                );
+            } else {
+                DEFAULT_SCHEMA_RESOLVERS.register_provider_shared(name, provider, replace()?)?;
+            }
             Response::value(Value::Null)
         }
-        GET_SCHEMA_PROVIDER => match DEFAULT_SCHEMA_RESOLVERS.provider(text(&args, "name")?)? {
-            Some(provider) => {
-                dispatch::object_response(Object::SchemaProvider(provider), json!(true))
+        GET_SCHEMA_PROVIDER => {
+            match DEFAULT_SCHEMA_RESOLVERS.provider_local(text(&args, "name")?)? {
+                Some(provider) => {
+                    if let Some(f) =
+                        (provider.as_ref() as &dyn std::any::Any).downcast_ref::<ForeignProvider>()
+                    {
+                        return dispatch::retained(&f.0, json!(true));
+                    }
+                    dispatch::object_response(Object::SchemaProvider(provider), json!(true))
+                }
+                None => Response::value(json!(false)),
             }
-            None => Response::value(json!(false)),
-        },
+        }
         SCHEMA_PROVIDERS => Response::value(json!(DEFAULT_SCHEMA_RESOLVERS.providers()?)),
         REGISTER_CONVERTER => {
-            DEFAULT_CONVERTERS.register(
-                ForeignConverter {
-                    handle: child_handle(child)?,
-                    source_type: text(&args, "source")?.into(),
-                    target_type: text(&args, "target")?.into(),
-                },
-                replace()?,
-            )?;
+            let converter = ForeignConverter {
+                handle: child_handle(child)?,
+                source_type: text(&args, "source")?.into(),
+                target_type: text(&args, "target")?.into(),
+            };
+            if args["builtin"] == true {
+                DEFAULT_CONVERTERS.register_builtin_local(
+                    (
+                        crate::converter::normalize_type(&converter.source_type)?,
+                        crate::converter::normalize_type(&converter.target_type)?,
+                    ),
+                    Arc::new(converter),
+                );
+            } else {
+                DEFAULT_CONVERTERS.register(converter, replace()?)?;
+            }
             Response::value(Value::Null)
         }
-        GET_CONVERTER => dispatch::object_response(
-            Object::Converter(
-                DEFAULT_CONVERTERS.get(text(&args, "source")?, text(&args, "target")?)?,
-            ),
-            Value::Null,
-        ),
+        GET_CONVERTER => {
+            let converter = DEFAULT_CONVERTERS.get_local(
+                crate::converter::normalize_type(text(&args, "source")?)?,
+                crate::converter::normalize_type(text(&args, "target")?)?,
+            )?;
+            if let Some(f) =
+                (converter.as_ref() as &dyn std::any::Any).downcast_ref::<ForeignConverter>()
+            {
+                return dispatch::retained(&f.handle, Value::Null);
+            }
+            dispatch::object_response(Object::Converter(converter), Value::Null)
+        }
         CONVERTERS => Response::value(json!(DEFAULT_CONVERTERS.try_routes()?)),
         _ => Err(invalid("unsupported extension registry operation")),
     }
