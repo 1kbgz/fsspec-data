@@ -83,12 +83,11 @@ def test_standalone_registry(tmp_path):
     lib = fsspec_data.get_library_dirs()[0]
     include = Path(fsspec_data.get_include())
     env = os.environ.copy()
-    if not include.is_dir():  # Editable build
+    if (Path(fsspec_data.get_prefix()).parent / "Cargo.toml").is_file():  # Editable build
         import fsspec_rs
 
         key = "DYLD_LIBRARY_PATH" if sys.platform == "darwin" else "LD_LIBRARY_PATH"
-        env[key] = os.pathsep.join([*fsspec_rs.get_library_dirs(), *env.get(key, "").split(os.pathsep)])
-        include = Path(fsspec_data.get_prefix()).parent / "rust" / "include"
+        env[key] = os.pathsep.join(fsspec_rs.get_library_dirs())
     command = [
         "cc",
         "-std=c11",

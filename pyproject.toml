@@ -180,8 +180,6 @@ verbose = true
 abi3 = true
 module = "fsspec_data"
 path = "."
-env = { PYO3_BUILD_EXTENSION_MODULE = "1" }
-
 target-dir = "project"
 artifact-manifest = true
 
@@ -193,6 +191,9 @@ python-package = "fsspec_rs"
 name = "fsspec_data"
 manifest = "rust/capi/Cargo.toml"
 destination = "fsspec_data/lib/{shared_library}"
+expected-headers = ["rust/include/fsspec_data.h"]
+header-symbol-prefix = "fsspec_data_"
+expected-abi-strings = ["FSSPEC_DATA_ABI_VERSION"]
 features = ["shared-fs"]
 links = ["fsspec"]
 include-import-lib = true
@@ -203,6 +204,13 @@ manifest = "Cargo.toml"
 destination = "fsspec_data/{python_extension_name}"
 python-extension-name = "fsspec_data"
 links = ["fsspec", "fsspec_data"]
+env = { PYO3_BUILD_EXTENSION_MODULE = "1" }
+
+# Capsule consumers also need the v1 header in direct builds.
+[[tool.hatch.build.hooks.hatch-rs.artifacts.outputs]]
+source = "rust/include/fsspec_data.h"
+destination = "fsspec_data/include/fsspec_data.h"
+install-scheme = "package"
 
 [tool.hatch.build.hooks.hatch-rs.artifacts.library-source-features]
 bundled = ["capi"]
@@ -228,11 +236,11 @@ exclude = [
 ]
 
 [tool.hatch.build.targets.wheel]
-force-include = { "rust/include/fsspec_data.h" = "fsspec_data/include/fsspec_data.h" }
 artifacts = [
     "fsspec_data/*.dll",
     "fsspec_data/*.dylib",
     "fsspec_data/*.so",
+    "fsspec_data/include/*.h",
     "fsspec_data/lib/*",
 ]
 packages = [
