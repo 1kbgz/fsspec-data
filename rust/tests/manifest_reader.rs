@@ -92,6 +92,7 @@ struct TestFs {
     bytes: Arc<AtomicUsize>,
     errors: Mutex<BTreeMap<String, FsError>>,
     after_missing: Mutex<Option<(String, Vec<u8>)>>,
+    subscription: Mutex<Option<fsspec_rs::PathWatch>>,
 }
 impl TestFs {
     fn put(&self, m: &Manifest) -> Vec<u8> {
@@ -141,6 +142,15 @@ impl FsFile for CountedFile {
     }
 }
 impl FileSystem for TestFs {
+    fn watch(&self, name: &str, recursive: bool) -> FsResult<fsspec_rs::PathWatch> {
+        assert_eq!(name, path(1));
+        assert!(!recursive);
+        self.subscription
+            .lock()
+            .unwrap()
+            .take()
+            .ok_or_else(|| FsError::NotSupported(name.into()))
+    }
     fn protocol(&self) -> &[&str] {
         &["test"]
     }
@@ -344,6 +354,50 @@ fn latest_rechecks_absence_when_publication_races_discovery() {
     let second = append(&first, &bytes);
     *fs.after_missing.lock().unwrap() = Some((path(1), second.encode().unwrap()));
     assert_eq!(fs.read(Selection::Latest).unwrap().manifest(), &second);
+}
+
+#[test]
+fn watch_rechecks_a_commit_between_read_and_subscription_without_an_event() {
+    use fsspec_data::watch::{ManifestWatcher, WatchEnd, WatchOptions};
+    use std::time::{Duration, Instant};
+
+    let fs = Arc::new(TestFs::default());
+    let mut first = create();
+    first.parts.clear();
+    first.receipts.clear();
+    first.progress = 0;
+    first.num_rows = 0;
+    let bytes = fs.put(&first);
+    let mut watcher = ManifestWatcher::new(
+        ManifestReader::new(fs.clone(), "table", ReadLimits::default()).unwrap(),
+        "test".into(),
+        WatchOptions {
+            poll_interval: Duration::from_secs(60),
+            idle_timeout: Some(Duration::from_secs(5)),
+            ..Default::default()
+        },
+        fsspec_data::CancellationToken::new(),
+    )
+    .unwrap();
+    let mut finished = first;
+    finished.kind = PublicationKind::Finish;
+    finished.complete = true;
+    finished.generation = 1;
+    finished.publication_id = "pub-1".into();
+    finished.parent = Some(Parent {
+        generation: 0,
+        sha256: Checksum::of(&bytes),
+    });
+    // Publish immediately after the next read returns NotFound. The new
+    // subscription never signals because publication already happened.
+    *fs.after_missing.lock().unwrap() = Some((path(1), finished.encode().unwrap()));
+    let (_sender, subscription) = fsspec_rs::PathWatch::channel(&path(1));
+    *fs.subscription.lock().unwrap() = Some(subscription);
+    let start = Instant::now();
+    assert!(watcher.next().is_none());
+    assert_eq!(watcher.end_reason(), Some(WatchEnd::Complete));
+    assert!(fs.subscription.lock().unwrap().is_none());
+    assert!(start.elapsed() < Duration::from_secs(2));
 }
 
 #[test]

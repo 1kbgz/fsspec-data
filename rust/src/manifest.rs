@@ -491,6 +491,28 @@ pub struct ManifestReader {
 }
 
 impl ManifestReader {
+    fn manifest_path(&self, generation: u64) -> String {
+        join(
+            &self.root,
+            &format!("manifests/{generation:020}/manifest.json"),
+        )
+    }
+
+    pub(crate) fn watch_generation(&self, generation: u64) -> Option<fsspec_rs::PathWatch> {
+        let fs = self.fs.sync_fs()?;
+        let path = self.manifest_path(generation);
+        match fs.watch(&path, false) {
+            Ok(watch) => Some(watch),
+            Err(fsspec_rs::FsError::NotFound(_)) => {
+                // The generation directory may not exist yet. Watch its parent,
+                // then check again in case mkdir raced with registration.
+                let parent = fs.watch(&join(&self.root, "manifests"), false).ok()?;
+                Some(fs.watch(&path, false).unwrap_or(parent))
+            }
+            Err(_) => None,
+        }
+    }
+
     pub fn new(fs: SharedFileSystem, root: impl Into<String>, limits: ReadLimits) -> Result<Self> {
         limits.validate()?;
         Ok(Self {
@@ -746,10 +768,7 @@ impl Session<'_> {
                 "manifest discovery read budget exhausted",
             )
         })?;
-        let path = join(
-            &self.reader.root,
-            &format!("manifests/{generation:020}/manifest.json"),
-        );
+        let path = self.reader.manifest_path(generation);
         let bytes = match self
             .reader
             .fs

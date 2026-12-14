@@ -112,6 +112,13 @@ pub(crate) struct ReadSource {
     control: Option<Control>,
 }
 impl ReadSource {
+    pub(crate) fn sync_fs(&self) -> Option<&SharedFileSystem> {
+        match &self.backend {
+            Backend::Sync(fs) => Some(fs),
+            Backend::Async(_) => None,
+        }
+    }
+
     pub(crate) fn check(&self) -> Result<(), OperationError> {
         self.control.as_ref().map_or(Ok(()), Control::check)
     }

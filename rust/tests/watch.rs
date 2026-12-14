@@ -462,3 +462,46 @@ fn rewritten_history_does_not_silently_change_the_watched_data() {
         assert_eq!(watch.position(), &saved);
     }
 }
+
+fn check_notification(fs: SharedFileSystem, root: &str) {
+    let mut sink = writer(&fs, root, WriteMode::Create);
+    sink.write_batch(0, "first", &batch(0)).unwrap();
+    sink.commit().unwrap();
+    let mut watch = watcher(
+        &fs,
+        root,
+        WatchOptions {
+            poll_interval: Duration::from_secs(60),
+            ..Default::default()
+        },
+    );
+    watch.next().unwrap().unwrap();
+    let cancel = watch.cancellation_token();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let worker = std::thread::spawn(move || {
+        let next = watch.next().transpose().unwrap().map(|item| item.position);
+        tx.send(next).unwrap();
+    });
+    std::thread::sleep(Duration::from_millis(100));
+    sink.write_batch(3, "second", &batch(3)).unwrap();
+    sink.finish().unwrap();
+    let result = rx.recv_timeout(Duration::from_secs(4));
+    cancel.cancel();
+    worker.join().unwrap();
+    let position = result.expect("notification before poll interval").unwrap();
+    assert_eq!((position.generation, position.progress), (1, 6));
+}
+
+#[test]
+fn memory_commit_wakes_reader_before_poll_interval() {
+    check_notification(Arc::new(MemoryFs::new()), "/orders");
+}
+
+#[test]
+fn local_commit_wakes_reader_before_poll_interval() {
+    let dir = tempfile::tempdir().unwrap();
+    check_notification(
+        Arc::new(fsspec_rs::LocalFs::with_auto_mkdir(true)),
+        dir.path().to_str().unwrap(),
+    );
+}
