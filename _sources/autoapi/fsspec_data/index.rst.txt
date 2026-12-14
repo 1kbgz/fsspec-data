@@ -160,6 +160,10 @@ Functions
    fsspec_data.json_schema_to_arrow
    fsspec_data.register_view_renderer
    fsspec_data.resolve_schema
+   fsspec_data.get_prefix
+   fsspec_data.get_include
+   fsspec_data.get_library_dirs
+   fsspec_data.get_libraries
 
 
 Package Contents
@@ -3240,5 +3244,25 @@ Package Contents
 
 .. py:data:: __version__
    :value: '0.14.0'
+
+
+.. py:function:: get_prefix() -> str
+
+   Installed package directory for native builds.
+
+
+.. py:function:: get_include() -> str
+
+   Directory containing fsspec_data.h.
+
+
+.. py:function:: get_library_dirs() -> list[str]
+
+   Directories containing the bundled data library.
+
+
+.. py:function:: get_libraries() -> list[str]
+
+   Link names for consumers of the shared registry.
 
 

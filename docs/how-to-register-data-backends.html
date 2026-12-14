@@ -354,6 +354,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_capi/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_capi</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_cleanup/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_cleanup</span>
     </a>
@@ -644,12 +649,16 @@ keep their original token types.</p>
 </section>
 <section id="share-registrations-from-an-extension-module">
 <h2>Share registrations from an extension module<a class="headerlink" href="#share-registrations-from-an-extension-module" title="Link to this heading">¶</a></h2>
-<p>Obtain the <code class="docutils literal notranslate"><span class="pre">_registry_v1</span></code> capsule from <code class="docutils literal notranslate"><span class="pre">fsspec_data.fsspec_data</span></code>, validate its name
+<p>A Rust extension linked to <code class="docutils literal notranslate"><span class="pre">libfsspec_data</span></code> can call
+<code class="docutils literal notranslate"><span class="pre">fsspec_data_sys::use_shared_registry()</span></code> once at startup. This also works in a
+native process without Python.</p>
+<p>For a Python extension using the existing capsule interface, obtain the
+<code class="docutils literal notranslate"><span class="pre">_registry_v1</span></code> capsule from <code class="docutils literal notranslate"><span class="pre">fsspec_data.fsspec_data</span></code>, validate its name
 <code class="docutils literal notranslate"><span class="pre">fsspec_data.registry.v1</span></code>, and pass its borrowed <code class="docutils literal notranslate"><span class="pre">Handle</span></code> to the unsafe
 <code class="docutils literal notranslate"><span class="pre">registry_abi::install_shared_registry</span></code>. Install it once, before registering
 factories. Keep provider libraries loaded while their callbacks are reachable.</p>
-<p>Registration and lookup through the Rust free functions then use the owning
-fsspec-data extension. Local Rust registries remain independent. Python factories
+<p>Registration and lookup through the Rust free functions then use the shared
+data registry. Local Rust registries remain independent. Python factories
 are callable from Rust, including factories discovered from entry points. Arrow
 schemas and batches cross this interface through Arrow C structures; connection
 options use string keys and values, and dynamic writer options/receipts use JSON.

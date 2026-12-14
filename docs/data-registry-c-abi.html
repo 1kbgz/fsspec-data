@@ -354,6 +354,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_capi/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_capi</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_cleanup/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_cleanup</span>
     </a>
@@ -524,6 +529,9 @@
     </button>
     <div id="fd-toc-mobile" hidden><ul class="fd-toc-list">
   <li class="fd-toc-item" data-depth="1">
+    <a href="#link-a-native-client">Link a native client</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#handles-and-ownership">Handles and ownership</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
@@ -568,12 +576,43 @@
       <div class="fd-prose">
   <section class="tex2jax_ignore mathjax_ignore" id="data-registry-c-abi">
 <h1>Data registry C ABI<a class="headerlink" href="#data-registry-c-abi" title="Link to this heading">¶</a></h1>
-<p>The version 1 header is <code class="docutils literal notranslate"><span class="pre">rust/include/fsspec_data.h</span></code>. It includes Arrow’s
-<code class="docutils literal notranslate"><span class="pre">arrow/c/abi.h</span></code>. Wheels install the header as <code class="docutils literal notranslate"><span class="pre">fsspec_data/include/fsspec_data.h</span></code>;
-PyArrow supplies the Arrow header under <code class="docutils literal notranslate"><span class="pre">pyarrow.get_include()</span></code>. The Python extension owns the default registry and exposes a
-<code class="docutils literal notranslate"><span class="pre">fsspec_data.registry.v1</span></code> capsule as <code class="docutils literal notranslate"><span class="pre">fsspec_data.fsspec_data._registry_v1</span></code>. A Rust
-host can export its default registries with <code class="docutils literal notranslate"><span class="pre">registry_abi::export_registry()</span></code>.
-The registry does not add Arrow or table APIs to libfsspec.</p>
+<p>Native wheels ship <code class="docutils literal notranslate"><span class="pre">libfsspec_data</span></code> in <code class="docutils literal notranslate"><span class="pre">fsspec_data/lib</span></code>. It owns the default data
+registry. Python and native plugins share sources, sinks, codecs, schema resolvers,
+converters and view renderers. Filesystem operations use <code class="docutils literal notranslate"><span class="pre">libfsspec</span></code> from
+<code class="docutils literal notranslate"><span class="pre">fsspec-rs</span></code>, including asynchronous S3 reads. The two libraries have separate ABIs.</p>
+<section id="link-a-native-client">
+<h2>Link a native client<a class="headerlink" href="#link-a-native-client" title="Link to this heading">¶</a></h2>
+<p>Include <code class="docutils literal notranslate"><span class="pre">fsspec_data.h</span></code> and Arrow’s <code class="docutils literal notranslate"><span class="pre">arrow/c/abi.h</span></code>. For wheel installations,
+<code class="docutils literal notranslate"><span class="pre">fsspec_data.get_include()</span></code> and <code class="docutils literal notranslate"><span class="pre">pyarrow.get_include()</span></code> supply the include paths.
+Use <code class="docutils literal notranslate"><span class="pre">fsspec_data.get_library_dirs()</span></code> and <code class="docutils literal notranslate"><span class="pre">fsspec_data.get_libraries()</span></code> for linking.
+Keep the shared library on the runtime library search path.</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;fsspec_data.h&gt;</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">fsspec_data_abi_version</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">FSSPEC_DATA_ABI_VERSION</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">fsspec_data_handle</span><span class="w"> </span><span class="o">*</span><span class="n">registry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fsspec_data_registry_v1</span><span class="p">();</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">registry</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">registry</span><span class="o">-&gt;</span><span class="n">struct_size</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="o">*</span><span class="n">registry</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">fsspec_data_response</span><span class="w"> </span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+<span class="w">    </span><span class="n">registry</span><span class="o">-&gt;</span><span class="n">invoke</span><span class="p">(</span><span class="n">registry</span><span class="o">-&gt;</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="n">FSSPEC_DATA_SOURCES</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">uint8_t</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="s">"{}"</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+<span class="w">                     </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">out</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">out</span><span class="p">.</span><span class="n">error_kind</span><span class="p">;</span>
+<span class="w">    </span><span class="n">fsspec_data_response_release</span><span class="p">(</span><span class="o">&amp;</span><span class="n">out</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">status</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The registry pointer is borrowed until library unload. Never release it. Use
+<code class="docutils literal notranslate"><span class="pre">retain</span></code> for an owned reference. Native callers can initialize it before Python
+starts. Importing <code class="docutils literal notranslate"><span class="pre">fsspec_data</span></code> installs Python entry point discovery and exposes
+the same registry through the existing <code class="docutils literal notranslate"><span class="pre">fsspec_data.registry.v1</span></code> capsule.</p>
+<p>A standalone build with <code class="docutils literal notranslate"><span class="pre">cargo</span> <span class="pre">build</span> <span class="pre">--manifest-path</span> <span class="pre">rust/Cargo.toml</span> <span class="pre">-p</span> <span class="pre">fsspec_data_capi</span></code>
+uses an in-process filesystem registry. The wheel build enables <code class="docutils literal notranslate"><span class="pre">shared-fs</span></code> and
+links to <code class="docutils literal notranslate"><span class="pre">libfsspec</span></code>. Rust consumers linking to <code class="docutils literal notranslate"><span class="pre">libfsspec_data</span></code> can call
+<code class="docutils literal notranslate"><span class="pre">fsspec_data_sys::use_shared_registry()</span></code> once before registering providers.
+The consumer supplies the native linker search path and library. Direct builds
+(<code class="docutils literal notranslate"><span class="pre">HATCH_RS_LIBRARY_SOURCE=direct</span></code>) keep a private Rust registry and export the
+capsule without a separate data library.</p>
+</section>
 <section id="handles-and-ownership">
 <h2>Handles and ownership<a class="headerlink" href="#handles-and-ownership" title="Link to this heading">¶</a></h2>
 <p>A handle contains its ABI version, exact struct size, provider data, and <code class="docutils literal notranslate"><span class="pre">invoke</span></code>,
@@ -609,6 +648,17 @@ async source operations below preserve structured errors between batches.</p>
 </section>
 <section id="registry-and-factory-operations">
 <h2>Registry and factory operations<a class="headerlink" href="#registry-and-factory-operations" title="Link to this heading">¶</a></h2>
+<p>The following optional operations extend v1 without changing handle layouts.
+<code class="docutils literal notranslate"><span class="pre">GET_FACTORY</span></code> takes <code class="docutils literal notranslate"><span class="pre">[kind,</span> <span class="pre">protocol]</span></code> for a source or sink and returns an
+optional factory handle without discovery. The host can supply a child handle
+with <code class="docutils literal notranslate"><span class="pre">SET_DISCOVERY</span></code> and null arguments. Its <code class="docutils literal notranslate"><span class="pre">DISCOVER</span></code> callback takes
+<code class="docutils literal notranslate"><span class="pre">[kind,</span> <span class="pre">name,</span> <span class="pre">key]</span></code> and returns null. Kinds are <code class="docutils literal notranslate"><span class="pre">source</span></code>, <code class="docutils literal notranslate"><span class="pre">sink</span></code>, <code class="docutils literal notranslate"><span class="pre">codec</span></code>, <code class="docutils literal notranslate"><span class="pre">format</span></code>,
+<code class="docutils literal notranslate"><span class="pre">provider</span></code>, <code class="docutils literal notranslate"><span class="pre">converter</span></code> and <code class="docutils literal notranslate"><span class="pre">renderer</span></code>. Use source and target types for converters,
+facet and name for renderers, and an empty final key for other kinds.
+<code class="docutils literal notranslate"><span class="pre">IS_REGISTERED</span></code> accepts the same triple for codecs, schema formats and providers,
+converters and renderers. It checks explicit registrations without discovery.
+For schema providers and converters, <code class="docutils literal notranslate"><span class="pre">&quot;builtin&quot;:</span> <span class="pre">true</span></code> registers a fallback that
+explicit entries and discovered providers can override.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Handle</p></th>
@@ -1165,6 +1215,9 @@ initiates cleanup but may precede completion of a legacy callback.</p>
       <path class="fd-toc-track" fill="none" />
       <path class="fd-toc-thumb" fill="none" />
     </svg><ul class="fd-toc-list">
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#link-a-native-client">Link a native client</a>
+  </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#handles-and-ownership">Handles and ownership</a>
   </li>

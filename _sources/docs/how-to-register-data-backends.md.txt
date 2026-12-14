@@ -107,13 +107,18 @@ keep their original token types.
 
 ## Share registrations from an extension module
 
-Obtain the `_registry_v1` capsule from `fsspec_data.fsspec_data`, validate its name
+A Rust extension linked to `libfsspec_data` can call
+`fsspec_data_sys::use_shared_registry()` once at startup. This also works in a
+native process without Python.
+
+For a Python extension using the existing capsule interface, obtain the
+`_registry_v1` capsule from `fsspec_data.fsspec_data`, validate its name
 `fsspec_data.registry.v1`, and pass its borrowed `Handle` to the unsafe
 `registry_abi::install_shared_registry`. Install it once, before registering
 factories. Keep provider libraries loaded while their callbacks are reachable.
 
-Registration and lookup through the Rust free functions then use the owning
-fsspec-data extension. Local Rust registries remain independent. Python factories
+Registration and lookup through the Rust free functions then use the shared
+data registry. Local Rust registries remain independent. Python factories
 are callable from Rust, including factories discovered from entry points. Arrow
 schemas and batches cross this interface through Arrow C structures; connection
 options use string keys and values, and dynamic writer options/receipts use JSON.

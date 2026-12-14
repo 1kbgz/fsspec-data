@@ -1,0 +1,94 @@
+fsspec_data.tests.test_capi
+===========================
+
+.. py:module:: fsspec_data.tests.test_capi
+
+.. autoapi-nested-parse::
+
+   Exercise the installed libraries with Python, the legacy capsule and plain C.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_capi.pytestmark
+   fsspec_data.tests.test_capi.PROGRAM
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_capi.Handle
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_capi.test_capsule_uses_linked_registry
+   fsspec_data.tests.test_capi.test_manifest_uses_shared_filesystem
+   fsspec_data.tests.test_capi.test_standalone_registry
+
+
+Module Contents
+---------------
+
+.. py:data:: pytestmark
+
+.. py:class:: Handle
+
+   Bases: :py:obj:`ctypes.Structure`
+
+
+   Structure base class
+
+   Initialize self.  See help(type(self)) for accurate signature.
+
+
+   .. py:attribute:: _fields_
+
+
+.. py:function:: test_capsule_uses_linked_registry()
+
+.. py:function:: test_manifest_uses_shared_filesystem()
+
+.. py:data:: PROGRAM
+   :value: Multiline-String
+
+   .. raw:: html
+
+      <details><summary>Show Value</summary>
+
+   .. code-block:: python
+
+      """
+      #include <fsspec_data.h>
+      
+      int main(void) {
+          if (fsspec_data_abi_version() != FSSPEC_DATA_ABI_VERSION) return 1;
+          const struct fsspec_data_handle *registry = fsspec_data_registry_v1();
+          if (!registry || registry->struct_size != sizeof(*registry)) return 2;
+          void *owned = registry->retain(registry->data);
+          struct fsspec_data_response out = {0};
+          registry->invoke(owned, FSSPEC_DATA_CODECS, (const uint8_t *)"{}", 2, NULL, NULL, NULL, &out);
+          int failed = out.error_kind != 0 || out.payload.len <= 2;
+          fsspec_data_response_release(&out);
+          registry->release(owned);
+          return failed;
+      }
+      """
+
+   .. raw:: html
+
+      </details>
+
+
+
+.. py:function:: test_standalone_registry(tmp_path)
+

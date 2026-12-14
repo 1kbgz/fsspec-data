@@ -356,6 +356,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="tests/test_capi/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_capi</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="tests/test_cleanup/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_cleanup</span>
     </a>
@@ -2454,6 +2459,18 @@
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.__version__">__version__</a>
   </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.get_prefix">get_prefix()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.get_include">get_include()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.get_library_dirs">get_library_dirs()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.get_libraries">get_libraries()</a>
+  </li>
 </ul>
 </div>
   </div>
@@ -2813,6 +2830,18 @@
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.resolve_schema" title="fsspec_data.resolve_schema"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_schema</span></code></a>(value[, registry]) → ResolvedSchema | None</p></td>
 <td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.get_prefix" title="fsspec_data.get_prefix"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_prefix</span></code></a>() → str</p></td>
+<td><p>Installed package directory for native builds.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.get_include" title="fsspec_data.get_include"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_include</span></code></a>() → str</p></td>
+<td><p>Directory containing fsspec_data.h.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.get_library_dirs" title="fsspec_data.get_library_dirs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_library_dirs</span></code></a>() → list[str]</p></td>
+<td><p>Directories containing the bundled data library.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.get_libraries" title="fsspec_data.get_libraries"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_libraries</span></code></a>() → list[str]</p></td>
+<td><p>Link names for consumers of the shared registry.</p></td>
 </tr>
 </tbody>
 </table>
@@ -6405,6 +6434,30 @@ view does not show the same rows twice.</p>
 <span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">__version__</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'0.14.0'</span></em><a class="headerlink" href="#fsspec_data.__version__" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.get_prefix">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">get_prefix</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../../_modules/fsspec_data.html#get_prefix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.get_prefix" title="Link to this definition">¶</a></dt>
+<dd><p>Installed package directory for native builds.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.get_include">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">get_include</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../../_modules/fsspec_data.html#get_include"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.get_include" title="Link to this definition">¶</a></dt>
+<dd><p>Directory containing fsspec_data.h.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.get_library_dirs">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">get_library_dirs</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/fsspec_data.html#get_library_dirs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.get_library_dirs" title="Link to this definition">¶</a></dt>
+<dd><p>Directories containing the bundled data library.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="fsspec_data.get_libraries">
+<span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">get_libraries</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/fsspec_data.html#get_libraries"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.get_libraries" title="Link to this definition">¶</a></dt>
+<dd><p>Link names for consumers of the shared registry.</p>
+</dd></dl>
+
 </section>
 </section>
 
@@ -8369,6 +8422,18 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.__version__">__version__</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.get_prefix">get_prefix()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.get_include">get_include()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.get_library_dirs">get_library_dirs()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.get_libraries">get_libraries()</a>
   </li>
 </ul>
 
