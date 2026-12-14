@@ -674,13 +674,18 @@ checked when a successor is absent. They are not storage request deadlines.</p>
 </tbody>
 </table>
 <p><code class="docutils literal notranslate"><span class="pre">cancel()</span></code> and <code class="docutils literal notranslate"><span class="pre">close()</span></code> request cancellation; context exit calls <code class="docutils literal notranslate"><span class="pre">close()</span></code>. Cancellation
-wakes polling waits and is checked between reads. A synchronous storage call cannot be
+wakes the watcher and is checked between reads. A synchronous storage call cannot be
 interrupted. Properties and iteration serialize on the watcher; cancellation can be called
 from another thread. Errors propagate and terminate iteration without setting an end reason
 or advancing the last returned checkpoint. Resume can retry from that checkpoint.</p>
 <p>The watcher verifies encoded parts before decoding and skips parts before the saved progress.
-It does not switch to replacement data, infer event/array positions from row counts, watch
-filesystem notifications. Use <code class="docutils literal notranslate"><span class="pre">watch_async</span></code> for asynchronous iteration. Standalone scans remain pinned.
+On filesystems with native watches, including local and memory, a path notification
+wakes the watcher to check the next manifest before the polling interval expires.
+A second check immediately after subscribing catches commits during setup.
+The watcher still checks on a timer if events are missed or unavailable.
+S3 watches check the next manifest directly without listing directories.
+Only a validated successor can advance a watch.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">watch_async</span></code> for asynchronous iteration. Standalone scans remain pinned.
 The Rust equivalents are <code class="docutils literal notranslate"><span class="pre">watch::ManifestWatcher</span></code>, <code class="docutils literal notranslate"><span class="pre">WatchOptions</span></code>, <code class="docutils literal notranslate"><span class="pre">WatchPosition</span></code>,
 <code class="docutils literal notranslate"><span class="pre">WatchBatch</span></code>, and <code class="docutils literal notranslate"><span class="pre">WatchEnd</span></code>; Rust callers provide a stable non-secret source label.</p>
 </section>

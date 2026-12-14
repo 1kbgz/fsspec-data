@@ -95,14 +95,20 @@ After iteration ends, `end_reason` is one of:
 | `WatchEnd.REPLACED`     | A successor changed the table identity or deleted the table. |
 
 `cancel()` and `close()` request cancellation; context exit calls `close()`. Cancellation
-wakes polling waits and is checked between reads. A synchronous storage call cannot be
+wakes the watcher and is checked between reads. A synchronous storage call cannot be
 interrupted. Properties and iteration serialize on the watcher; cancellation can be called
 from another thread. Errors propagate and terminate iteration without setting an end reason
 or advancing the last returned checkpoint. Resume can retry from that checkpoint.
 
 The watcher verifies encoded parts before decoding and skips parts before the saved progress.
-It does not switch to replacement data, infer event/array positions from row counts, watch
-filesystem notifications. Use `watch_async` for asynchronous iteration. Standalone scans remain pinned.
+On filesystems with native watches, including local and memory, a path notification
+wakes the watcher to check the next manifest before the polling interval expires.
+A second check immediately after subscribing catches commits during setup.
+The watcher still checks on a timer if events are missed or unavailable.
+S3 watches check the next manifest directly without listing directories.
+Only a validated successor can advance a watch.
+
+Use `watch_async` for asynchronous iteration. Standalone scans remain pinned.
 The Rust equivalents are `watch::ManifestWatcher`, `WatchOptions`, `WatchPosition`,
 `WatchBatch`, and `WatchEnd`; Rust callers provide a stable non-secret source label.
 
