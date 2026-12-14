@@ -80,7 +80,10 @@ cleanup, including outstanding blocking calls. Dropping a watcher initiates
 cleanup without waiting. A cancelled close can be awaited again to finish cleanup.
 The batch byte limit excludes provider allocations and batches retained by callers.
 
-Array/event cursor mapping and filesystem notification fallbacks are not included.
+Manifest sources use [path notifications](manifest-tables.md) when the filesystem
+supports them. Local and memory filesystems provide these events. Without events,
+the watcher checks the next generation at the requested interval.
+Array/event cursor mapping is not included.
 
 ## Provider implementation
 

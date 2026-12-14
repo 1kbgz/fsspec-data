@@ -1,10 +1,11 @@
-//! Synchronous polling of row-oriented manifest tables, with resumable positions.
+//! Watch row-oriented manifest tables, with resumable positions.
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use arrow::array::RecordBatch;
 use arrow::datatypes::SchemaRef;
 use fsspec_rs::{ErrorKind, OperationError};
+use futures::FutureExt;
 use serde::{Deserialize, Serialize};
 
 use crate::manifest::{Checksum, ManifestReader, Selection, Snapshot};
@@ -60,7 +61,7 @@ pub struct WatchBatch {
 
 /// Reads the starting snapshot, then each successor in order without directory listing.
 /// Synchronous storage calls cannot be interrupted; cancellation is checked between calls
-/// and wakes polling waits. Errors terminate iteration and preserve the last checkpoint.
+/// and wakes notification and polling waits. Errors terminate iteration and preserve the last checkpoint.
 pub struct ManifestWatcher {
     reader: ManifestReader,
     snapshot: Arc<Snapshot>,
@@ -182,6 +183,8 @@ impl ManifestWatcher {
     }
 
     fn advance(&mut self) -> crate::Result<Option<WatchBatch>> {
+        let mut notifications = None;
+        let mut subscribe = true;
         loop {
             if self.cancellation.is_cancelled() {
                 self.stream = None;
@@ -220,6 +223,8 @@ impl ManifestWatcher {
                 .ok_or_else(|| error(ErrorKind::Invalid, "manifest generation overflow"))?;
             match self.reader.read(Selection::Generation(generation)) {
                 Ok(next) => {
+                    notifications = None;
+                    subscribe = true;
                     let next = Arc::new(next);
                     let n = next.manifest();
                     if n.namespace_id != m.namespace_id {
@@ -265,11 +270,33 @@ impl ManifestWatcher {
                         },
                         None => self.options.poll_interval,
                     };
-                    futures::executor::block_on(async {
-                        let cancel = self.cancellation.cancelled();
-                        futures::pin_mut!(cancel);
-                        futures::future::select(cancel, futures_timer::Delay::new(wait)).await;
+                    if subscribe {
+                        subscribe = false;
+                        notifications = self.reader.watch_generation(generation);
+                        if notifications.is_some() {
+                            // Publication may have raced the subscription.
+                            continue;
+                        }
+                    }
+                    let wake = futures::executor::block_on(async {
+                        let signal = async {
+                            match &notifications {
+                                Some(watch) => watch.next().await,
+                                None => std::future::pending().await,
+                            }
+                        };
+                        futures::select_biased! {
+                            _ = self.cancellation.cancelled().fuse() => None,
+                            _ = futures_timer::Delay::new(wait).fuse() => None,
+                            event = signal.fuse() => Some(event),
+                        }
                     });
+                    if let Some(event) = wake {
+                        // A directory event may let us subscribe to the file.
+                        // On notification failure keep probing on the timer.
+                        notifications = None;
+                        subscribe = matches!(event, Ok(Some(_)));
+                    }
                 }
                 Err(e) => return Err(e.into()),
             }

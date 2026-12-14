@@ -1,7 +1,7 @@
 [build-system]
 requires = [
     "hatchling",
-    "fsspec-rs>=0.5.0,<0.6",
+    "fsspec-rs>=0.6.0,<0.7",
     "hatch-rs>=0.6.1",
 ]
 build-backend = "hatchling.build"
@@ -34,7 +34,7 @@ classifiers = [
 
 dependencies = [
     "fsspec",
-    "fsspec-rs>=0.5.0,<0.6",
+    "fsspec-rs>=0.6.0,<0.7",
     "pyarrow",
 ]
 
@@ -52,7 +52,7 @@ develop = [
     "cibuildwheel",
     "codespell",
     "hatchling",
-    "fsspec-rs>=0.5.0,<0.6",
+    "fsspec-rs>=0.6.0,<0.7",
     "hatch-rs>=0.6.1",
     "mdformat",
     "mdformat-myst",

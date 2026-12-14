@@ -57,13 +57,13 @@ def test_async_watch_resumes_appends_finishes_and_replaces(tmp_path):
             assert pa.Table.from_batches([item.batch for item in items]).column("a").to_pylist() == list(range(2, 10))
             assert watch.end_reason is WatchEnd.IDLE_TIMEOUT
             checkpoint = watch.position
-        async with await table.watch_async(start=checkpoint, poll_interval=0.01) as watch:
+        async with await table.watch_async(start=checkpoint, poll_interval=60) as watch:
             pending = asyncio.create_task(anext(watch))
             await asyncio.sleep(0.02)
             with table.open_writer(batch().schema, mode="replace") as replacement:
                 replacement.write_batch(batch(100), expected_position=0, key="replacement")
             with pytest.raises(StopAsyncIteration):
-                await asyncio.wait_for(pending, 1)
+                await asyncio.wait_for(pending, 4)
             assert watch.end_reason is WatchEnd.REPLACED
             assert watch.position == checkpoint
         replacement = table.open_writer(batch().schema, mode="append")
@@ -154,6 +154,30 @@ def test_invalid_async_limits(tmp_path, argument, value):
             await table.watch_async(**{argument: value})
         with pytest.raises(ValueError):
             await table.watch_async(deadline=float("nan"))
+
+    asyncio.run(run())
+
+
+def test_async_s3_watch_polls_only_the_next_manifest(s3_store):  # noqa: F811
+    table, state, _ = s3_store
+    writer = publish(table)
+
+    async def run():
+        async with await table.watch_async(poll_interval=0.02) as watch:
+            assert (await anext(watch)).batch.num_rows == 5
+            state["requests"] = []
+            pending = asyncio.create_task(anext(watch))
+
+            async def wait_for_probes():
+                while len(state["requests"]) < 2:
+                    await asyncio.sleep(0.01)
+
+            await asyncio.wait_for(wait_for_probes(), 5)
+            assert {key for _, key, _ in state["requests"]} == {"/test/table/manifests/00000000000000000001/manifest.json"}
+            writer.finish()
+            with pytest.raises(StopAsyncIteration):
+                await asyncio.wait_for(pending, 5)
+            assert watch.end_reason == WatchEnd.COMPLETE
 
     asyncio.run(run())
 
