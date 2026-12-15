@@ -1,6 +1,6 @@
 [package]
 name = "fsspec_data_sys"
-version = "0.14.0"
+version = "0.15.0"
 authors = ["the fsspec-data authors <dev@1kbgz.com>"]
 edition = "2021"
 readme = "../../README.md"
@@ -9,4 +9,4 @@ repository = "https://github.com/1kbgz/fsspec-data"
 description = "Rust bindings to the shared libfsspec_data registry"
 
 [dependencies]
-fsspec_data = { path = "..", version = "0.14.0" }
+fsspec_data = { path = "..", version = "0.15.0" }

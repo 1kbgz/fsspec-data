@@ -1398,7 +1398,7 @@ dependencies = [
 
 [[package]]
 name = "fsspec_data"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "arrow",
  "arrow-avro",
@@ -1427,7 +1427,7 @@ dependencies = [
 
 [[package]]
 name = "fsspec_data_capi"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "fsspec_capi",
  "fsspec_data",
@@ -1437,7 +1437,7 @@ dependencies = [
 
 [[package]]
 name = "fsspec_data_sys"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "fsspec_data",
 ]
