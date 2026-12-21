@@ -1,7 +1,7 @@
 # How to connect a batch producer or consumer
 
 Use an Arrow schema and bounded record batches as the boundary between `fsspec-data` and an
-integrating package. Keep discovery, query planning, and rendering in their owning package.
+integrating package. Keep discovery, query planning, and rendering in the packages responsible for them.
 
 ## Declare the format and schema contract
 
@@ -37,7 +37,7 @@ finally:
     stream.cancel()
 ```
 
-Set `byte_limit` to reject decoded batches above a cumulative Arrow-memory budget. Cancel
+Set `byte_limit` to reject decoded batches once their combined Arrow memory exceeds a budget. Cancel
 the stream when the consumer stops early.
 
 ## Filter a source before applying limits
@@ -67,16 +67,16 @@ finally:
     stream.cancel()
 ```
 
-The limit counts matching rows. `status` is available to the filter but is omitted from
-output. Set `row_offset` on the request to skip matching rows. See the
+The limit counts only matching rows. The filter can use `status`, but it is omitted from
+output because it is not in `columns`. Set `row_offset` on the request to skip matching rows. See the
 [request reference](api.md#structured-scan-requests) for supported scalar types and
 null behavior.
 
 For a custom source, keep its existing scan methods: the inherited `scan_request`
 validates the schema, requests required columns, and evaluates the filter locally.
 Override `scan_request` only when the backend can preserve the complete request's
-semantics. Apply residual predicates before any offset or limit; skipping impossible
-Parquet row groups alone does not satisfy the filter.
+semantics. Apply residual predicates before any offset or limit. Skipping Parquet row
+groups that cannot match is not enough to satisfy the filter.
 
 ## Split backend and local filtering
 
@@ -91,7 +91,7 @@ local_filter = plan.residual
 ```
 
 Validate the original request against the source schema first. Send `backend_filter`
-to the backend and retain columns needed by `local_filter` in its output. Apply the
+to the backend, and keep the columns needed by `local_filter` in the backend output. Apply the
 local filter before the request's row offset, final projection and output limits.
 Return `False` from `accepts_exact_filter` for an expression that can only narrow a read,
 such as a Parquet statistics check. See the
@@ -152,7 +152,7 @@ asyncio.run(consume())
 
 For an S3-compatible endpoint, pass flat options such as
 `storage_options={"endpoint_url": "http://minio:9000", "region": "us-east-1"}`.
-Credentials follow fsspec-rs's options and environment defaults.
+Credentials are resolved from fsspec-rs options and environment defaults.
 
 Cancel the consuming asyncio task to stop pending reads. If you manage the stream without
 an async context manager, await `stream.aclose()` in a `finally` block. See the
@@ -176,7 +176,7 @@ async def consume(fs, path):
 ```
 
 Alternatively, call `await scan_parquet_async(path, fs=fs, columns=["order_id", "amount"])`.
-Keep the filesystem open until its scans finish. The scan closes its own file, and uses
+Keep the filesystem open until its scans finish. The scan closes its own file and uses
 the filesystem's existing credentials and configuration. Sync-only filesystems raise
 `NotImplementedError`. Check the [file provider contract](api.md#python-asynchronous-parquet-scans)
 when implementing an async filesystem.
@@ -201,9 +201,9 @@ async def consume():
             print(second.identity == identity)
 ```
 
-The comparison is true when the pinned ETag/size and request are unchanged. Scans share
-raw ranges within the source while decoding their results independently. Recreate the source after changing credentials or effective
-permissions. See the [source reference](api.md#configured-s3-parquet-sources) for ownership,
+The comparison is true when the pinned ETag/size and request are unchanged. Scans on
+the same source share raw byte ranges but decode their results independently. Recreate
+the source after changing credentials or effective permissions. See the [source reference](api.md#configured-s3-parquet-sources) for ownership,
 shared I/O budgets and shutdown behavior.
 
 Set `cache_bytes` on the source to bound pending and retained shared data:
@@ -220,11 +220,11 @@ python -m pytest benchmarks --benchmark-json=benchmark.json
 ```
 
 The four cases compare cold and warm scans with caching enabled and disabled. Each round
-uses a fresh source; warm-cache setup runs outside the timed region. The benchmark checks
+uses a fresh source, and warm-cache setup runs outside the timed region. The benchmark checks
 row counts and checksums. HEAD/GET counts and transferred bytes for each measured round
 are stored in `extra_info.requests_per_round` alongside standard pytest-benchmark timing
 results, so benched can import the JSON. Local timing includes decoding, HTTP server and
-coalescing overhead; use your deployment for latency measurements.
+coalescing overhead, so measure latency on your deployment.
 
 ## Filter an asynchronous scan
 
@@ -245,7 +245,7 @@ async with await scan_parquet_async(
         consume(batch)
 ```
 
-Put columns and offsets in the request, leaving output limits and execution budgets on
+Put columns and offsets in the request, and pass output limits and execution budgets to
 the scan call. The offset skips ten matching rows. Parquet scans fetch filter columns and
 skip row groups and indexed pages whose statistics prove there are no matches.
 They evaluate predicate columns before decoding output columns for matching rows. For
@@ -281,5 +281,5 @@ for batch in source.scan("orders.parquet", request=request):
 ```
 
 This example requires a UTC timestamp column and a decimal `amount` column. Conversion to
-the column's unit or scale must be exact. See [typed literal rules](api.md#structured-scan-requests)
+the column's unit or scale must be exact. See the [typed literal rules](api.md#structured-scan-requests)
 for supported types and validation.

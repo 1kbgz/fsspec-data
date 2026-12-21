@@ -45,13 +45,13 @@ with TemporaryDirectory() as directory:
     assert next(pinned.scan("2026-01-01")).to_pydict() == {"price": [100]}
 ```
 
-Put your preferred member first. The first complete candidate wins. If all
-candidates are incomplete, the first candidate wins. A date pin selects its
+Put your preferred member first, because the union selects the first complete
+candidate, or the first candidate if none is complete. A date pin selects its
 member regardless of completeness and uses an exclusive end date. Pins require
 `YYYY-MM-DD` partition names and disjoint ranges.
 
 Listing the union uses the supplied catalog keys and opens no snapshots. The
-first successful resolution of each partition selects its generation. Subsequent
+first successful resolution of each partition selects its generation, and later
 scans of that partition use the same snapshot. To see new members, partitions
 or publications, construct a new union with updated catalogs. Different
 partitions can resolve at different times. To reopen a specific saved manifest
@@ -61,13 +61,13 @@ for that catalog entry.
 Read `stream.resolution` in Python or decode the JSON under
 `fsspec_data.partition_resolution` in Arrow schema metadata. Both identify the
 partition, member, generation, completeness and selection reason. The annotation
-is present on empty results and projected batches. The union reserves this
-metadata key. Use non-secret member labels.
+is also present on empty results and projected batches. The union reserves this
+metadata key. Because member labels appear in it, do not use secrets as labels.
 
 A missing partition on its pinned member raises `FileNotFoundError`. If an
 opener needed to select a member fails, the partition read raises that error.
-If a selected member fails during a scan, the caller receives the failure.
-Other partitions can still be read. Register a configured union with the
+If a selected member fails during a scan, the caller receives the failure,
+but other partitions can still be read. Register a configured union with the
 [shared data-source registry](how-to-register-data-backends.md) to read it
 from a Rust extension.
 
@@ -109,4 +109,5 @@ Use a filter on `_partition` to prune dates and a filter on a table column to
 filter the selected snapshots. By default the first published day in the window supplies the
 Arrow schema. Pass the stored columns’ schema with `schema=` to skip that
 lookup and read empty intervals with the same types. Stored schemas
-must agree and leave the three origin column names available.
+must match each other and must not contain columns named `_partition`, `_member` or
+`_generation`.

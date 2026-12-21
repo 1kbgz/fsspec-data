@@ -37,7 +37,7 @@ DEFAULT_CONVERTERS.convert(
 )
 ```
 
-Use the converter API rather than `DataViewFileSystem.open()` for Zarr because a Zarr hierarchy
+Use the converter API for Zarr instead of `DataViewFileSystem.open()`, because a Zarr hierarchy
 contains multiple metadata and chunk objects.
 
 ## Register a converter through an entry point
@@ -69,8 +69,8 @@ Register that object in the package's `pyproject.toml`:
 geotiff-xarray = "my_package.converters:GEOTIFF_TO_XARRAY"
 ```
 
-Installed entry points are discovered on the first lookup without an explicit route. Keep optional heavy
-imports inside the converter handler so loading its descriptor remains inexpensive. Route
+Installed entry points are loaded the first time a lookup requests a route that is not registered explicitly. Keep optional heavy
+imports inside the converter handler so loading its descriptor stays cheap. Route
 names are case-insensitive. Duplicate source-target routes raise an error instead of selecting
 one by installation order.
 

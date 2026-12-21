@@ -20,7 +20,7 @@ with sink.open_writer(batch.schema) as writer:
 ```
 
 Bind the sink to the read source's canonical table path. Declare only the modes you want
-this application to offer; the backend still checks permissions, schema, and table state:
+this application to offer. The backend still checks permissions, schema, and table state:
 
 ```python
 fs = SQLiteDatabaseFileSystem(database="app.sqlite")
@@ -40,7 +40,7 @@ with view.sink("orders.parquet").open_writer(batch.schema, mode="append") as wri
     writer.write_batch(batch, expected_position=2, key="next-batch")
 ```
 
-Clean context exit commits and closes; it does not mark the table complete. Keep the same key
+A clean exit from the context commits and closes the writer but does not mark the table complete. Keep the same key
 and expected position when retrying the same batch. If publication reports an unknown outcome,
 retain the writer and its recovery token and use the backend's recovery operation before replay.
 See the [shared writer contract](api.md#shared-sink-interfaces).
@@ -58,8 +58,8 @@ assert result.column("id").to_pylist() == [1, 2, 1, 2]
 ```
 
 For a new logical destination, call `source.sink(logical_path)` with an exact binding before
-its first publication. A data view resolves existing read nodes, so it cannot yet resolve a
-rendering of that missing table. Refresh the source and view after creating it.
+its first publication. A data view resolves only existing read nodes, so it cannot resolve a
+rendering of the table until the table exists. Refresh the source and view after creating it.
 
 Apply the same binding pattern to a configured Kafka or manifest sink when its read source
 exposes the matching logical table. Configure required Kafka metadata topics and retention

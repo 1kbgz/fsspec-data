@@ -24,13 +24,13 @@ Selections map dimension names to one of these JSON objects:
 
 | Selection                                              | Meaning                                              |
 | ------------------------------------------------------ | ---------------------------------------------------- |
-| `{"kind": "all"}`                                      | All indices; also the default for omitted dimensions |
+| `{"kind": "all"}`                                      | All indices. Also the default for omitted dimensions |
 | `{"kind": "range", "start": 0, "stop": 10, "step": 2}` | Half-open range with a positive step                 |
 | `{"kind": "indices", "indices": [3, 1, 3]}`            | Indices in requested order, including duplicates     |
 | `{"kind": "coordinates", "values": [100, 200]}`        | Exact coordinate matches in requested order          |
 
 Selection preserves rank. A single selected index produces a dimension of size
-one. Unknown dimensions, negative indices, out-of-bounds indices, zero/negative
+one. Unknown dimensions, negative indices, out-of-bounds indices, zero or negative
 steps, missing labels, and ambiguous duplicate coordinate labels are errors.
 Python also accepts slices, integers, and lists of indices. Coordinate values
 use exact JSON scalar equality, without implicit string or numeric coercion.
@@ -38,8 +38,8 @@ use exact JSON scalar equality, without implicit string or numeric coercion.
 `ArrayReadOptions` defaults to `max_elements=16777216` and `max_bytes=67108864`.
 Both must be positive. Limits apply to the selected output, counting boolean
 values as one byte. Zarr additionally checks each encoded read and decoded chunk
-against the byte limit. Coordinate reads have the same byte limit and the default
-element limit. Metadata reads also use the byte limit. These limits do not bound
+against the byte limit. Coordinate reads use the same byte limit and the default
+element limit, and metadata reads also use the byte limit. These limits do not bound
 process memory: selection bookkeeping, Arrow buffers, metadata, and codec
 allocations can require additional memory. These limits apply to both synchronous
 and asynchronous reads.
@@ -49,7 +49,7 @@ and asynchronous reads.
 `ZarrDataSource(source, root="")` reads a Zarr hierarchy through another source's
 seekable raw files. `FileDataSource` supplies those files from an fsspec backend.
 The Rust constructor takes `Arc<dyn DataSource>` and a root path. Array paths are
-relative to this root; `""` selects the root array or group. Dot path components
+relative to this root, and `""` selects the root array or group. Dot path components
 and backslashes are rejected.
 
 ```python
@@ -63,7 +63,7 @@ block = source.read_array("temperature", {"time": slice(0, 24)})
 values = block.to_numpy()
 ```
 
-The native implementation uses `zarrs`; the Python `zarr` package is not required
+The native implementation uses `zarrs`, so the Python `zarr` package is not required
 at runtime. It supports regular chunk grids in Zarr v3 and v3-compatible Zarr v2
 metadata. Enabled codecs include bytes, Blosc, gzip, Zstandard, transpose, CRC32C,
 and indexed sharding. Unsupported codecs and data types return errors.
@@ -92,7 +92,7 @@ filters on a table scan do not become array selections. For versioned local writ
 `await source.read_array_async(path, selection, max_elements=..., max_bytes=..., deadline=...)`
 returns an `ArrayBlock` with the same shape, order and limits as `read_array`.
 The optional deadline uses the caller's asyncio loop clock. Expiration raises
-`TimeoutError`. Cancelling the awaiting task discards its result.
+`TimeoutError`. Canceling the awaiting task discards its result.
 
 ```python
 block = await source.read_array_async("measurements", {"date": [2, 0], "field": slice(1, 4)})
@@ -117,7 +117,7 @@ NumPy is an optional dependency, available through `fsspec-data[arrays]`.
 `arrow.fixed_shape_tensor` extension. Its storage is a `FixedSizeList` of the
 array's values, with shape and dimension names in extension metadata. Schema
 metadata preserves coordinates. `from_tensor` rejects null tensors and nonidentity
-permutations; transposed tensors must first be made row-major.
+permutations, so transposed tensors must first be made row-major.
 
 `to_table` provides a wide tabular view: leading dimensions become rows and the
 last dimension becomes columns named `__array_0`, `__array_1`, … . Scalars have
@@ -130,7 +130,7 @@ the array. Projection or filtering can invalidate this round trip.
 pivots coordinate columns into a dense array. Each axis retains the coordinate
 order of first appearance. The input must contain a complete Cartesian grid
 with exactly one row per coordinate tuple. Missing or duplicate tuples are
-errors; no aggregation or fill is performed.
+errors, because no aggregation or fill is performed.
 
 The [data registry C ABI](data-registry-c-abi.md#array-operations) transports the
 same array description and Arrow tensor representation between providers.
