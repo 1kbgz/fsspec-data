@@ -3,8 +3,8 @@
 Use `ManifestTable` to publish Parquet batches and reopen a saved version. Install
 `fsspec-data` and use a new local directory for this example. For S3, replace the path
 with `s3://bucket/prefix` and pass `storage_options` to the constructor. The store must
-provide atomic create-if-absent and consistent reads; deployment certification remains
-separate from this API.
+provide atomic create-if-absent and consistent reads. Certifying a deployment is a
+separate step from using this API.
 
 ## Publish batches
 
@@ -23,10 +23,10 @@ assert saved.num_rows == 2
 assert not saved.complete
 ```
 
-A clean context exit commits the data and closes the writer. An exception aborts its
-unpublished work. Earlier commits remain visible. Use a stable request key when retrying
-a batch, with its original expected position; the writer acknowledges an identical retry
-without appending it twice.
+A clean context exit commits the data and closes the writer. If the block raises an
+exception, the writer aborts its unpublished work, but earlier commits remain visible.
+When retrying a batch, reuse its request key and original expected position. The writer
+acknowledges an identical retry without appending the batch twice.
 
 ## Append and finish
 
@@ -49,9 +49,10 @@ reordered columns with matching types, use `schema_policy="projection"`. A faile
 conversion leaves the position and retry key available for a corrected batch.
 
 Use `commit()` for intermediate checkpoints and `finish()` when the table is complete.
-Checkpoint `PublicationReceipt.progress` after success. `writer.position` also includes
-unpublished rows and is not a durable checkpoint. A complete table rejects appends;
-`mode="replace"` starts new table contents while retaining old saved versions.
+After a successful publication, save `PublicationReceipt.progress` as your checkpoint.
+`writer.position` also counts unpublished rows, so it is not a durable checkpoint. A
+complete table rejects appends. `mode="replace"` starts new table contents and keeps the
+old saved versions.
 
 ## Read a saved version
 
@@ -66,15 +67,16 @@ assert old_rows == [{"value": [10, 20]}]
 assert sum(batch.num_rows for batch in latest.scan()) == 3
 ```
 
-Snapshots remain pinned after subsequent publications. Scans read only listed parts,
-one at a time, verifying their checksums before decoding. Set `max_part_bytes` when
-constructing the table to cap encoded part reads. Use `batch_size`, `row_limit`, and
-`byte_limit` to bound scan output; decoder allocations are not a process memory cap.
-Cancel a scan with `stream.cancel()` if stopping early.
+A snapshot stays pinned to its version when later publications arrive. A scan reads
+only the parts listed in the manifest, one at a time, and verifies each checksum before
+decoding. Set `max_part_bytes` when constructing the table to cap encoded part reads.
+Use `batch_size`, `row_limit`, and `byte_limit` to bound scan output. These options do
+not cap memory allocated by the decoder. To stop early, cancel the scan with
+`stream.cancel()`.
 
 ## Watch appended rows and save a checkpoint
 
-Read existing rows and wait for subsequent commits with `watch()`. Save each position
+Read existing rows and wait for later commits with `watch()`. Save each position
 after processing its batch:
 
 ```python
@@ -94,16 +96,16 @@ if reason == WatchEnd.REPLACED:
     print("Table replaced; start a new watch when ready to read the replacement.")
 ```
 
-Reopen the same table and pass the saved position to resume after a restart. Make your
-processing and checkpoint storage durable together if duplicate side effects are unacceptable.
+Reopen the same table and pass the saved position to resume after a restart. If duplicate
+side effects are unacceptable, make processing and checkpoint storage durable together.
 For an incomplete table, use an idle timeout or call `watcher.cancel()` from another thread
-to stop waiting. See [watch reference](manifest-tables.md#tablewatcher) for end reasons and limits.
+to stop waiting. See the [watch reference](manifest-tables.md#tablewatcher) for end reasons and limits.
 
 ## Recover an uncertain publication
 
 Persist the current recovery token before each `commit()` or `finish()`. The token changes
-after successful publication. Store it with the table URL and the configuration needed to
-reopen that source; it does not contain credentials.
+after successful publication. The token does not contain credentials, so store it with the
+table URL and the configuration needed to reopen that source.
 
 ```python
 from pathlib import Path
@@ -121,22 +123,22 @@ token = RecoveryToken.from_json(Path("pending.json").read_text())
 receipt = ManifestTable("recoverable-events").recover(token)
 ```
 
-If observation reports `error.kind == "unknown_outcome"`, the request may still complete.
-Use `table.recover(token, retry=True)` to resubmit the exact saved candidate. Pass the original
-`SinkOptions` as `options=` if changing default limits. With a live writer, use
+If `recover(token)` reports `error.kind == "unknown_outcome"`, the request may still complete.
+Use `table.recover(token, retry=True)` to resubmit the exact saved candidate. If you changed the
+default limits, pass the original `SinkOptions` as `options=`. With a live writer, use
 `writer.resolve(retry=True)` so its in-memory state also advances. Retrying recovery does
-not append rows again. A competing winner raises `conflict`.
+not append rows again. If a competing writer published first, recovery raises `conflict`.
 
 `finish()` may return a successful receipt with `marker_error` when the manifest was published
-but `_SUCCESS` could not be written. The table is complete; `table.recover(receipt.recovery)`
-retries marker repair. See [manifest table reference](manifest-tables.md) for limits,
+but `_SUCCESS` could not be written. The table is still complete, and `table.recover(receipt.recovery)`
+retries the marker repair. See [manifest table reference](manifest-tables.md) for limits,
 error attributes, and recovery behavior.
 
 ## Delete a table and keep its saved versions
 
 For an existing table at `archived-events`, pass the generation you intend to retire.
-A successful deletion publishes a
-tombstone. Readers looking up the current table receive `FileNotFoundError`.
+A successful deletion publishes a tombstone, after which readers looking up the current
+table receive `FileNotFoundError`.
 Readers pinned to an earlier generation can finish their scans.
 
 ```python
@@ -155,8 +157,8 @@ zero and continues the generation sequence.
 
 ## Remove files left by failed writes
 
-Create one collector and keep it between scheduled sweeps. Choose a retention interval
-for failed-write files; this example uses one day:
+Create one collector and keep it between scheduled sweeps. Choose how long to keep
+failed-write files before deleting them. This example uses one day:
 
 ```python
 collector = table.orphan_collector(retention_seconds=24 * 60 * 60)
@@ -169,8 +171,8 @@ report = collector.collect(dry_run=False)
 print(report.deleted)
 ```
 
-The first sweep starts retention for each observed orphan. Dry runs track retention but
-delete nothing. Recreating the collector restarts that clock. Keep using the same table
+The first sweep starts the retention clock for each orphan found. Dry runs track
+retention but delete nothing, and recreating the collector restarts the clock. Keep using the same table
 path and storage configuration, and reserve its namespace for table writers.
 
 Only files targeting an already published generation can be removed. If a failed writer
@@ -179,8 +181,8 @@ generation. Cleanup never publishes a generation itself. Saved versions, their p
 and winning recovery descriptors remain available, including versions before replacement.
 
 If validation or listing fails, correct the reported error and repeat the sweep. A deletion
-failure can leave some eligible files removed; repeating the sweep is safe and restarts
-retention for the remaining files. See [cleanup limits](manifest-tables.md#orphancollector)
+failure can remove some eligible files and leave others. Repeating the sweep is safe and
+restarts retention for the remaining files. See [cleanup limits](manifest-tables.md#orphancollector)
 when a table exceeds the default history or entry budget.
 
 ## Check publication and cleanup on a deployment
@@ -198,18 +200,18 @@ For an S3-compatible server, include `endpoint_url` and configure credentials fo
 server. For an NFS mount, set the URL to an absolute mounted directory and omit S3 options.
 The test creates a unique table directory, checks two competing writers, replaces the table,
 collects the losing writer's files, reopens a saved version, and checks recovery. Published
-test tables remain under the prefix; remove that disposable prefix when finished.
+test tables stay under the prefix, so remove the prefix when finished.
 
 Record the client and server versions, endpoint configuration, and mount options with the
-results. Also test interrupted requests and server restarts on the intended deployment;
-passing these client checks does not establish power-loss durability or cross-host NFS
+results. Also test interrupted requests and server restarts on the intended deployment,
+because passing these client checks does not establish power-loss durability or cross-host NFS
 visibility. Local or simulated results do not certify another store.
 
 ## Accept a sink in a batch producer
 
 Annotate the destination with `DataSink` when its configuration is supplied by a caller.
-Pass its writer to producer code through `DataWriter`. Keep recovery handling with the caller
-that knows the backend's token type:
+Pass its writer to producer code through `DataWriter`. Leave recovery handling to the caller,
+which knows the backend's token type:
 
 ```python
 from pathlib import Path
@@ -276,9 +278,10 @@ async with await snapshot.scan_async(request=request, row_limit=100) as batches:
         print(batch.to_pydict())
 ```
 
-The offset and limit count matching rows across parts. Use the same request with
-`snapshot.scan(request=request)` for synchronous reads. Keep the snapshot when comparing `stream.identity` between scans. Local snapshots on one
-`ManifestTable` also compare consistently across sync and async scans. Each async S3
+The offset and limit count only matching rows, across all parts. Use the same request
+with `snapshot.scan(request=request)` for synchronous reads. To compare `stream.identity`
+between scans, run them from the same snapshot. Local snapshots on one `ManifestTable`
+also compare consistently across sync and async scans. Each async S3
 snapshot has a separate client and source identity.
 Part checksums are verified even when a filter excludes all rows in a fetched part.
 
@@ -298,10 +301,10 @@ async with await table.watch_async(start=start, idle_timeout=10) as watcher:
 print(watcher.end_reason)
 ```
 
-Inspect `end_reason` before restarting a watch. If it is `WatchEnd.REPLACED`, explicitly
-choose whether to read the replacement table without the old position. A deadline raises
-`TimeoutError`; task cancellation raises `asyncio.CancelledError`. Resume either from the
-last position saved after successful processing. Use an async context manager or await
+Inspect `end_reason` before restarting a watch. If it is `WatchEnd.REPLACED`, the old position
+does not apply, so decide whether to start a new watch on the replacement table. A deadline
+raises `TimeoutError`, and task cancellation raises `asyncio.CancelledError`. In either
+case, resume from the last position saved after successful processing. Use an async context manager or await
 `aclose()` when stopping early so outstanding reads finish cleanup.
 
 Set `max_part_bytes` on the table to bound encoded parts and `max_batch_bytes` on the
@@ -340,6 +343,6 @@ generation before retrying. For an unknown publication outcome, pass the error's
 `recovery_token` to `table.recover`.
 
 Old generations keep their original parts, so compaction preserves pinned reads
-and uses additional storage. The replacement starts a new table identity. Take new watch
-checkpoints for the replacement. Producer retry keys from the old table belong
-to its original identity.
+and uses additional storage. The replacement has a new table identity, so take new watch
+checkpoints for it. Producer retry keys from the old table apply only to the old
+identity.

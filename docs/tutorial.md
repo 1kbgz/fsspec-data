@@ -70,7 +70,7 @@ plan = InterchangeRequest(
 print(plan.mappings)
 ```
 
-The first field reports a `runtime_checked` cast; the second passes through unchanged.
+The first field reports a `runtime_checked` cast, and the second passes through unchanged.
 
 ## Consume bounded batches
 

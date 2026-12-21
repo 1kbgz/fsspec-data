@@ -8,8 +8,8 @@ dataframe, or user-interface responsibilities.
 
 Three independently located inputs define one interchange request: data source A, provided
 schema B, and requested schema C. B describes how to interpret A. C describes the columns and
-types the consumer wants. A projection is the logical mapping from B to C; conversion is the
-physical decoding and encoding around that mapping.
+types the consumer wants. A projection is the logical mapping from B to C, and conversion is
+the physical decoding and encoding around that mapping.
 
 ```mermaid
 flowchart LR
@@ -50,23 +50,23 @@ reference uses only its own storage or registry credentials. Once B and C are Ar
 schemas, planning is pure: it validates the requested projection without reading A. Execution
 then decodes, applies that stable plan batch by batch, and encodes the requested representation.
 
-## Why resource converters sit beside Arrow codecs
+## Why resource converters are separate from Arrow codecs
 
-Arrow batches are the right boundary for tabular, single-object formats. They are not a
-lossless universal representation for every data model. An Xarray dataset can contain
-N-dimensional variables, named dimensions, coordinates, and attributes, while a Zarr group
-is a hierarchy of metadata and chunk objects rather than one seekable file.
+Arrow batches are the right boundary for tabular, single-object formats, but they cannot
+represent every data model without loss. An Xarray dataset can contain N-dimensional
+variables, named dimensions, coordinates, and attributes, while a Zarr group is a hierarchy
+of metadata and chunk objects instead of one seekable file.
 
 Forcing those resources through the file-codec path would either flatten model semantics or
-pretend a multi-object store is one file. The converter registry therefore provides a sibling
-route. A converter owns the semantics of its source and target types and may return an object,
-write a store, or use Arrow internally when that is appropriate. Entry-point discovery lets
+pretend a multi-object store is one file. The converter registry therefore provides a separate
+route. A converter is responsible for the semantics of its source and target types and may
+return an object, write a store, or use Arrow internally when that is appropriate. Entry-point discovery lets
 integration packages add routes without adding their dependencies or release cadence to
 `fsspec-data`.
 
-`DataViewFileSystem` is the façade for tabular conversion, of one file or of a whole
+`DataViewFileSystem` is the facade for tabular conversion, of one file or of a whole
 backend. Explicit sink bindings let the built-in table renderings decode writes into Arrow
-batches; raw files pass writes to the wrapped filesystem. Native resource conversion uses
+batches, while writes to raw files go directly to the wrapped filesystem. Native resource conversion uses
 `ConverterRegistry` directly because its output may not satisfy a file-like `open()` contract.
 
 ## Arrow is the internal boundary
@@ -83,7 +83,7 @@ integration enters through Rust or PyArrow.
 ## Planning precedes execution
 
 External schema references are resolved to Arrow schemas before planning begins.
-Resolution may read another filesystem or registry and records schema provenance; it is
+Resolution may read another filesystem or registry, and it records schema provenance. It is
 separate from planning and finishes before any source data is read.
 
 JSON Schema resolution translates only structural type information. Arrow schemas do not
@@ -113,11 +113,11 @@ for scans and previews.
 
 ## Package responsibilities remain narrow
 
-- Database libraries own connections, discovery, SQL, predicate pushdown, and
+- Database libraries handle connections, discovery, SQL, predicate pushdown, and
   database-to-Arrow mapping.
-- Dataframe integrations own expression translation and local fallback execution.
-- Browsers own pagination, rendering, and request lifecycles.
-- `fsspec-data` owns schema resolution, projections, format conversion, casts, and
+- Dataframe integrations handle expression translation and local fallback execution.
+- Browsers handle pagination, rendering, and request lifecycles.
+- `fsspec-data` handles schema resolution, projections, format conversion, casts, and
   interchange limits.
 
 These boundaries keep backend-specific semantics close to each backend and make the
@@ -138,5 +138,5 @@ boundary.
 schema plan batch by batch, and writes encoded output directly into a seekable spooled file. This bounds
 intermediate transport memory without changing the filesystem contract: `_open()` still
 completes conversion before returning the spool, and `info()` may perform a complete
-conversion to determine output size. Individual format writers may also buffer internally;
-in particular, Parquet can defer encoded output until `finish`.
+conversion to determine output size. Individual format writers may also buffer internally.
+For example, Parquet can defer encoded output until `finish`.

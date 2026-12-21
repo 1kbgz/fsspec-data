@@ -14,14 +14,14 @@ Constructor parameters:
 - `target_protocol: str | None` and `target_options: dict | None`: build the wrapped
   filesystem.
 - `fs: AbstractFileSystem | None`: an existing wrapped filesystem. If it is a `DataSource`,
-  the view uses its `describe`; otherwise it wraps it in `FileDataSource`.
+  the view uses its `describe`. Otherwise the view wraps it in `FileDataSource`.
 - `source: DataSource | None`: a data source to view directly instead of a filesystem.
 - `mapping`: the forms to show for each facet. Defaults to `DEFAULT_MAPPING`.
 - `renderers: ViewRendererRegistry | None`: registry for metadata, schema, and index
-  forms. Defaults to `DEFAULT_VIEW_RENDERERS`; see [view renderers](view-renderers.md).
-- `provided_schema`: the schema to decode CSV and JSONL sources with instead of inferring
-  one, and to check self-describing sources against: a `pyarrow.Schema`, nested schema
-  options, or a schema reference.
+  forms. Defaults to `DEFAULT_VIEW_RENDERERS`. See [view renderers](view-renderers.md).
+- `provided_schema`: the schema used to decode CSV and JSONL sources instead of inferring
+  one, and against which self-describing sources are checked. It can be a `pyarrow.Schema`,
+  nested schema options, or a schema reference.
 - `requested_schema`: the output schema, in the same forms. Defaults to the source schema.
 - `schema_policy: SchemaPolicy | str`: reconciliation policy. Defaults to `exact`.
 - `renames`, `defaults`, `drop`, `casts`: field operations passed to
@@ -32,8 +32,9 @@ Constructor parameters:
   Defaults to 8 MiB.
 
 The schema options apply to every table the view converts, and a table's schema file shows
-the converted schema. `converts` is true when any schema option is set. With any of them set, a conversion to the source's own format replaces
-the native file of the same name. After a table is converted, `provided_schema_provenance`
+the converted schema. The view's `converts` property is true when any schema option is set.
+With any of them set, a conversion to the source's own format replaces the native file of
+the same name. After a table is converted, `provided_schema_provenance`
 and `requested_schema_provenance` describe the resolved schema sources without exposing
 storage options.
 
@@ -41,7 +42,7 @@ Raw files are writable when the view has a wrapped filesystem. Opening a raw fil
 `"wb"`, `"ab"`, or `"xb"` opens the node's path on the wrapped filesystem, and `rm_file`
 removes it. A new name under a directory of the view maps to the same name under that
 directory's node, including parents the view does not list, such as a new key prefix in a
-`kafka+records` topic; the wrapped filesystem decides whether it can create them. Closing a
+`kafka+records` topic. The wrapped filesystem decides whether it can create them. Closing a
 written file clears the view's cached listings and sizes. Removing a rendered file or writing
 metadata, schema, or index entries raises `PermissionError`. Table renderings using the built-in codecs
 accept [encoded writes](#encoded-table-writes) when the logical node has an explicit sink
@@ -50,20 +51,20 @@ binding. A view built from a `source` alone can use these bindings but cannot wr
 Nested schema options have a `fields` list. Each field has `name`, `type`, and optional
 `nullable` keys. String types use PyArrow aliases such as `int64`, `string`, and
 `timestamp[ms]`. Schema references can be `SchemaRef` values, URL strings, or mappings with
-`url`, optional `format`, and optional `storage_options`; see
+`url`, optional `format`, and optional `storage_options`. See
 [Schema and converter reference](resources.md).
 
 `fs`, `target_protocol`, and `source` are mutually exclusive.
 
 `DEFAULT_MAPPING` is
 `{"table": ["raw", "parquet"], "raw": ["raw"], "metadata": ["json"], "schema": ["json"], "index": ["json"]}`.
-A mapping shows only the facets it names. For a node named `N` (a table's native suffix is
+A mapping shows only the facets listed in it. For a node named `N` (a table's native suffix is
 dropped, so `orders.csv` gives `orders`):
 
 | Facet      | Forms                                                     | Rendered as                                       |
 | ---------- | --------------------------------------------------------- | ------------------------------------------------- |
 | children   | always                                                    | directory `N/`                                    |
-| `table`    | `raw`, `arrow`, `parquet`, `csv`, `jsonl`, `avro`, `json` | `N.parquet`, ...; `raw` keeps the native file     |
+| `table`    | `raw`, `arrow`, `parquet`, `csv`, `jsonl`, `avro`, `json` | `N.parquet`, ... (`raw` keeps the native file)    |
 | `raw`      | `raw`                                                     | the file unchanged, for nodes that are not tables |
 | `metadata` | `json`                                                    | `N.metadata.json`                                 |
 | `schema`   | `json`                                                    | `N.schema.json`, for tables                       |
@@ -72,28 +73,28 @@ dropped, so `orders.csv` gives `orders`):
 A table format equal to the node's native format is not repeated when `raw` is listed. The
 root's metadata and index use an empty name: `.metadata.json` and `.json`. An index has one
 row per child with its `name` and metadata. A schema file holds `fields`, each with `name`,
-PyArrow `type`, and `nullable`, the same shape a requested schema accepts. `json` forms are
-indented JSON; a table rendered as `json` is a list of row objects.
+PyArrow `type`, and `nullable`, the same shape accepted for a requested schema. `json` forms
+are indented JSON, and a table rendered as `json` is a list of row objects.
 
 Two nodes that render the same name in one directory raise `ValueError` when the directory is
-listed. A name that no listing returns is resolved by describing the node it would come from,
-so unlisted backend paths still open.
+listed. A name not returned by any listing is resolved by describing the node that would
+produce it, so unlisted backend paths still open.
 
-`ls` reports `None` as the size of files that are not rendered yet; `info` renders a file to
-find its size. Listings are cached on the instance until `invalidate_cache()`; instances are
-not shared between calls.
+`ls` reports `None` as the size of files that are not rendered yet, and `info` renders a file
+to find its size. Listings are cached on the instance until `invalidate_cache()` is called.
+Instances are not shared between calls.
 
 ### `resolve(path)`
 
-Returns the `ViewEntry` a view path renders: `name`, the source `node`, `facet` (`children`,
+Returns the `ViewEntry` rendered at a view path: `name`, the source `node`, `facet` (`children`,
 `table`, `raw`, `metadata`, `schema`, or `index`), `form` (`dir`, `raw`, or a format), and
 `url`, the node's URL on the wrapped filesystem when the view wraps one.
 
 ## `DataFormat`
 
 Identifies an interchange encoding. Values are `arrow`, `parquet`, `csv`, `jsonl`, and
-`avro`. `arrow` denotes an Arrow IPC stream. `jsonl` denotes line-delimited JSON records.
-`avro` denotes an Avro object container file.
+`avro`. `arrow` is an Arrow IPC stream, `jsonl` is line-delimited JSON records, and `avro`
+is an Avro object container file.
 
 ## `SchemaPolicy`
 
@@ -166,7 +167,7 @@ Methods:
 
 ### `cancel()`
 
-Cancels the stream. Its next iteration raises `RuntimeError`; later iterations stop.
+Cancels the stream. The next iteration raises `RuntimeError`, and later iterations stop.
 
 ### `collect()`
 
@@ -204,9 +205,9 @@ Returns `DecodedBatchStream`.
 Parameters:
 
 - `data: bytes | bytearray | memoryview | BinaryIO`: encoded input. File-like inputs must
-  return `bytes` from `read`; Parquet inputs must also support `seek`.
-- `schema: pyarrow.Schema | None`: required for CSV and JSONL; optional for Arrow IPC and
-  Parquet.
+  return `bytes` from `read`, and Parquet inputs must also support `seek`.
+- `schema: pyarrow.Schema | None`: required for CSV and JSONL and optional for Arrow IPC
+  and Parquet.
 - `batch_size: int`: maximum rows yielded in one batch. Must be greater than zero.
 - `row_offset: int`: nonnegative number of source rows to skip before applying output limits.
 - `row_limit: int | None`: maximum total rows yielded. The last batch is sliced as needed.
@@ -214,16 +215,16 @@ Parameters:
   batches. Exceeding it raises `ValueError`.
 
 `columns: Sequence[str] | None` selects top-level fields by name. `None` returns all
-fields; an empty sequence returns zero-column batches with their row counts preserved.
+fields, and an empty sequence returns zero-column batches with their row counts preserved.
 Requested order and duplicate names are preserved, including nested fields selected by
 their top-level name. Unknown names raise `ValueError`. Schema and field metadata are
-preserved. Parquet reads only the selected column chunks; other codecs project decoded
+preserved. Parquet reads only the selected column chunks, and other codecs project decoded
 batches. Row and byte limits apply after skipping rows and projecting columns. An offset
 at or beyond the end, or a zero row limit, returns an empty stream with its selected schema.
 
 Parquet selects only row groups intersecting the requested row interval, then applies the
-remaining offset and limit inside the decoder. Metadata is still read; excluded row groups
-and column chunks are not read. Boundary row groups may read complete column chunks. Other
+remaining offset and limit inside the decoder. Metadata is still read, but excluded row groups
+and column chunks are not. Boundary row groups may read complete column chunks. Other
 formats skip decoded rows. This selection does not include predicate or page-index pruning.
 
 ### `decode_batches(...)`
@@ -235,13 +236,13 @@ errors match `iter_batches`.
 
 Returns a `pyarrow.Schema` inferred from the start of an encoded source, for decoding CSV or
 JSONL without a provided schema. `max_records` limits how many records are read. Set
-`truncated` when `sample` is the first bytes of a larger source; inference then ignores
+`truncated` when `sample` is the first bytes of a larger source. Inference then ignores
 the partial record after the last newline.
 
 CSV inference reads a header row and infers integers, floats, booleans, dates, timestamps,
 and strings. JSONL inference also infers lists and nested objects. Later records may not
 fit an inferred schema, in which case decoding raises `ValueError`. Other formats raise
-`ValueError`; Arrow IPC and Parquet carry their own schema. Rust exposes the same operation
+`ValueError`. Arrow IPC and Parquet files store their own schema. Rust exposes the same operation
 as `Codec::infer_schema(sample, max_records, truncated)`.
 
 ## Rust `CodecReader`
@@ -265,12 +266,13 @@ column chunks before decoding. Existing `decode_reader` implementations remain v
 row-offset selection. `ScanSelection { columns: Option<Vec<String>>, row_offset: usize }`
 defaults to all columns and offset zero. `StreamOptions.row_limit` limits rows after the
 offset. Existing codecs inherit a fallback through `decode_reader` or
-`decode_reader_columns`; Parquet prunes row groups and applies offset/limit while decoding.
+`decode_reader_columns`, and Parquet prunes row groups and applies the offset and limit while
+decoding.
 Both existing Parquet entry points also push their row limit into the decoder.
 
 `DecodedStream::new_with_offset(schema, source, options, cancellation, row_offset)`
-skips decoded rows before enforcing output limits. Cancellation is checked while skipping;
-skipped rows do not count toward row or byte limits.
+skips decoded rows before enforcing output limits. Cancellation is checked while skipping,
+and skipped rows do not count toward row or byte limits.
 
 ## Rust `CodecWriter`
 
@@ -316,24 +318,25 @@ for unknown values and `NotImplementedError` when a known format has no register
 Arrow IPC preserves input batch boundaries up to `batch_size`. Parquet preserves schema and
 row order but may select different output batch boundaries. CSV writes a header row. CSV
 and JSONL require an explicit decode schema because neither encoding stores a complete
-Arrow schema. Avro files carry their schema in the file header.
+Arrow schema. Avro files store their schema in the file header.
 
 ## Rust Avro values
 
 `AvroValueDecoder` decodes individual Avro values, such as message payloads, rather than
 container files. `AvroValueDecoder::new(schema, framing, batch_size)` takes the reader
-schema as Avro JSON. `AvroFraming::Unframed` expects bare datums written with that schema;
+schema as Avro JSON. `AvroFraming::Unframed` expects bare datums written with that schema.
 `AvroFraming::Confluent(writers)` expects the Confluent wire format and holds the writer
 schema for each schema ID. Values written with older writer schemas resolve to the reader
 schema. `push(value)` decodes exactly one value, and `flush()` returns every row pushed
 since the previous flush.
 
 `AvroValueEncoder::new(schema, schema_id)` encodes each row of a batch as one value. With a
-schema ID the values use the Confluent wire format; without one they are bare datums.
-`schema()` returns the Arrow schema rows must have, which is also the schema values decode to.
+schema ID the values use the Confluent wire format, and without one they are bare datums.
+`schema()` returns the Arrow schema required for rows, which is also the schema to which values
+decode.
 
-`avro_arrow_schema(schema)` returns the Arrow schema that values with an Avro schema decode
-to. Python exposes it through the `avro-schema` schema format.
+`avro_arrow_schema(schema)` returns the Arrow schema to which values with an Avro schema
+decode. Python exposes it through the `avro-schema` schema format.
 
 ## `InterchangeRequest`
 
@@ -356,7 +359,7 @@ Schema references are `SchemaRef` values, URL strings, or mappings with `url`, `
 ### `plan()`
 
 Resolves schema references, validates registered source and target codecs, and returns
-`InterchangePlan`. Resolution may read the schema documents; planning reads no source data.
+`InterchangePlan`. Resolution may read the schema documents, but planning reads no source data.
 
 ## `InterchangePlan`
 
@@ -486,7 +489,7 @@ stream = source.scan("events.parquet", request=request, row_limit=1_000)
 
 The returned stream applies the complete query in this order:
 
-1. Evaluate the filter; only rows where it is true survive.
+1. Evaluate the filter and keep only rows for which it is true.
 1. Skip `row_offset` matching rows.
 1. Project `columns`, preserving order, duplicates and empty projections.
 1. Apply output row and byte limits.
@@ -494,7 +497,7 @@ The returned stream applies the complete query in this order:
 Filter-only columns are read but excluded from projected output. `columns=None` retains
 all columns. Existing `scan`, `scan_columns`, `scan_selected`, `ScanSelection` and
 `StreamOptions` signatures and meanings are unchanged. In particular, `scan_selected`
-continues to skip source rows; a filtered `ScanRequest` skips matching rows.
+continues to skip source rows, while a filtered `ScanRequest` skips matching rows.
 
 Filters use these JSON shapes:
 
@@ -508,9 +511,10 @@ Filters use these JSON shapes:
 | Disjunction   | `{"op": "or", "filters": [expression, expression]}`                       |
 
 Comparisons are `eq`, `ne`, `lt`, `le`, `gt` and `ge`. A range is a conjunction of
-comparisons. Empty `and` is true; empty `or` and empty `in` are false. Null comparisons
-yield unknown, and `and`/`or` use three-valued logic. Unknown rows are excluded. Null
-literals in comparisons or membership are rejected; null tests are explicit.
+comparisons. An empty `and` is true, and an empty `or` or `in` is false. Comparisons with
+null yield unknown, and `and`/`or` use three-valued logic. Rows that evaluate to unknown are
+excluded. Null literals in comparisons or membership tests are rejected. Use `is_null` or
+`is_not_null` to test for nulls.
 
 Comparisons support signed/unsigned Arrow integers, booleans, float64 and UTF-8 strings
 (including large and view arrays). Literals must match the column's type and range.
@@ -520,8 +524,8 @@ are equal, NaN compares unequal to finite values, and ordered NaN comparisons ar
 NaN/infinite literals are rejected. Strings use binary ordering without locale collation.
 Dates, timestamps and decimals use typed JSON literals described below.
 Float32, time-of-day, duration, interval, binary, dictionary and nested comparisons are not
-yet supported; null tests work on these types. Unsupported expressions/types and missing or ambiguous
-filter fields raise `ValueError` before iteration, including for an empty output limit.
+yet supported, though null tests work on these types. Unsupported expressions/types and missing or ambiguous
+filter fields raise `ValueError` before iteration, even when the output row limit is zero.
 Source errors propagate, and schema changes between batches fail the scan.
 
 Typed literals are JSON objects in the `value` of a comparison or the `values` of `in`:
@@ -529,12 +533,12 @@ Typed literals are JSON objects in the `value` of a comparison or the `values` o
 | Column type                                     | Literal example                                                                     | Rules                                                                                                                                                           |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Date32 / Date64                                 | `{"type": "date", "value": "2026-12-04"}`                                           | Valid calendar date in `YYYY-MM-DD` form. Date64 literals represent midnight.                                                                                   |
-| Timestamp                                       | `{"type": "timestamp", "value": 1796342400000000, "unit": "us", "timezone": "UTC"}` | Signed 64-bit epoch ticks. Unit is `s`, `ms`, `us` or `ns`. The timezone label must equal the column's label; omit it or use `null` for a timezone-free column. |
+| Timestamp                                       | `{"type": "timestamp", "value": 1796342400000000, "unit": "us", "timezone": "UTC"}` | Signed 64-bit epoch ticks. Unit is `s`, `ms`, `us` or `ns`. The timezone label must equal the column's label. Omit it or use `null` for a timezone-free column. |
 | Decimal32 / Decimal64 / Decimal128 / Decimal256 | `{"type": "decimal", "value": "12.3400"}`                                           | Fixed-point string with an optional sign. No exponent, whitespace, NaN, infinity or JSON floating-point value.                                                  |
 
 Timestamp units may differ when rescaling is exact and fits the column's range. There is
-no wall-clock parsing or timezone conversion. Bind literals to the source's decoded schema;
-Parquet may normalize timestamp units and timezone metadata when reading a file.
+no wall-clock parsing or timezone conversion. Bind literals to the source's decoded schema,
+because Parquet may normalize timestamp units and timezone metadata when reading a file.
 Decimal literals must fit the column's precision and scale without rounding, including
 negative scales. Extra trailing zeros are accepted. Typed literals are not coerced into
 strings or numeric columns. Invalid literals fail when opening the scan, even with a zero
@@ -548,24 +552,25 @@ Native Parquet file scans use row-group statistics to skip groups that cannot ma
 Signed-integer, boolean, exact UTF-8, date, timestamp and decimal bounds support pruning.
 Temporal bounds must match the decoded units: DATE days convert to Date64 milliseconds,
 while annotated INT64 timestamps require the same unit as the decoded column. Unannotated
-INT64 Date64 columns use milliseconds. INT96 and timestamp unit mismatches keep their rows.
+INT64 Date64 columns use milliseconds. Groups with INT96 timestamps or mismatched timestamp
+units are not pruned.
 Decimal bounds require matching precision and scale, valid signed values, and exact bounds.
 INT32, INT64, BYTE_ARRAY and FIXED_LEN_BYTE_ARRAY decimal storage follow the
 [Parquet logical type encoding](https://github.com/apache/parquet-format/blob/master/LogicalTypes.md#decimal).
 Decimal byte bounds longer than 32 bytes are ignored. Known null counts can prune null tests
-and all-null groups. Missing, deprecated, inexact or unsupported bounds
-keep the group; float and unsigned bounds are conservatively ignored. `and` can prune
-when any child cannot match; `or` prunes only when no child can match. Surviving rows
-always receive the full filter check. Statistics pruning is not acceptance of a filter
-as completely evaluated.
+and all-null groups. A group with missing, deprecated, inexact or unsupported bounds
+is not pruned, and float and unsigned bounds are conservatively ignored. An `and` can prune
+a group when any child cannot match, and an `or` prunes only when no child can match. Rows
+in groups that are not pruned always receive the full filter check. Statistics pruning does
+not count as complete evaluation of a filter.
 
 Filtered scans load optional page indexes and use `RowSelection` to skip pages within
-surviving groups. Page pruning supports signed-integer, boolean, date, timestamp and decimal
+the remaining groups. Page pruning supports signed-integer, boolean, date, timestamp and decimal
 bounds, plus known null counts. Decimal pages support INT32, INT64 and full-width
 FIXED_LEN_BYTE_ARRAY bounds. Variable-length decimal page bounds are ignored because page
 indexes cannot certify their exactness. String, float and unsigned page bounds are ignored.
-Missing indexes fall back to row-group pruning. Conjunctions intersect possible row ranges; disjunctions union them,
-including when columns have different page boundaries.
+Missing indexes fall back to row-group pruning. Conjunctions intersect the possible row ranges, and disjunctions
+take their union, including when columns have different page boundaries.
 
 The decoder reads predicate columns first and evaluates the complete filter with
 Parquet's `RowFilter`. It then decodes output columns for matching rows. Offset indexes
@@ -575,11 +580,11 @@ decoded twice. Output offsets and limits count matching rows, and unfiltered sca
 not load page indexes.
 
 Default source and codec implementations evaluate filters locally. Registered codecs
-retain their own decoding behavior; the built-in Parquet optimization is used only while
+keep their own decoding behavior, and the built-in Parquet optimization is used only while
 the built-in codec is selected. Sink-bound sources delegate structured scans to their
 wrapped source. Shared C ABI source handles negotiate structured-scan support and forward
-supported filters. Older providers retain exact host-side filtering; unsupported typed
-terms remain residual before offset and limits. See the
+supported filters. For older providers the host applies the filter exactly. Unsupported
+typed terms stay in the residual filter, which runs before the offset and limits. See the
 [C ABI contract](data-registry-c-abi.md#structured-scan-negotiation). Async Parquet and manifest snapshot scans
 accept the same requests through the APIs below.
 Consumer adapters can translate their predicates into requests without changing source
@@ -589,7 +594,7 @@ Rust exports `ScanRequest`, `FilterExpr` and `Comparison`. Requests use the same
 representation. `DataSource::scan_request(path, &request, options, cancellation)` executes
 the request. `Codec::decode_reader_request` accepts a seekable reader, optional schema,
 request, options and cancellation. `ParquetCodec::decode_ranges_request` accepts the same
-range callback as `decode_ranges`. `ScanRequest::validate` checks a full input schema;
+range callback as `decode_ranges`. `ScanRequest::validate` checks a full input schema.
 `ScanRequest::apply` performs local filtering over an unrestricted `DecodedStream`.
 Callers of `apply` must not apply row/byte limits or discard filter columns upstream.
 
@@ -598,8 +603,8 @@ Callers of `apply` must not apply row/byte limits or discard filter columns upst
 `FilterPlan(filter, accepts)` partitions a structured filter. `accepts(expression)` returns
 `True` only when the backend can evaluate the complete expression exactly. The plan's
 `accepted` and `residual` properties return copied expressions or `None`. Inputs are copied,
-and callback exceptions propagate. Planning validates expression syntax, not source field
-types; schema validation remains part of opening the scan.
+and callback exceptions propagate. Planning validates expression syntax but not source field
+types, which are checked when the scan opens.
 
 When the callback rejects a nonempty `and`, planning recursively partitions its children.
 An `or` is accepted or rejected as a complete expression. Empty junctions retain their
@@ -617,7 +622,7 @@ A plan does not execute filters or modify a scan's limits automatically.
 Directories have `CHILDREN` and `METADATA`. Files have `RAW` and `METADATA`, plus `TABLE` when
 `DataFormat.from_path` recognizes the suffix. CSV and JSONL schemas are inferred from the
 first `sample_size` bytes. Python metadata is the filesystem's `info()` without `name` and
-`type`, and without `size` for directories; values that are not JSON scalars become strings.
+`type`, and without `size` for directories. Values that are not JSON scalars become strings.
 Rust metadata holds `size` for files, `created` and `mtime` in seconds since the Unix epoch
 when known, and the filesystem's extra fields as strings.
 
@@ -642,14 +647,14 @@ not bound compressed row-group buffers.
 Rust file sources use `FileSystem::read_ranges`. Python file sources use the typed
 `read_ranges` API when available, otherwise fsspec's `cat_ranges(..., on_error="raise")`.
 With a validator from the first footer read, subsequent footer and data requests use
-`Match` against that validator. Native S3 therefore rejects object changes during a scan;
-Python preserves the filesystem's `ConflictError`, and Rust returns
+`Match` against that validator. Native S3 therefore rejects object changes during a scan.
+Python propagates the filesystem's `ConflictError`, and Rust returns
 `InterchangeError::Operation`. Results already yielded before a later conflict remain
 visible to the caller. Sources without validators provide no snapshot guarantee.
 
 Fetching remains synchronous to callers. Parquet's batch-range interface delegates
 request concurrency and size limits to the filesystem. Cancellation stops subsequent
-fetches and batches; it does not interrupt a synchronous request already in progress.
+fetches and batches but does not interrupt a synchronous request already in progress.
 `Codec.iter_batches` with a file-like object retains its existing seekable-reader path.
 
 `DataFormat.from_path(path)` (Rust: `DataFormat::from_path`) maps `.arrow`, `.ipc`,
@@ -661,7 +666,7 @@ anything else.
 `Node.writable` is the set of facets with explicitly supported writes. Existing constructors
 leave it empty. Python accepts `Node(path, facets, native_format=None, *, writable=())` and
 requires writable facets to also appear in `facets`. Rust `Node::new` initializes an empty
-`BTreeSet`; Rust struct literals must provide the new `writable` field. A marker describes
+`BTreeSet`, and Rust struct literals must provide the new `writable` field. A marker describes
 backend support, not permissions, deployment certification, or whether a mode can succeed
 against the current table state.
 
@@ -675,36 +680,36 @@ operations such as recovery after reopening.
 `SinkDataSource(source, sinks)` adds explicit table sink bindings to a read source. `sinks`
 maps canonical logical node paths to `SinkBinding` objects and is copied into an immutable
 mapping. The adapter adds `Facet.TABLE` to a described table's `writable` set only when that
-canonical path has a binding. It replaces inherited table write markers with its own bindings;
-other facet markers are preserved. Reads, selection pushdown, and asynchronous scan options
+canonical path has a binding. It replaces inherited table write markers with its own bindings
+and preserves other facet markers. Reads, selection pushdown, and asynchronous scan options
 delegate directly to the original source.
 
 `source.sink(path)` returns the configured binding without opening a writer. Existing nodes
 must offer a table facet. Aliases resolve through `describe(path)` to the canonical node path.
 For a missing path, only an exact binding can open a create writer. Bound but unpublished
-paths are not added to read listings. Permission and backend failures are propagated rather
-than treated as missing destinations. Unbound paths raise `NotImplementedError`; the base
+paths are not added to read listings. Permission and backend failures propagate and are not
+treated as missing destinations. Unbound paths raise `NotImplementedError`, and the base
 Python `DataSource.sink` also raises `NotImplementedError`.
 
 Rust provides `SinkBinding<S>`, with `modes()` and `inner()` accessors, and
 `SinkDataSource<S>::new(Arc<dyn DataSource>, BTreeMap<String, SinkBinding<S>>)`. The optional
 `WritableDataSource` trait has an associated `Sink: DataSink` and `sink(path)` method. The
-read-only `DataSource` trait remains object-safe; Rust callers retain a typed writable source
+read-only `DataSource` trait remains object-safe, so Rust callers keep a typed writable source
 to open writers with backend-specific options and receipts. A Rust binding rejects unsupported
-modes with an `OperationError` whose kind is `ErrorKind::NotSupported`. A catalog uses one concrete sink type; heterogeneous
+modes with an `OperationError` whose kind is `ErrorKind::NotSupported`. A catalog uses one concrete sink type. Heterogeneous
 sink erasure and registry dispatch are separate APIs.
 
 `DataViewFileSystem.sink(view_path)` resolves a table rendering, or a native raw alias of a
 table, to the source's configured sink. The logical table must advertise `Facet.TABLE` in
 `Node.writable`. Metadata, schema, index, directory, and unbound entries raise `PermissionError`.
-This method returns a sink; it does not decode encoded-file writes or apply the view's schema
+This method only returns a sink. It does not decode encoded-file writes or apply the view's schema
 conversions and read limits to input batches. Input schemas and positions belong to the logical
 destination. Rendered-file `open(..., "wb")` and `open(..., "ab")` use the encoded write contract below.
 
 A returned writer is the backend's original object, so publication does not invalidate read
 caches automatically. Refresh the view and any backend caches before reading after publication,
-including uncertain outcomes. Keep the writer and recovery token when a publication raises;
-bindings do not retry, reopen, or abort an uncertain commit on the caller's behalf.
+including uncertain outcomes. Keep the writer and recovery token when a publication raises,
+because bindings do not retry, reopen, or abort an uncertain commit on the caller's behalf.
 
 See [use a table sink through a data view](how-to-bind-sinks.md) for a SQLite example. There is
 no protocol factory or automatic inference of transactional table writes from filesystem
@@ -715,16 +720,16 @@ no protocol factory or automatic inference of transactional table writes from fi
 `DataViewFileSystem.open(path, "wb" | "ab", **options)` returns an `EncodedTableFile` for an
 existing Arrow IPC, Parquet, CSV, JSONL, or Avro table rendering whose logical node advertises
 a writable table facet.
-`wb` opens the bound sink in `replace` mode; `ab` opens it in `append` mode. Unsupported sink
+`wb` opens the bound sink in `replace` mode, and `ab` opens it in `append` mode. Unsupported sink
 modes fail before accepting input. Each handle accepts one complete encoded file. Append
-decodes that file and appends its rows; it does not concatenate Parquet bytes or CSV headers.
+decodes that file and appends its rows. It does not concatenate Parquet bytes or CSV headers.
 New logical destinations must first be created through their configured sink.
 
 The handle stages sequential binary writes, spilling to a temporary file before a write
 would exceed the view's `spool_max_size`. It decodes batches on `commit()` or `close()` and
 publishes once after decoding succeeds. `flush()` only flushes staged bytes. A direct
 `with view.open(...)` commits on clean exit and discards on an exception. Garbage collection
-also discards buffered input. Publication calls `commit`, never `finish`; the table remains open.
+also discards buffered input. Publication calls `commit`, never `finish`, so the table remains open.
 
 The generic `fsspec.open(...)` / `fsspec.core.OpenFile` wrapper calls `close()` without forwarding
 context exceptions, so it can publish even when its surrounding block fails. Exception-driven
@@ -737,13 +742,13 @@ Parquet, Arrow IPC streams, and Avro object container files must match it throug
 schema plan. CSV requires a UTF-8 header matching destination field names and order and
 decodes values with the destination schema. JSONL uses that schema with strict field checking:
 unexpected fields, including inside structs and lists, fail instead of being discarded.
-Missing nullable fields become null; missing or null non-nullable fields fail. The ordinary
+Missing nullable fields become null, and missing or null non-nullable fields fail. The ordinary
 JSONL read codec retains its existing permissive field selection behavior. A rendered `.json`
 array is not a JSONL codec and does not accept writes. Arrow IPC file-format input is not an
 IPC stream, and trailing bytes after an IPC stream are rejected. Avro uploads validate block
-counts, sizes, and sync markers before decoding; an incomplete final block fails even if the
+counts, sizes, and sync markers before decoding. An incomplete final block fails even if the
 ordinary Avro read decoder would accept it as end of file. Schema-converted views
-reject writes; their read transformations are not inverted. View `row_limit` and `byte_limit`
+reject writes because their read transformations are not inverted. View `row_limit` and `byte_limit`
 do not truncate input. The view's positive `batch_size` controls decoding.
 
 Additional `open` keyword arguments:
@@ -752,34 +757,34 @@ Additional `open` keyword arguments:
 | ------------------- | ------------------------- | ------------------------------------------------------------------------ |
 | `max_input_bytes`   | 64 MiB                    | Maximum encoded bytes accepted by one handle.                            |
 | `max_batch_bytes`   | 8 MiB                     | Maximum Arrow buffer size for a decoded/planned batch before submission. |
-| `key`               | Generated UUID            | Application upload identity; explicit keys require `expected_position`.  |
-| `expected_position` | Writer's opening position | Starting row position; explicit positions require `key`.                 |
+| `key`               | Generated UUID            | Application upload identity. Explicit keys require `expected_position`.  |
+| `expected_position` | Writer's opening position | Starting row position. Explicit positions require `key`.                 |
 | `sink_options`      | `None`                    | Backend options passed unchanged to `open_writer`.                       |
 
 Limits and `spool_max_size` must be positive integers. Input overflow or decoding/schema/batch
 errors abort pending work. Backend writer limits still apply. Arrow/codec internal allocations
-can exceed the batch limit before the decoded batch is checked; these are not total process
-memory limits. Seek/update writes and non-row progress units are unsupported.
+can exceed the batch limit before the decoded batch is checked, so these limits do not cap total
+process memory. Seek/update writes and non-row progress units are unsupported.
 
 For an append retry after reopening, `key`, `expected_position`, encoded bytes, format, and
 `batch_size` must remain identical. Derived batch keys include the complete input digest and
 batch segmentation. Changed nonempty retries at the original position conflict instead of
 appending an extra suffix. Empty uploads produce no batch receipts. Replacement retries use
-the original writer's recovery operation; `wb` rejects explicit key/position pairs.
+the original writer's recovery operation, and `wb` rejects explicit key/position pairs.
 
 The handle exposes `key`, `expected_position`, the original `writer`, `recovery_token`, and
-`receipt` (initially `None`). A successful `commit()` returns the backend publication receipt;
-repeated commits return the same receipt. `close()` is idempotent. `discard()` aborts buffered
-input; it cannot discard an unresolved publication. A failed publication attaches `write_handle`
+`receipt` (initially `None`). A successful `commit()` returns the backend publication receipt,
+and repeated commits return the same receipt. `close()` is idempotent. `discard()` aborts buffered
+input but cannot discard an unresolved publication. A failed publication attaches `write_handle`
 and `recovery_token` to the original exception. The handle stops accepting bytes and retains
-its writer. `resolve(retry=False)` delegates to that writer without decoding or resending input;
-`retry=True` requests the backend's recovery retry. No automatic replay occurs.
+its writer. `resolve(retry=False)` delegates to that writer without decoding or resending input,
+and `retry=True` requests the backend's recovery retry. No automatic replay occurs.
 
 Publication and uncertain outcomes clear view caches and call `source.invalidate_cache(path)`.
-Python `DataSource` provides a default no-op cache hook; `SinkDataSource` forwards it to the
-wrapped source; `FileDataSource` forwards it to its filesystem. Cached sources must implement this hook. A cleanup/cache failure after a
-successful publication exposes `publication_receipt` and `write_handle` on the exception;
-the handle remains committed and cannot publish again. Direct writers obtained from `sink()`
+Python `DataSource` provides a default no-op cache hook. `SinkDataSource` forwards it to the
+wrapped source, and `FileDataSource` forwards it to its filesystem. Cached sources must implement this hook. A cleanup/cache failure after a
+successful publication exposes `publication_receipt` and `write_handle` on the exception.
+The handle remains committed and cannot publish again. Direct writers obtained from `sink()`
 still require caller-managed cache refresh.
 
 See [write table files through a data view](how-to-write-view-files.md).
@@ -792,37 +797,37 @@ an opened write session. Both names are exported from Python `fsspec_data` and t
 Python defines structural protocols: `DataSink[Options, Writer]` and
 `DataWriter[BatchReceipt, PublicationReceipt, RecoveryToken]`. Implementations need no base
 class or registration. `ManifestTable` satisfies `DataSink[SinkOptions, TableWriter]`, and its
-existing `TableWriter` satisfies the writer protocol. Runtime `isinstance` checks only
-interface shape; they do not certify idempotency, durability, or backend correctness.
+existing `TableWriter` satisfies the writer protocol. A runtime `isinstance` check tests
+only the interface shape. It does not certify idempotency, durability, or backend correctness.
 
 Rust defines traits with the corresponding associated types. `DataSink::open_writer(schema, mode, options)` returns the backend's writer. `ManifestTableSink::new(fs, root)` binds the
-existing filesystem and table root; it implements `DataSink<Options = SinkOptions, Writer = FileDataSink>`. `FileDataSink` implements `DataWriter`; its existing constructor and inherent
+existing filesystem and table root and implements `DataSink<Options = SinkOptions, Writer = FileDataSink>`. `FileDataSink` implements `DataWriter`, and its existing constructor and inherent
 methods remain available. Trait objects require explicit associated types.
 
 Options, receipts, and recovery tokens retain their backend types. A database implementation
 need not manufacture a manifest generation or checksum. Existing `SinkOptions`, `BatchReceipt`,
-`PublicationReceipt`, and `RecoveryToken` describe the manifest backend; see the
+`PublicationReceipt`, and `RecoveryToken` describe the manifest backend. See the
 [manifest table reference](manifest-tables.md) for their fields.
 
 | Writer operation         | Contract                                                                                                                                                               |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schema`                 | Accepted Arrow schema. Rust uses a method; Python uses a property.                                                                                                     |
+| `schema`                 | Accepted Arrow schema. Rust uses a method. Python uses a property.                                                                                                     |
 | `progress_unit`          | Unit of positions, independent of output row counts. Manifest writers use `"rows"`.                                                                                    |
 | `position`               | Accepted progress, including unpublished work; not a durable checkpoint.                                                                                               |
-| `write_batch`            | Requires expected position and retry key. Exact retries do not duplicate data; forward positions raise gap, conflicting positions or key/payload reuse raise conflict. |
+| `write_batch`            | Requires expected position and retry key. Exact retries do not duplicate data. Forward positions raise gap, conflicting positions or key/payload reuse raise conflict. |
 | `flush`                  | Stage pending data without publication or completion.                                                                                                                  |
 | `commit`                 | Publish accepted work and keep the writer/table open.                                                                                                                  |
 | `finish`                 | Publish accepted work, mark the table complete, and close the writer.                                                                                                  |
-| `abort` / `close` / drop | Discard pending work. Earlier successful commits remain visible; closing never marks completion.                                                                       |
+| `abort` / `close` / drop | Discard pending work. Earlier successful commits remain visible. Closing never marks completion.                                                                       |
 | `recovery_token`         | Backend token for the current publication attempt, obtained before commit/finish. It changes after successful publication and contains no credentials.                 |
-| `resolve`                | Observe or retry the same uncertain publication. Rust takes `RecoveryAction`; Python takes `retry=False`.                                                              |
+| `resolve`                | Observe or retry the same uncertain publication. Rust takes `RecoveryAction`. Python takes `retry=False`.                                                              |
 
 Unsupported modes/options must fail before writes. A Python writer's clean context exit
-commits and closes; exceptional exit aborts. Unknown publication outcomes preserve recovery
+commits and closes, and an exceptional exit aborts. Unknown publication outcomes preserve recovery
 information and must not be treated as proof that publication failed. Recovery tokens and
 successful receipts have separate purposes: tokens resolve attempts, while receipts establish
 committed progress. Generic code must retain the concrete writer or return its token when a
-publication fails; it must not silently reopen and append the same work.
+publication fails. It must not silently reopen and append the same work.
 
 These interfaces are synchronous. Backend sink implementations can be attached through the
 explicit source bindings above. Schema evolution and the data-sink C ABI remain separate.
@@ -830,8 +835,8 @@ explicit source bindings above. Schema evolution and the data-sink C ABI remain 
 ## Rust manifest snapshots
 
 `fsspec_data::manifest` provides version-one JSON manifests and a synchronous snapshot
-reader. This module has no Python binding or publication API. It reads encoded parts;
-row decoding and schema reconciliation remain codec operations.
+reader. This module has no Python binding or publication API. It reads encoded parts
+and leaves row decoding and schema reconciliation to the codecs.
 
 ### `Manifest`
 
@@ -862,9 +867,9 @@ A `Part` has `key`, `size`, `sha256`, `num_rows`, `progress: {start, end}`, `enc
 `options`. Keys have the form `parts/<generation>/<publication_id>/<filename>` relative to
 the partition root. Generations use 20 decimal digits. Filenames contain 1–128 ASCII
 letters, digits, underscores, hyphens, or periods, excluding `.` and `..`. These checks
-reject absolute paths and traversal syntax; filesystem symlinks remain the caller's
+reject absolute paths and traversal syntax, but filesystem symlinks remain the caller's
 responsibility. Part size must be positive. Supported encoding names are `parquet`,
-`arrow`, `csv`, `jsonl`, and `avro`; options are retained as JSON values without interpretation.
+`arrow`, `csv`, `jsonl`, and `avro`. Options are retained as JSON values without interpretation.
 
 Part progress spans are half-open, contiguous from zero, and end at the manifest's
 `progress`. Their row counts sum to `num_rows`. With `progress_unit = "rows"`, each span's
@@ -876,7 +881,7 @@ introduced by a publication, independently of part boundaries. Cleanup publicati
 no receipts. The reader does not search historical receipts for duplicate keys.
 
 `Checksum::of(bytes)` computes SHA-256. Checksums serialize as 64 lowercase hexadecimal
-digits. Parent checksums refer to the exact stored manifest bytes; equivalent JSON with
+digits. Parent checksums refer to the exact stored manifest bytes, so equivalent JSON with
 different whitespace has a different checksum. Re-encoding a parsed manifest is not a
 canonical byte representation. Batch fingerprints identify logical requests and are
 separate from encoded part checksums.
@@ -884,11 +889,11 @@ separate from encoded part checksums.
 ### `ManifestReader::new(fs, root, limits)`
 
 Accepts a `SharedFileSystem`, partition root, and `ReadLimits`. The filesystem instance is
-retained by snapshots; readers do not share a global cache or serialize credentials.
+retained by snapshots. Readers do not share a global cache or serialize credentials.
 
 The store must retain immutable parts and a consecutive sequence of immutable manifests
 starting at zero, with consistent reads of missing keys. The reader assumes these
-properties; it does not certify backend durability or create-if-absent behavior.
+properties but does not certify backend durability or create-if-absent behavior.
 
 ### `ManifestReader::read(selection)`
 
@@ -906,8 +911,8 @@ audit the full historical chain or detect arbitrary gaps outside those probes.
 
 Append and finish preserve the table identity, schema, progress unit, and existing part
 prefix, and require an incomplete parent. Finish marks the table complete. Replacement
-changes the table identity. Delete creates an empty tombstone with a new table identity;
-create after a tombstone starts another table identity. Cleanup preserves table state.
+changes the table identity. Delete creates an empty tombstone with a new table identity,
+and a create after a tombstone starts another table identity. Cleanup preserves table state.
 Old parts may only be inherited unchanged from the immediate parent.
 
 A selected tombstone returns a snapshot with `deleted = true` and no parts. Replacements
@@ -935,10 +940,10 @@ The byte budget includes pending reads and cached encoded buffers still used by 
 Each admitted part reserves its size plus one byte for detecting excess content. A part
 larger than the budget fails before I/O. Idle entries are evicted in insertion order when
 space is needed, with at most 1,024 entries. If active buffers consume the budget, another
-part waits. An unfinished scan can retain a buffer until it advances or is dropped; an async
+part waits. An unfinished scan can retain a buffer until it advances or is dropped. An async
 scan can also release it through `aclose()`. Exhausted iterators release decoder resources.
 Decoder allocations, returned batches, copies from Rust `read_part`, metadata, temporary I/O
-chunks and transport allocations are outside this budget; it is not a process memory cap.
+chunks and transport allocations are outside this budget, so it is not a process memory cap.
 
 Cancellation and deadlines apply independently to each consumer, including waits for space.
 The producer uses the initiating scan's read chunk size, with its own cancellation token
@@ -950,15 +955,16 @@ producer, including file close. Blocking local I/O cannot be interrupted during 
 `Snapshot::scan_request(request, stream_options, cancellation)` and
 `Snapshot::scan_request_async(request, stream_options, async_options, cancellation)` accept
 `ScanRequest` by value. Python `TableSnapshot.scan` and `scan_async` accept it through
-`request=`. Columns and offsets belong to the request when supplied; combining it with
-`columns` or a nonzero `row_offset` raises `ValueError`.
+`request=`. When `request` is supplied, columns and the offset come from it, so combining
+it with `columns` or a nonzero `row_offset` raises `ValueError`.
 
-Filtering runs before one matching-row offset and output limit across all listed parts.
+Filtering runs first, and a single matching-row offset and output limit then apply across
+all listed parts.
 A filtered scan cannot skip a part using its unfiltered row count. Each fetched part is
 still read in full and verified against its manifest size and checksum before decoding.
 The optional snapshot cache shares verified full parts, without sharing decoded results or
-using unchecked ranges. Manifest statistics pruning is not added. Existing encoded-part
-limits remain in force. Async scans preserve deadlines,
+using unchecked ranges. Manifest statistics are not used for pruning. Encoded-part
+limits still apply. Async scans preserve deadlines,
 cancellation, demand-driven output and per-batch byte checks. Watches do not accept filters.
 
 Python snapshot streams expose `identity` on both synchronous and async scans. It includes
@@ -972,15 +978,15 @@ after close and does not enable sharing by itself. Other synchronous sources may
 `DecodedBatchStream.identity` as `None`.
 
 Rust `Snapshot::scan_identity(source_identity, &request, stream_options)` constructs the
-same key using a caller-owned source token. `ScanIdentity::for_request(source, path, snapshot, &request, options, backend_options)` tags structured filter semantics as
-`fsspec-data/1`. Object keys are canonicalized; array order remains significant. Existing
+same key using a source token supplied by the caller. `ScanIdentity::for_request(source, path, snapshot, &request, options, backend_options)` tags structured filter semantics as
+`fsspec-data/1`. Object keys are canonicalized, but array order remains significant. Existing
 `ScanIdentity::new` retains its provider-defined filter contract.
 
 ### `ReadLimits` and errors
 
 Defaults are 8 MiB for `max_manifest_bytes`, 64 MiB for `max_part_bytes`, and 256 for
 `max_manifest_reads`. All must be positive. Manifest reads cannot exceed the version-one
-8 MiB format limit; `max_part_bytes` must be less than `usize::MAX`. The request budget
+8 MiB format limit, and `max_part_bytes` must be less than `usize::MAX`. The request budget
 includes parent reads and missing-key probes.
 
 Reads consume at most the applicable encoded byte limit plus one byte to detect excess
@@ -994,7 +1000,7 @@ parts, and part size/checksum mismatches return `Corrupt`. Unsupported format ve
 encodings return `NotSupported`. Invalid limits, oversized documents, parts exceeding the
 configured limit, and invalid part indices return `Invalid`. Exhausting the discovery
 request budget returns `Timeout`. Reader-generated errors have `retry_safe = false`.
-Permission and transport failures propagate; they never count as missing generations.
+Permission and transport failures propagate and never count as missing generations.
 
 ## Rust Parquet part writer
 
@@ -1021,8 +1027,8 @@ Parquet's default compression and dictionary settings.
   consumer for that part.
 
 These operations do not publish manifests, write storage objects, or mark a table complete.
-The consumer owns staging and cleanup. Previously emitted parts remain its responsibility,
-including when a later batch or consumer call fails. A batch can span multiple parts; its
+The consumer is responsible for staging and cleanup. Previously emitted parts remain its responsibility,
+including when a later batch or consumer call fails. A batch can span multiple parts, so its
 emission is not atomic.
 
 ### `PartLimits`
@@ -1034,19 +1040,19 @@ parts. `memory_limit` defaults to 64 MiB. Configuration requires
 
 The accounting budget combines the current input arrays' reported allocation sizes,
 encoded output capacity, and `ArrowWriter::memory_size()`. Input accounting includes
-backing buffer capacity retained by slices; shared buffers may be counted repeatedly.
+backing buffer capacity retained by slices, so shared buffers may be counted more than once.
 Input batches are not retained between calls. A previously buffered part may be emitted
 before the next input is encoded to make room within the budget.
 
 Output growth is capped at the budget remaining after charging input and the reported
 encoder estimate. The pre-flush estimate remains charged while writing the final pages
-and footer. Exceeding the output limit fails without handing a partial file to the
+and footer. Exceeding the output limit fails without passing a partial file to the
 consumer. Consumers that retain parts must enforce their own limits.
 
 Parquet reports estimated encoder memory after allocation. Internal allocations can
 exceed the budget before a check, and its estimate does not cover all schema, footer,
 I/O-buffer, and temporary allocations. This API therefore limits input/output buffers
-and checks estimated encoder usage; it does not guarantee a hard total-memory or RSS
+and checks estimated encoder usage. It does not guarantee a hard total-memory or RSS
 limit. It does not retry failed encoding with smaller row slices.
 
 ### Errors
@@ -1095,8 +1101,8 @@ run in slices. Arrow conversion and concatenation can allocate temporary buffers
 
 `SinkOptions.parts` configures the Parquet encoder's `PartLimits`.
 `max_manifest_bytes` defaults to 8 MiB and cannot exceed the manifest format limit.
-`max_history_reads` defaults to 256 and bounds generations examined for one retry-key
-lookup; validating a generation may read its parent and generation zero too.
+`max_history_reads` defaults to 256 and bounds the generations examined for one retry-key
+lookup. Validating a generation may also read its parent and generation zero.
 `partition_values` defaults to an empty map and must match an existing partition.
 All limits must be positive, the target part size must be below the part memory limit,
 and the part memory limit must be less than `usize::MAX`.
@@ -1123,7 +1129,7 @@ and target schema, so equivalent inputs return the same receipt when replayed.
 Pending and published receipts are checked before comparing positions. The same key,
 position, and logical content return the original receipt without writing again. A changed
 request with the same key returns `Conflict`. A new key ahead of accepted progress returns
-`Gap`; one behind it returns `Conflict`. Keys belong to one table identity and remain
+`Gap`, and one behind it returns `Conflict`. Keys belong to one table identity and remain
 available through its retained manifest history.
 
 `position()` reports accepted progress, which includes unpublished rows. Only a successful
@@ -1135,7 +1141,7 @@ Metadata capacity is checked before accepting a new receipt, reserving 1 KiB per
 new part (one per encoder row slice, plus one previously buffered part). Reservations are
 conservative and can reject a batch whose actual encoding would use less metadata.
 Schema, position, key, input-limit, history-read, and metadata-preflight errors leave
-pending work unchanged. Encoding or staging failure makes the writer unusable; the caller
+pending work unchanged. Encoding or staging failure makes the writer unusable, and the caller
 must replay the unpublished attempt with a new writer.
 
 ### Publication and close
@@ -1154,10 +1160,11 @@ must replay the unpublished attempt with a new writer.
 Parts use `parts/<generation>/<publication_id>/<part_number>.parquet` keys. Creation is
 conditional and followed by an exact-byte read check. A manifest is submitted only after
 the parts and immutable attempt descriptor are stored and verified. Competing writers
-use the same generation key; a different valid winner returns `Conflict`.
+use the same generation key, and a writer that loses to a different valid manifest returns
+`Conflict`.
 
 After a complete manifest is published, the sink writes that generation's `_SUCCESS`.
-Marker failure is returned separately as `PublicationReceipt.marker_error`; publication
+Marker failure is returned separately as `PublicationReceipt.marker_error` because publication
 has already succeeded. There is no mutable root `_SUCCESS` marker.
 
 ### Recovery
@@ -1169,10 +1176,10 @@ token before the next publication. Tokens contain no credentials.
 
 `resolve(action)` resumes an unresolved live writer. After restart,
 `recover(fs, &token, &options, action)` uses the same source and credential context.
-`RecoveryAction::Observe` checks the target without resubmitting it;
+`RecoveryAction::Observe` checks the target without resubmitting it.
 `RecoveryAction::Retry` may submit only the original bytes to the original key using
 create-if-absent. Both attempt `_SUCCESS` repair after observing a completed publication.
-Standalone recovery returns a publication receipt; further writes require reopening.
+Standalone recovery returns a publication receipt, and further writes require reopening.
 
 The immutable descriptor at `parts/<generation>/<publication_id>/candidate` contains the
 ASCII header `fsspec-data/candidate/1` followed by a newline, the 64-character lowercase
@@ -1183,7 +1190,7 @@ winner before loading a possibly collected losing descriptor.
 Missing data after an ambiguous publication request returns `UnknownOutcome`, since a
 request can complete later. The writer freezes its candidate and rejects new batches,
 commit/finish, and abort until resolved. An ambiguous descriptor write submits no manifest
-and fails the writer; that writer can close safely. Its persisted descriptor, if it later
+and fails the writer. That writer can close safely. Its persisted descriptor, if it later
 appears, can only publish through an explicit recovery retry.
 
 ### Fingerprint version one
@@ -1199,7 +1206,7 @@ one nullability byte, and field metadata. Metadata is a count followed by key/va
 UTF-8 byte strings sorted by key, each with a length prefix.
 
 Values follow column by column, in row order. Each has a validity byte: zero for null,
-one for valid. Nulls have no payload. Booleans use one byte; numeric, temporal, decimal,
+one for valid. Nulls have no payload. Booleans use one byte, and numeric, temporal, decimal,
 and floating-point values use their native-width little-endian representation. Floating
 point retains signed zero and NaN payload bits. Strings and binary values use a 64-bit
 length followed by their bytes. Array offsets, unused null storage, and buffer padding
@@ -1228,7 +1235,7 @@ ends at its validity byte. An empty collection includes a zero count.
 
 Part encoding retains the estimated-memory limitation documented for `ParquetPartWriter`.
 Manifest and descriptor reads are bounded individually. Storage adapters may allocate
-additional upload/readback buffers; this API does not impose a hard total-memory limit
+additional upload/readback buffers, and this API does not impose a hard total-memory limit
 across the encoder, metadata copies, and backend. Historical receipt searches have a
 read budget and no process-global cache.
 
@@ -1241,11 +1248,11 @@ retries are disabled for sink-generated errors (`retry_safe = false`).
 
 `ParquetCodec::decode_async(file, selection, options, cancellation).await` returns an
 `AsyncDecodedStream` implementing `futures::Stream<Item = Result<RecordBatch>>`. This is a
-Rust API; Python callers use the async APIs below.
+Rust API. Python callers use the async APIs below.
 
 The method takes ownership of a seekable `fsspec_rs::AsyncFsFile`. It supports the core
 async handles and C ABI handles wrapped by `fsspec_sys`. The provider must preserve a
-consistent object across reads; native fsspec-rs S3 handles pin the ETag and size.
+consistent object across reads. Native fsspec-rs S3 handles pin the ETag and size.
 An object replacement returns the provider's structured conflict error.
 
 `ScanSelection` selects top-level columns, including requested order and duplicates,
@@ -1257,7 +1264,7 @@ Schema metadata is preserved, including for an empty column selection.
 `ScanRequest` by value. It uses the same row-group/page pruning and predicate-first
 decoding as synchronous scans, then applies matching-row offset, projection and limits.
 Filter-only columns are fetched but excluded from output. Input range limits include
-these columns; output byte limits apply after filtering and projection.
+these columns, while output byte limits apply after filtering and projection.
 Cancellation and deadlines are checked while skipping batches with no matches.
 
 Additional `AsyncScanOptions` fields:
@@ -1271,16 +1278,16 @@ Additional `AsyncScanOptions` fields:
 
 Each scan uses one worker thread for Parquet metadata parsing and batch decoding. File I/O
 uses the provider's async implementation and runtime. The caller needs no Tokio runtime.
-One consumer request produces at most one batch; the worker does not prefetch another
+One consumer request produces at most one batch, and the worker does not prefetch another
 batch while the consumer is idle. Separate scans do not share reads or buffers.
 
 Compressed row-group data, parsed metadata, a temporary file-read buffer and a decoded
 batch can coexist. These limits are not a total memory cap. Parquet's internal allocations,
 provider transport allocations, and batches retained by callers are outside these limits.
-The batch limit detects excessive output after allocation; it does not prevent it.
+The batch limit detects excessive output after allocation but does not prevent it.
 
 `CancellationToken::cancel()` wakes pending reads and idle scans. Cancellation drops the
-pending I/O future and returns `StreamCancelled`; decoding already running on the worker
+pending I/O future and returns `StreamCancelled`. Decoding already running on the worker
 finishes its current poll before the cancellation or deadline is observed. No subsequent
 batch is delivered after cancellation is observed.
 
@@ -1288,7 +1295,7 @@ EOF, errors, cancellation and dropping the stream close the owned file. Dropping
 initialization future also requests cleanup. `stream.close().await` cancels the scan and
 waits for provider cleanup, including after EOF or a scan error. Cleanup is not cut short
 by the scan deadline and can wait for the provider. Normal EOF waits for cleanup and
-reports a close error; an earlier scan error takes precedence during iteration.
+reports a close error. An earlier scan error takes precedence during iteration.
 
 ## Python asynchronous Parquet scans
 
@@ -1299,13 +1306,13 @@ Passing `fs=` uses that configured Python filesystem's `open_async` instead.
 
 `await source.scan_async(path, **options)` provides the same selection, limits and stream
 contract on `DataSource`. The base implementation raises `NotImplementedError`.
-`FileDataSource` supports Parquet paths through its filesystem's `open_async`; it does not
+`FileDataSource` supports Parquet paths through its filesystem's `open_async` and does not
 call synchronous `describe`, `info` or `open`. Other source implementations can override
 `scan_async` to resolve their own table paths.
 
 `request=ScanRequest(...)` supplies a structured filter, output columns and matching-row
-offset. It cannot be combined with `columns` or a nonzero `row_offset`; mixed arguments
-raise `ValueError` before opening storage. `request` must be a `ScanRequest` instance.
+offset. It cannot be combined with `columns` or a nonzero `row_offset`, and mixing them
+raises `ValueError` before storage is opened. `request` must be a `ScanRequest` instance.
 Output limits and execution budgets remain separate keyword arguments. `S3ParquetSource`,
 `FileDataSource` and `SinkDataSource` forward the request to their async scan implementation.
 
@@ -1318,7 +1325,7 @@ Options:
 | `columns`         | `None`  | Top-level column names in output order. Duplicates and an empty selection are supported.                                                                                                         |
 | `row_offset`      | `0`     | Source rows to skip before applying output limits.                                                                                                                                               |
 | `batch_size`      | `1024`  | Maximum rows per batch. Must be positive.                                                                                                                                                        |
-| `row_limit`       | `None`  | Maximum output rows; zero produces no batches.                                                                                                                                                   |
+| `row_limit`       | `None`  | Maximum output rows. Zero produces no batches.                                                                                                                                                   |
 | `byte_limit`      | `None`  | Cumulative Arrow batch memory limit after selection.                                                                                                                                             |
 | `max_range_bytes` | 64 MiB  | Aggregate compressed row-group or footer range limit, checked before allocation.                                                                                                                 |
 | `max_batch_bytes` | 64 MiB  | Single projected batch limit, checked after decoding.                                                                                                                                            |
@@ -1326,9 +1333,9 @@ Options:
 | `deadline`        | `None`  | Absolute deadline in `asyncio.get_running_loop().time()` units. Includes opening the file, metadata, reads, decoding and idle consumer time.                                                     |
 
 Buffer accounting and decoder allocation limits follow the
-[Rust async scan contract](#rust-asynchronous-parquet-scans). One-shot native S3 scans own an independent
+[Rust async scan contract](#rust-asynchronous-parquet-scans). Each one-shot native S3 scan has its own
 filesystem, file and I/O context. The native context uses the fsspec-rs defaults of 64
-operations, 64 MiB of buffered I/O and an 8 MiB maximum read; S3 reserves both output and
+operations, 64 MiB of buffered I/O and an 8 MiB maximum read. S3 reserves both output and
 staging capacity. Decode work runs on the Rust scan worker. PyO3 connects Rust futures to
 the calling asyncio loop, without using Python executor threads for waits.
 
@@ -1336,9 +1343,9 @@ With `fs=`, the scan owns the opened file and leaves the filesystem open. The fi
 provide a cached nonnegative integer `size`, awaitable `read(n)` returning at most `n`
 bytes, `seek(offset, 0)`, and awaitable `aclose()` or `close()`. Seeking may be asynchronous
 or update a cached cursor synchronously without I/O. Calls run on the opening task's
-asyncio loop with its captured context variables. Pending calls are cancelled and awaited
+asyncio loop with its captured context variables. Pending calls are canceled and awaited
 before closing the file. The opener is responsible for cleaning up partially opened files
-if opening fails or is cancelled. Providers must preserve the file's size and contents
+if opening fails or is canceled. Providers must preserve the file's size and contents
 throughout a scan, using immutable objects or version checks. Provider caches and internal
 allocations are outside the scan's buffer limits. There is no synchronous I/O fallback.
 
@@ -1350,11 +1357,11 @@ The producer does not prefetch another batch while the consumer is idle. Breakin
 EOF and scan errors close the stream. Task cancellation during opening or iteration
 cancels native work and raises `asyncio.CancelledError`. `aclose()` cancels pending work,
 waits for owned resources to close and is safe to repeat. Cleanup continues if its
-awaiter is cancelled; another `aclose()` waits for that same cleanup. Cleanup is not cut
+awaiter is canceled, and another `aclose()` waits for that same cleanup. Cleanup is not cut
 short by the scan deadline. Dropping the stream requests native cancellation without
 waiting for cleanup.
 
-Deadlines raise `TimeoutError`; buffer limit failures raise `ValueError`. Storage errors
+Deadlines raise `TimeoutError`, and buffer limit failures raise `ValueError`. Storage errors
 use standard Python exceptions, including `FileNotFoundError`, `PermissionError`,
 `ConnectionError`, `TimeoutError` and `OSError`. Storage exceptions retain fsspec-rs's
 `kind` string and `retry_safe` flag. Object replacement raises `OSError` with
@@ -1364,73 +1371,72 @@ context-manager exit.
 
 ## Configured S3 Parquet sources
 
-`S3ParquetSource(bucket, storage_options=None, cache_bytes=64 * 1024 * 1024)` retains one native S3 client, I/O context
+`S3ParquetSource(bucket, storage_options=None, cache_bytes=64 * 1024 * 1024)` holds one native S3 client, I/O context
 and opaque source token. Options follow `scan_parquet_async`. Configuration is read when
-the source is constructed; mutating the input mapping or environment does not rebuild its
+the source is constructed, so mutating the input mapping or environment does not rebuild its
 client. Create a new source when changing configuration or effective authorization.
 
 `await source.scan_async(path, **options)` implements the `DataSource` async scan contract
 for Parquet. Other data-source operations are unsupported. Paths may be object keys or
 `s3://`/`s3-rs://` URLs in the configured bucket. A bucket prefix in a key remains part of
-that key. Selection, limits and deadlines match `scan_parquet_async`; each scan owns its
+that key. Selection, limits and deadlines match `scan_parquet_async`. Each scan has its own
 file and cancellation state. Native admission and I/O byte budgets are shared by the
-source's context; decoder limits remain per scan.
+source's context, while decoder limits apply per scan.
 
 Use the source within one asyncio loop. It supports `async with` and `await source.aclose()`.
 Closing cancels and drains its pending opens and scans, clears shared ranges, then closes the client and context.
 Repeated close waits for the same cleanup, including after cancellation of a close waiter.
-New scans on a closed source raise `RuntimeError`. Closing or cancelling a single scan
+New scans on a closed source raise `RuntimeError`. Closing or canceling a single scan
 leaves the source and other scans usable.
 
 Native S3 streams expose a read-only `identity: ScanIdentity`. It includes the source token,
 the opened handle's normalized object key, pinned ETag and size, actual columns/row offset,
 batch/row/byte limits, the structured filter and its semantic version, and Parquet codec. Metadata comes from the opened handle without
-another network request. Network reads continue to check ETag and size; identity does not replace
+another network request. Network reads continue to check ETag and size, and identity does not replace
 those checks or claim S3 version-ID pinning. Resume positions remain null. Deadlines and
 execution buffer limits remain per scan. Different filters have distinct logical identities,
 while overlapping raw byte ranges may still be shared safely.
 
 Matching requests on one configured source compare equal. Separate source instances and
 one-shot helper calls have distinct source tokens, even with identical options. Identity
-remains available after stream close. Python file providers return `identity is None`
-until their snapshot contract is integrated.
+remains available after stream close. Python file providers return `identity is None`.
 
 ### Shared ranges and memory limits
 
 Configured sources share raw byte ranges by normalized object key, pinned ETag and size
-within that source's credential context. Different selections may reuse the same raw bytes;
-their decoders, output ordering, limits and logical identities remain independent. Every
+within that source's credential context. Different selections may reuse the same raw bytes,
+but their decoders, output ordering, limits and logical identities remain independent. Every
 new scan opens its own handle and performs HEAD, including when its data is cached.
 Separate sources never share ranges. One-shot helpers and Python file providers use their
 existing independent reads.
 
 `cache_bytes` bounds the combined reservations for pending fetches and retained shared
 data. Zero disables sharing and caching. Completed, unused ranges are evicted in least
-recently used order. Reads wait for capacity when entries are in use; logical reads larger
+recently used order. Reads wait for capacity when entries are in use. Logical reads larger
 than the budget are split. Entry count is capped at 1024, with at most eight active fetches.
 The native I/O context separately budgets output/staging buffers. Per-consumer copies,
-decoder allocations, metadata and transport internals are outside `cache_bytes`; it is
+decoder allocations, metadata and transport internals are outside `cache_bytes`, so it is
 not a process memory limit.
 
 A 1 ms dispatch window lets pending overlapping or adjacent ranges combine without reading
 gaps. Combined fetches are at most 8 MiB and must fit the shared budget. Once a fetch has
 started, later requests reuse the covered portion and fetch only missing segments. Each
 consumer still receives at most its `read_chunk_size` per file read. Coalescing can add
-latency for a cold, low-latency workload; `cache_bytes=0` provides a comparison baseline.
+latency for a cold, low-latency workload. Setting `cache_bytes=0` gives a baseline for comparison.
 
 Cancellation or a deadline removes only that consumer. The last consumer cancels an
-unfinished fetch and waits for its cleanup; other consumers can continue using a fetch
-started with the cancelled scan's handle. Failed reads are not retained for subsequent
+unfinished fetch and waits for its cleanup. Other consumers can continue using a fetch
+started with the canceled scan's handle. Failed reads are not retained for subsequent
 reuse. Source shutdown drains pending work and releases cached data. Cached bytes remain
-part of the originally opened snapshot; cache misses use its conditional handle, so data
+part of the originally opened snapshot. Cache misses use its conditional handle, so data
 from a replacement cannot be mixed into that snapshot.
 
 ## Scan identity
 
 Rust and Python export `SourceIdentity` and `ScanIdentity`. They are immutable equality
 and hash keys for resolved scan requests. These types do not execute scans, cache results,
-or share reads. Native S3 scans construct them from the opened handle as described above;
-other providers require explicit integration.
+or share reads. Native S3 scans construct them from the opened handle as described above.
+Other providers require explicit integration.
 
 `SourceIdentity::new()` in Rust, or `SourceIdentity()` in Python, creates an opaque token
 for one source configuration and credential context. Retain the token for requests in that
@@ -1455,7 +1461,7 @@ identity = ScanIdentity(
 ```
 
 The snapshot must describe the version actually pinned by the provider. Manifest snapshots
-include namespace ID, table ID and generation; a generation number alone cannot distinguish
+include namespace ID, table ID and generation, because a generation number alone cannot distinguish
 replacement tables. Object snapshots can use a provider-checked version ID or ETag. The
 constructor does not verify a snapshot against storage. A missing or null snapshot gives
 each construction a distinct identity, so a mutable path cannot match an earlier request
@@ -1478,8 +1484,8 @@ by default. Copying or cloning an existing identity preserves it.
 JSON object key order is ignored recursively. Arrays, column order, duplicates, strings and
 JSON types remain significant. Filters are not rewritten for semantic equivalence.
 Order-sensitive settings, such as schema field order, must be represented as arrays.
-Python accepts JSON scalars, lists and dictionaries with string keys; integers must fit signed or
-unsigned 64 bits and floats must be finite. Other inputs are rejected rather than coerced.
+Python accepts JSON scalars, lists and dictionaries with string keys. Integers must fit signed or
+unsigned 64 bits and floats must be finite. Other inputs are rejected without coercion.
 Inputs are copied, so later mutation cannot change an identity already used as a key.
 
 Rust construction uses `ScanIdentity::new(source, path, snapshot, selection, options, filter, start_position, backend_options)`: `selection` is `ScanSelection`, `options` is
@@ -1496,7 +1502,7 @@ separately by any future read-sharing implementation.
 
 `DataViewFileSystem(renderers=registry)` uses a local `ViewRendererRegistry` for
 metadata, schema, and index forms. Omit `renderers` to use `DEFAULT_VIEW_RENDERERS`.
-Registered forms extend the default forms above; table forms use `CodecRegistry`.
+Registered forms extend the default forms above, and table forms use `CodecRegistry`.
 See the [renderer reference](view-renderers.md) for callbacks and entry points.
 
 ## Registered-source async scans
@@ -1506,7 +1512,7 @@ See the [renderer reference](view-renderers.md) for callbacks and entry points.
 subject to the existing restrictions on combining them with `request`.
 `deadline` uses the caller's asyncio loop time. `aclose()` and the async context
 manager cancel pending reads and wait for cleanup. A stream requests one batch at
-a time; concurrent `anext` calls fail. Cancelling one stream does not cancel others.
+a time, and concurrent `anext` calls fail. Canceling one stream does not cancel others.
 
 The base `DataSource` implementation runs synchronous scans on managed blocking
 workers. An override can return an async iterator with `schema` and `aclose`.
@@ -1520,13 +1526,13 @@ Rust adds `DataSource::scan_async(self: Arc<Self>, path, request, SourceScanOpti
 `scan_request` implementation on the fsspec-rs managed runtime's blocking pool.
 Providers can construct a stream from an `AsyncBatchReader` whose `next` and
 `close` methods return executor-independent boxed futures. Dropping a read future
-terminates delivery; `close` must drain outstanding provider work. Reader destruction
+terminates delivery, and `close` must drain outstanding provider work. Reader destruction
 must initiate cleanup without blocking.
 
 `SourceScanOptions` contains `stream: StreamOptions`, `max_batch_bytes` and an
 optional `Instant` deadline. Providers apply the complete request before limits.
 Returned batches must preserve the opening schema and fit `batch_size` and
-`max_batch_bytes`. The latter checks Arrow memory after allocation; it excludes
+`max_batch_bytes`. The latter checks Arrow memory after allocation and excludes
 provider allocations and batches retained by the consumer. No batches are prefetched.
 A legacy callback cannot be interrupted, so draining close can wait for that call.
 The C operations and ownership rules are in the [registry reference](data-registry-c-abi.md#asynchronous-source-scans).

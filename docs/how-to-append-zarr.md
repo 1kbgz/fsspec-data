@@ -1,10 +1,10 @@
 # Append and watch measurements in Zarr
 
 Install `fsspec-data[zarr]` and choose a local directory on a filesystem with
-hard links. Describe the array with a zero-length leading dimension. Each write
-appends complete steps along this dimension. Dtype, trailing shape and coordinate
-labels stay fixed for an append. Use `replace` to start a different dataset at
-the same location.
+hard links. Describe the array with a zero-length leading dimension, along which
+each write appends complete steps. Appends cannot change the dtype, trailing shape
+or coordinate labels, so use `replace` to start a different dataset at the same
+location.
 
 ```python
 from pathlib import Path
@@ -46,35 +46,38 @@ with TemporaryDirectory() as directory:
     np.testing.assert_array_equal(msft.to_numpy(), [[2], [4], [6]])
 ```
 
-Keep a stable key and expected position for each input batch. Progress counts
-time steps in this example. A watch produces one Arrow row per step, containing
+Keep a stable key and expected position for each input batch. In this example,
+positions count time steps. A watch produces one Arrow row per step, containing
 a scalar for a one-dimensional array or a fixed-shape tensor for its trailing
-axes. Save the position after processing the batch. A replacement ends a resumed
-watch with `WatchEnd.REPLACED`.
+axes. Save the position after processing the batch. If the dataset is replaced,
+a resumed watch ends with `WatchEnd.REPLACED`.
 
 Use `commit()` to publish and continue writing, `finish()` to publish the last
 measurements and mark the array complete, and `abort()` to discard pending work.
-A clean context exit commits. Save `writer.recovery_token` before publishing.
-If the outcome is uncertain, call `source.recover(token, retry=True)` to resolve
-that publication. After a process exits during staging, reopen the last published
-generation and replay the input using the same position and key.
+Leaving the context without an error commits. Save `writer.recovery_token` before
+publishing. If the outcome of a publication is uncertain, call
+`source.recover(token, retry=True)` to resolve it. If the process exits during
+staging, reopen the last published generation and replay the input using the same
+position and key.
 
 Open published Zarr groups read-only. A generation links unchanged chunk files
 from its predecessor, so editing them with another tool can damage historical
-versions. Publication writes new shape metadata, walks the previous group's files and
+versions. Publication writes new shape metadata, scans the previous group's files and
 copies the chunks in a partial final time block. Abandoned version directories use disk
-space until removed offline. Use the manifest-backed source to discover
+space until they are removed offline. Use the manifest-backed source to discover
 published generations.
 
 Pass a NumPy array or a named `ArrayBlock` to `append`.
 Set one chunk size per dimension. For example, `chunk_shape=[8, 32, 4]` on a
 `time × asset × field` array stores eight time steps for up to 32 assets and
-four fields per chunk. A reader selecting a few assets can read their tiles.
-Appends still supply complete time steps. The append axis uses positional indices. Fixed axes accept numeric, boolean, or UTF-8 string coordinates. Each string axis uses
-a variable-length UTF-8 sibling array. `SinkOptions.memory_limit` bounds the size of an append,
+four fields per chunk. A reader selecting a few assets can read only their tiles,
+although appends still supply complete time steps. The append axis uses positional
+indices, and fixed axes accept numeric, boolean, or UTF-8 string coordinates. The labels
+of each string axis are stored in a variable-length UTF-8 sibling array.
+`SinkOptions.memory_limit` bounds the size of an append,
 its checksum column and the uncompressed chunk. NumPy, Arrow, Zarr and Parquet
-can allocate additional working memory. Publication and recovery cover writer
-process failures on local storage.
+can allocate additional working memory. Publication and recovery handle failures of
+the writer process on local storage.
 
 ## Correct published values
 
@@ -93,22 +96,22 @@ after = dataset.snapshot(receipt.recovery.generation)
 ```
 
 Use a NumPy array with the exact shape and dtype of the region. Omitted dimensions
-select their full extent. Use a positive integer stride on any dimension. Bounds
+select their full extent. A slice on any dimension can use a positive integer stride. Bounds
 must fall inside the published extent and select at least one position.
 For irregular positions, pass a list on any axis. For example,
-`{"time": [9, 2, 7], "asset": [4, 1]}` takes a 3 × 2 array. Its first row
+`{"time": [9, 2, 7], "asset": [4, 1]}` expects a 3 × 2 array. Its first row
 updates time 9 at assets 4 and 1 in that order. Each list must contain distinct,
 in-bounds, nonnegative integers. Lists and slices can be combined.
 
 The correction preserves shape, coordinates and completion status. Pinned readers
 can still read the old values. A watch on the old table ends with
-`WatchEnd.REPLACED`. Start a fresh watch to consume the corrected data.
+`WatchEnd.REPLACED`, so start a fresh watch to consume the corrected data.
 
 If another writer publishes first, inspect the latest generation before retrying.
 If publication raises an error of kind `unknown_outcome`, use
 `dataset.recover(error.recovery_token, retry=True)` to resolve it.
 Each correction copies the affected chunks and rewrites the row checksum journal.
-Local generations share untouched chunks through hard links. S3 generations
+Local generations share untouched chunks through hard links, and S3 generations
 reference the existing blobs for those chunks. A correction reads all trailing tiles for
 the affected time blocks to verify complete row checksums.
 
@@ -129,7 +132,7 @@ generation = dataset.snapshot().generation
 group = dataset.snapshot(generation).open_group()
 ```
 
-Each writer stores new blobs under its publication ID and their SHA-256. Each generation has an immutable index.
+Each writer stores a new blob under a key made from the generation, the writer's publication ID, and the blob's SHA-256. Each generation has an immutable index.
 Appending stages changed files in a local temporary directory. If the previous generation
 ends partway through a time block, the writer downloads its trailing-axis tiles before extending it. Full chunks and
 coordinate objects are shared across generations. Publication creates the journal manifest
@@ -137,7 +140,7 @@ after the blobs and index are durable. Reopen a generation through `open_group()
 `as_source()`. On S3, a snapshot's `path` identifies its index.
 
 Indexes up to 8 MiB use a flat key map. For larger indexes, the writer records the first
-key, last key and SHA-256 of each page in a checksummed directory. It targets 256 KiB
+key, last key and SHA-256 of each page in a checksummed directory, targeting 256 KiB
 per page. The directory and individual pages each have an 8 MiB limit.
 
 Opening a snapshot fetches the directory and the pages containing the group and value
@@ -151,9 +154,9 @@ New readers can also open flat indexes and older paged indexes containing only h
 
 Staging requires local disk space for objects changed since
 the last commit, plus temporary space for the exclusive upload of one blob. Uploads use
-5 MiB parts. For a custom endpoint, set `conditional_multipart=True` in `storage_options`
-only after verifying it honors create-if-absent at multipart completion. Larger blobs
-require this support. Readers discover generations through the journal.
+5 MiB parts, so a blob larger than one part needs an endpoint that honors create-if-absent
+when a multipart upload completes. For a custom endpoint, set `conditional_multipart=True`
+in `storage_options` only after verifying that it does. Readers discover generations through the journal.
 
 To reclaim unused S3 objects, keep a collector alive between sweeps:
 

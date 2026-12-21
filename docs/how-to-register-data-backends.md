@@ -11,7 +11,7 @@ sink = open_sink("db+sqlite://app.db/main/orders")
 ```
 
 Install a provider package with the corresponding entry points. SQLite providers are
-in fsspec-db; Kafka providers are in fsspec-kafka. Their registration support must be
+in fsspec-db, and Kafka providers are in fsspec-kafka. Their registration support must be
 installed before these URL factories are available.
 
 Pass connection settings separately from writer options:
@@ -70,9 +70,9 @@ records = "my_package.providers:sink_factory"
 ```
 
 Lookup imports the matching entry point only when no factory is registered.
-Explicit registrations take precedence; duplicate entry points for an unresolved
-protocol raise an error. Provider import and connection errors propagate. They do
-not trigger a filesystem fallback.
+Explicit registrations take precedence. If more than one entry point matches a
+protocol without an explicit registration, lookup raises an error. Provider import
+and connection errors propagate instead of triggering a filesystem fallback.
 
 Unregistered source protocols use fsspec's filesystem lookup and `FileDataSource`.
 A filesystem that already implements `DataSource` retains that implementation.
@@ -102,8 +102,8 @@ Use `register_source` and `register_sink` for process-default registration. A Ru
 sink factory returns `RegisteredSink::new(typed_sink, parse_options)`. The parsing
 callback converts a JSON document to the backend's typed writer options before
 opening a writer. Batch and publication receipts must implement `Serialize`.
-`RegisteredWriter::recovery_token()` returns a serialization result; backend APIs
-keep their original token types.
+`RegisteredWriter::recovery_token()` returns a serialization result, while backend
+APIs keep their original token types.
 
 ## Share registrations from an extension module
 
@@ -120,8 +120,8 @@ factories. Keep provider libraries loaded while their callbacks are reachable.
 Registration and lookup through the Rust free functions then use the shared
 data registry. Local Rust registries remain independent. Python factories
 are callable from Rust, including factories discovered from entry points. Arrow
-schemas and batches cross this interface through Arrow C structures; connection
-options use string keys and values, and dynamic writer options/receipts use JSON.
+schemas and batches cross this interface through Arrow C structures. Connection
+options use string keys and values, and dynamic writer options and receipts use JSON.
 Python factories called directly from Python retain their native options and
 receipt objects. A Python sink used through Rust must also accept JSON-compatible
 writer options and expose serializable receipts and recovery tokens.

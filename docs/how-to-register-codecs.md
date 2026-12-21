@@ -56,8 +56,8 @@ orc = "my_package.codecs:codec"
 Use `CodecRegistry()` for isolated Python registrations. In Rust, implement
 `Codec`, return `DataFormat::new("orc")?` from the appropriate constructor, and
 register the implementation with `register_codec(codec, false)`. A local
-`CodecRegistry::with_builtins()` provides an independent registry with built-ins;
-`CodecRegistry::new()` starts empty.
+`CodecRegistry::with_builtins()` provides an independent registry with built-ins,
+while `CodecRegistry::new()` starts empty.
 
 For a native extension with its own linked copy of fsspec-data, install the host's
 shared registry before registering the codec, as described in

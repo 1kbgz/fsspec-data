@@ -29,7 +29,7 @@ To make a package discoverable, publish its callback as an entry point. Use
 "metadata.txt" = "my_package.renderers:metadata_text"
 ```
 
-The callback loads on the first lookup for that facet and format. For YAML output,
+The callback is loaded on the first lookup for that facet and format. For YAML output,
 register a callback that returns `yaml.safe_dump(value).encode()` and declare
 PyYAML as a dependency of your package.
 

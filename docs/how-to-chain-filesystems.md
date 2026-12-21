@@ -1,7 +1,7 @@
 # How to convert a file through an fsspec chain
 
 Open a `dataview` URL with the file you want on the left and its source on the right. The
-source can be a single object or a directory. Arrow IPC and Parquet carry their own schema;
+source can be a single object or a directory. Arrow IPC and Parquet files store their own schema.
 CSV and JSONL schemas are inferred from the start of the file unless you pass
 `provided_schema`.
 
@@ -49,13 +49,13 @@ with fsspec.open(
 ```
 
 Use `compatible` or `coerce` for casts permitted by those policies. Use a
-`pyarrow.Schema` directly when options stay in Python; use nested descriptors
-when options cross the Rust/Python bridge.
+`pyarrow.Schema` directly when options stay in Python, and use nested descriptors
+when options are passed across the Rust/Python bridge.
 
 ## Rename, add, or drop fields
 
-Pass field operations with the requested schema. Renames map provided names to requested
-names; defaults fill requested fields that have no source; `drop` removes provided fields:
+Pass field operations with the requested schema. `renames` maps provided names to requested
+names, `defaults` fills requested fields that have no source, and `drop` removes provided fields:
 
 ```python
 requested_schema = {
@@ -79,7 +79,7 @@ with fsspec.open(
 
 Under `compatible` and `coerce`, every provided field must appear in the output or in
 `drop`. Under `projection`, unused fields are dropped without listing them. Add
-`casts={"amount": "lossy"}` to allow a cast for one field that the policy would reject.
+`casts={"amount": "lossy"}` to allow a cast for one field that the policy would otherwise reject.
 
 ## Keep backend options scoped
 
@@ -92,7 +92,7 @@ with fsspec.open(url, "rb", **{"db+duckdb": {"database": "warehouse.duckdb"}}) a
     orders = pq.read_table(file)
 ```
 
-The schema options apply to every table the view converts. To load schemas independently
+The schema options apply to every table converted by the view. To load schemas independently
 of the data, follow
 [How to resolve schemas from files and registries](how-to-resolve-schemas.md). See the
 [`DataViewFileSystem` reference](api.md#dataviewfilesystem) for limits and buffering.

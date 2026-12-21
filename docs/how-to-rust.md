@@ -34,8 +34,8 @@ writer.finish()?;
 ```
 
 Use `start_writer` for Arrow IPC or Parquet when the producer supplies batches over time.
-Arrow IPC emits bytes during batch writes. Parquet accepts batches incrementally but may
-buffer encoded bytes until `finish`. Use `encode_stream` when the complete iterator can be
+Arrow IPC emits bytes as each batch is written, while Parquet accepts batches incrementally
+but may buffer encoded bytes until `finish`. Use `encode_stream` when the complete iterator can be
 consumed by one call.
 
 For an owned output sink, pass a boxed writer instead of a borrowed reference:
@@ -71,7 +71,7 @@ CSV and JSONL sources are decoded with the plan's provided schema.
 Resolve both schemas before building the request. A reference without a filesystem opens
 its URL through the fsspec-rs filesystem registry (`fsspec_rs::url_to_fs`), with the
 reference's options as storage options, so bare paths, `file://`, `s3://`, and any protocol
-the application registers work. Each reference can also carry its own filesystem, so the
+registered by the application work. Each reference can also hold its own filesystem, so the
 schemas and the data can use different backends and credentials:
 
 ```rust
@@ -101,8 +101,8 @@ let plan = plan(&InterchangeRequest {
 ```
 
 `provided.provenance` and `requested.provenance` record where each schema came from.
-References without a filesystem use the filesystem registered for their protocol; the
-default registry has local files only. To resolve another protocol without passing a
+References without a filesystem use the filesystem registered for their protocol, and the
+default registry registers only the local filesystem. To resolve another protocol without passing a
 filesystem each time, build a registry and register one:
 
 ```rust
@@ -170,7 +170,7 @@ See the [API reference](api.md) for codec signatures, limits, casts, and errors,
 
 Open a native async S3 handle, then pass ownership to the Parquet codec. Both metadata
 loading and batch decoding run off the calling executor. The filesystem constructor uses
-fsspec-rs's managed runtime; an external async provider can use its own executor through
+fsspec-rs's managed runtime, while an external async provider can use its own executor through
 the fsspec-rs C API.
 
 ```rust
@@ -200,7 +200,7 @@ context.close(None)?.await?;
 ```
 
 Clone the cancellation token before starting the scan to cancel it from another task.
-Call `close().await` when ending iteration early and waiting for cleanup matters. A dropped
-stream requests cleanup without waiting. Set the buffer sizes and deadline with
-[`AsyncScanOptions`](api.md#rust-asynchronous-parquet-scans); decoder allocations are not
-covered by a total memory limit.
+If you end iteration early and need to wait for cleanup, call `close().await`. Dropping the
+stream requests cleanup without waiting for it. Set the buffer sizes and deadline with
+[`AsyncScanOptions`](api.md#rust-asynchronous-parquet-scans). No total memory limit covers
+decoder allocations.
