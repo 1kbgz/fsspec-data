@@ -941,7 +941,7 @@ window.runMermaid = runMermaid;</script>
     <a href="#data-schemas-projection-and-conversion">Data, schemas, projection, and conversion</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
-    <a href="#why-resource-converters-sit-beside-arrow-codecs">Why resource converters sit beside Arrow codecs</a>
+    <a href="#why-resource-converters-are-separate-from-arrow-codecs">Why resource converters are separate from Arrow codecs</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#arrow-is-the-internal-boundary">Arrow is the internal boundary</a>
@@ -974,8 +974,8 @@ dataframe, or user-interface responsibilities.</p>
 <h2>Data, schemas, projection, and conversion<a class="headerlink" href="#data-schemas-projection-and-conversion" title="Link to this heading">¶</a></h2>
 <p>Three independently located inputs define one interchange request: data source A, provided
 schema B, and requested schema C. B describes how to interpret A. C describes the columns and
-types the consumer wants. A projection is the logical mapping from B to C; conversion is the
-physical decoding and encoding around that mapping.</p>
+types the consumer wants. A projection is the logical mapping from B to C, and conversion is
+the physical decoding and encoding around that mapping.</p>
 <pre  class="mermaid">
         flowchart LR
     A[&quot;A · Data source&lt;br/&gt;database · S3 · filesystem&quot;]
@@ -1013,21 +1013,21 @@ reference uses only its own storage or registry credentials. Once B and C are Ar
 schemas, planning is pure: it validates the requested projection without reading A. Execution
 then decodes, applies that stable plan batch by batch, and encodes the requested representation.</p>
 </section>
-<section id="why-resource-converters-sit-beside-arrow-codecs">
-<h2>Why resource converters sit beside Arrow codecs<a class="headerlink" href="#why-resource-converters-sit-beside-arrow-codecs" title="Link to this heading">¶</a></h2>
-<p>Arrow batches are the right boundary for tabular, single-object formats. They are not a
-lossless universal representation for every data model. An Xarray dataset can contain
-N-dimensional variables, named dimensions, coordinates, and attributes, while a Zarr group
-is a hierarchy of metadata and chunk objects rather than one seekable file.</p>
+<section id="why-resource-converters-are-separate-from-arrow-codecs">
+<h2>Why resource converters are separate from Arrow codecs<a class="headerlink" href="#why-resource-converters-are-separate-from-arrow-codecs" title="Link to this heading">¶</a></h2>
+<p>Arrow batches are the right boundary for tabular, single-object formats, but they cannot
+represent every data model without loss. An Xarray dataset can contain N-dimensional
+variables, named dimensions, coordinates, and attributes, while a Zarr group is a hierarchy
+of metadata and chunk objects instead of one seekable file.</p>
 <p>Forcing those resources through the file-codec path would either flatten model semantics or
-pretend a multi-object store is one file. The converter registry therefore provides a sibling
-route. A converter owns the semantics of its source and target types and may return an object,
-write a store, or use Arrow internally when that is appropriate. Entry-point discovery lets
+pretend a multi-object store is one file. The converter registry therefore provides a separate
+route. A converter is responsible for the semantics of its source and target types and may
+return an object, write a store, or use Arrow internally when that is appropriate. Entry-point discovery lets
 integration packages add routes without adding their dependencies or release cadence to
 <code class="docutils literal notranslate"><span class="pre">fsspec-data</span></code>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">DataViewFileSystem</span></code> is the façade for tabular conversion, of one file or of a whole
+<p><code class="docutils literal notranslate"><span class="pre">DataViewFileSystem</span></code> is the facade for tabular conversion, of one file or of a whole
 backend. Explicit sink bindings let the built-in table renderings decode writes into Arrow
-batches; raw files pass writes to the wrapped filesystem. Native resource conversion uses
+batches, while writes to raw files go directly to the wrapped filesystem. Native resource conversion uses
 <code class="docutils literal notranslate"><span class="pre">ConverterRegistry</span></code> directly because its output may not satisfy a file-like <code class="docutils literal notranslate"><span class="pre">open()</span></code> contract.</p>
 </section>
 <section id="arrow-is-the-internal-boundary">
@@ -1043,7 +1043,7 @@ integration enters through Rust or PyArrow.</p>
 <section id="planning-precedes-execution">
 <h2>Planning precedes execution<a class="headerlink" href="#planning-precedes-execution" title="Link to this heading">¶</a></h2>
 <p>External schema references are resolved to Arrow schemas before planning begins.
-Resolution may read another filesystem or registry and records schema provenance; it is
+Resolution may read another filesystem or registry, and it records schema provenance. It is
 separate from planning and finishes before any source data is read.</p>
 <p>JSON Schema resolution translates only structural type information. Arrow schemas do not
 encode the complete JSON Schema validation language, so composition, references, ambiguous
@@ -1070,11 +1070,11 @@ for scans and previews.</p>
 <section id="package-responsibilities-remain-narrow">
 <h2>Package responsibilities remain narrow<a class="headerlink" href="#package-responsibilities-remain-narrow" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p>Database libraries own connections, discovery, SQL, predicate pushdown, and
+<li><p>Database libraries handle connections, discovery, SQL, predicate pushdown, and
 database-to-Arrow mapping.</p></li>
-<li><p>Dataframe integrations own expression translation and local fallback execution.</p></li>
-<li><p>Browsers own pagination, rendering, and request lifecycles.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">fsspec-data</span></code> owns schema resolution, projections, format conversion, casts, and
+<li><p>Dataframe integrations handle expression translation and local fallback execution.</p></li>
+<li><p>Browsers handle pagination, rendering, and request lifecycles.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">fsspec-data</span></code> handles schema resolution, projections, format conversion, casts, and
 interchange limits.</p></li>
 </ul>
 <p>These boundaries keep backend-specific semantics close to each backend and make the
@@ -1093,8 +1093,8 @@ boundary.</p>
 schema plan batch by batch, and writes encoded output directly into a seekable spooled file. This bounds
 intermediate transport memory without changing the filesystem contract: <code class="docutils literal notranslate"><span class="pre">_open()</span></code> still
 completes conversion before returning the spool, and <code class="docutils literal notranslate"><span class="pre">info()</span></code> may perform a complete
-conversion to determine output size. Individual format writers may also buffer internally;
-in particular, Parquet can defer encoded output until <code class="docutils literal notranslate"><span class="pre">finish</span></code>.</p>
+conversion to determine output size. Individual format writers may also buffer internally.
+For example, Parquet can defer encoded output until <code class="docutils literal notranslate"><span class="pre">finish</span></code>.</p>
 </section>
 </section>
 
@@ -1135,7 +1135,7 @@ in particular, Parquet can defer encoded output until <code class="docutils lite
     <a href="#data-schemas-projection-and-conversion">Data, schemas, projection, and conversion</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
-    <a href="#why-resource-converters-sit-beside-arrow-codecs">Why resource converters sit beside Arrow codecs</a>
+    <a href="#why-resource-converters-are-separate-from-arrow-codecs">Why resource converters are separate from Arrow codecs</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#arrow-is-the-internal-boundary">Arrow is the internal boundary</a>

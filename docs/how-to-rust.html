@@ -584,8 +584,8 @@ encoded source, and output sink. Import the public types from <code class="docut
 </pre></div>
 </div>
 <p>Use <code class="docutils literal notranslate"><span class="pre">start_writer</span></code> for Arrow IPC or Parquet when the producer supplies batches over time.
-Arrow IPC emits bytes during batch writes. Parquet accepts batches incrementally but may
-buffer encoded bytes until <code class="docutils literal notranslate"><span class="pre">finish</span></code>. Use <code class="docutils literal notranslate"><span class="pre">encode_stream</span></code> when the complete iterator can be
+Arrow IPC emits bytes as each batch is written, while Parquet accepts batches incrementally
+but may buffer encoded bytes until <code class="docutils literal notranslate"><span class="pre">finish</span></code>. Use <code class="docutils literal notranslate"><span class="pre">encode_stream</span></code> when the complete iterator can be
 consumed by one call.</p>
 <p>For an owned output sink, pass a boxed writer instead of a borrowed reference:</p>
 <div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span class="kd">let</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">fs</span><span class="p">::</span><span class="n">File</span><span class="p">::</span><span class="n">create</span><span class="p">(</span><span class="s">"result.arrow"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
@@ -617,7 +617,7 @@ to each bounded batch. <code class="docutils literal notranslate"><span class="p
 <p>Resolve both schemas before building the request. A reference without a filesystem opens
 its URL through the fsspec-rs filesystem registry (<code class="docutils literal notranslate"><span class="pre">fsspec_rs::url_to_fs</span></code>), with the
 reference’s options as storage options, so bare paths, <code class="docutils literal notranslate"><span class="pre">file://</span></code>, <code class="docutils literal notranslate"><span class="pre">s3://</span></code>, and any protocol
-the application registers work. Each reference can also carry its own filesystem, so the
+registered by the application work. Each reference can also hold its own filesystem, so the
 schemas and the data can use different backends and credentials:</p>
 <div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">sync</span><span class="p">::</span><span class="n">Arc</span><span class="p">;</span>
 
@@ -645,8 +645,8 @@ schemas and the data can use different backends and credentials:</p>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">provided.provenance</span></code> and <code class="docutils literal notranslate"><span class="pre">requested.provenance</span></code> record where each schema came from.
-References without a filesystem use the filesystem registered for their protocol; the
-default registry has local files only. To resolve another protocol without passing a
+References without a filesystem use the filesystem registered for their protocol, and the
+default registry registers only the local filesystem. To resolve another protocol without passing a
 filesystem each time, build a registry and register one:</p>
 <div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">resolvers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SchemaResolverRegistry</span><span class="p">::</span><span class="n">default</span><span class="p">();</span>
 <span class="n">resolvers</span><span class="p">.</span><span class="n">register_filesystem</span><span class="p">(</span><span class="s">"s3"</span><span class="p">,</span><span class="w"> </span><span class="n">Arc</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">S3Fs</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">S3Config</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="s">"schemas"</span><span class="p">))</span><span class="o">?</span><span class="p">));</span>
@@ -707,7 +707,7 @@ written with older schemas.</p>
 <h2>Scan Parquet through an async file handle<a class="headerlink" href="#scan-parquet-through-an-async-file-handle" title="Link to this heading">¶</a></h2>
 <p>Open a native async S3 handle, then pass ownership to the Parquet codec. Both metadata
 loading and batch decoding run off the calling executor. The filesystem constructor uses
-fsspec-rs’s managed runtime; an external async provider can use its own executor through
+fsspec-rs’s managed runtime, while an external async provider can use its own executor through
 the fsspec-rs C API.</p>
 <div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span class="k">use</span><span class="w"> </span><span class="n">fsspec_data</span><span class="p">::{</span><span class="n">AsyncScanOptions</span><span class="p">,</span><span class="w"> </span><span class="n">CancellationToken</span><span class="p">,</span><span class="w"> </span><span class="n">ParquetCodec</span><span class="p">,</span><span class="w"> </span><span class="n">ScanSelection</span><span class="p">};</span>
 <span class="k">use</span><span class="w"> </span><span class="n">fsspec_rs</span><span class="p">::</span><span class="n">async_files</span><span class="p">::{</span><span class="n">AsyncContext</span><span class="p">,</span><span class="w"> </span><span class="n">AsyncFilesystem</span><span class="p">,</span><span class="w"> </span><span class="n">Limits</span><span class="p">};</span>
@@ -735,10 +735,10 @@ the fsspec-rs C API.</p>
 </pre></div>
 </div>
 <p>Clone the cancellation token before starting the scan to cancel it from another task.
-Call <code class="docutils literal notranslate"><span class="pre">close().await</span></code> when ending iteration early and waiting for cleanup matters. A dropped
-stream requests cleanup without waiting. Set the buffer sizes and deadline with
-<a class="reference internal" href="api.html#rust-asynchronous-parquet-scans"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">AsyncScanOptions</span></code></span></a>; decoder allocations are not
-covered by a total memory limit.</p>
+If you end iteration early and need to wait for cleanup, call <code class="docutils literal notranslate"><span class="pre">close().await</span></code>. Dropping the
+stream requests cleanup without waiting for it. Set the buffer sizes and deadline with
+<a class="reference internal" href="api.html#rust-asynchronous-parquet-scans"><span class="std std-ref"><code class="docutils literal notranslate"><span class="pre">AsyncScanOptions</span></code></span></a>. No total memory limit covers
+decoder allocations.</p>
 </section>
 </section>
 

@@ -562,7 +562,7 @@
 </pre></div>
 </div>
 <p>Install a provider package with the corresponding entry points. SQLite providers are
-in fsspec-db; Kafka providers are in fsspec-kafka. Their registration support must be
+in fsspec-db, and Kafka providers are in fsspec-kafka. Their registration support must be
 installed before these URL factories are available.</p>
 <p>Pass connection settings separately from writer options:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">sink</span> <span class="o">=</span> <span class="n">open_sink</span><span class="p">(</span>
@@ -614,9 +614,9 @@ construct <code class="docutils literal notranslate"><span class="pre">DataSourc
 </pre></div>
 </div>
 <p>Lookup imports the matching entry point only when no factory is registered.
-Explicit registrations take precedence; duplicate entry points for an unresolved
-protocol raise an error. Provider import and connection errors propagate. They do
-not trigger a filesystem fallback.</p>
+Explicit registrations take precedence. If more than one entry point matches a
+protocol without an explicit registration, lookup raises an error. Provider import
+and connection errors propagate instead of triggering a filesystem fallback.</p>
 <p>Unregistered source protocols use fsspec’s filesystem lookup and <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code>.
 A filesystem that already implements <code class="docutils literal notranslate"><span class="pre">DataSource</span></code> retains that implementation.
 Sinks have no filesystem fallback: byte-write support does not imply positioned,
@@ -644,8 +644,8 @@ points.</p>
 sink factory returns <code class="docutils literal notranslate"><span class="pre">RegisteredSink::new(typed_sink,</span> <span class="pre">parse_options)</span></code>. The parsing
 callback converts a JSON document to the backend’s typed writer options before
 opening a writer. Batch and publication receipts must implement <code class="docutils literal notranslate"><span class="pre">Serialize</span></code>.
-<code class="docutils literal notranslate"><span class="pre">RegisteredWriter::recovery_token()</span></code> returns a serialization result; backend APIs
-keep their original token types.</p>
+<code class="docutils literal notranslate"><span class="pre">RegisteredWriter::recovery_token()</span></code> returns a serialization result, while backend
+APIs keep their original token types.</p>
 </section>
 <section id="share-registrations-from-an-extension-module">
 <h2>Share registrations from an extension module<a class="headerlink" href="#share-registrations-from-an-extension-module" title="Link to this heading">¶</a></h2>
@@ -660,8 +660,8 @@ factories. Keep provider libraries loaded while their callbacks are reachable.</
 <p>Registration and lookup through the Rust free functions then use the shared
 data registry. Local Rust registries remain independent. Python factories
 are callable from Rust, including factories discovered from entry points. Arrow
-schemas and batches cross this interface through Arrow C structures; connection
-options use string keys and values, and dynamic writer options/receipts use JSON.
+schemas and batches cross this interface through Arrow C structures. Connection
+options use string keys and values, and dynamic writer options and receipts use JSON.
 Python factories called directly from Python retain their native options and
 receipt objects. A Python sink used through Rust must also accept JSON-compatible
 writer options and expose serializable receipts and recovery tokens.</p>

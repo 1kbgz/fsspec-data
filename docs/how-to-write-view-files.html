@@ -561,9 +561,9 @@ Match the existing destination schema:</p>
 <span class="n">receipt</span> <span class="o">=</span> <span class="n">file</span><span class="o">.</span><span class="n">receipt</span>
 </pre></div>
 </div>
-<p>Clean exit publishes the replacement without marking the table complete. An exception in
-this direct context discards unpublished input. Use <code class="docutils literal notranslate"><span class="pre">view.open</span></code>, not the generic
-<code class="docutils literal notranslate"><span class="pre">fsspec.open</span></code> wrapper, when you need exception-driven abort; that wrapper closes files without
+<p>A clean exit from the context publishes the replacement without marking the table complete. An exception in
+this direct context discards unpublished input. When an exception should abort the write, use <code class="docutils literal notranslate"><span class="pre">view.open</span></code>
+instead of the generic <code class="docutils literal notranslate"><span class="pre">fsspec.open</span></code> wrapper, because that wrapper closes files without
 forwarding the exception. Avoid schema-converted views for writes.</p>
 <p>To append CSV rows with a retry identity, supply the starting row position and a stable key:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">payload</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"id</span><span class="se">\n</span><span class="s2">10</span><span class="se">\n</span><span class="s2">11</span><span class="se">\n</span><span class="s2">"</span>
@@ -572,9 +572,9 @@ forwarding the exception. Avoid schema-converted views for writes.</p>
 </pre></div>
 </div>
 <p>If retrying this append after reopening, reuse the same bytes, key, starting position, format,
-and view <code class="docutils literal notranslate"><span class="pre">batch_size</span></code>. Reusing a key with changed data conflicts. For a new independent append,
+and view <code class="docutils literal notranslate"><span class="pre">batch_size</span></code>. Reusing a key with changed data fails with a conflict. For a new independent append,
 use a new key and its expected position, or omit both to use the new writer’s position and a
-generated key. After successful publication, view/source caches refresh automatically.</p>
+generated key. After successful publication, the view and source caches refresh automatically.</p>
 <p>Set per-upload limits or backend writer options through <code class="docutils literal notranslate"><span class="pre">open</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">view</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"orders.parquet"</span><span class="p">,</span> <span class="s2">"ab"</span><span class="p">,</span> <span class="n">max_input_bytes</span><span class="o">=</span><span class="mi">32</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">,</span>
                <span class="n">max_batch_bytes</span><span class="o">=</span><span class="mi">4</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">)</span> <span class="k">as</span> <span class="n">file</span><span class="p">:</span>
@@ -596,7 +596,7 @@ recovery token before closing. Resolve the same attempt before deciding whether 
 </div>
 <p>The original error also exposes <code class="docutils literal notranslate"><span class="pre">write_handle</span></code> and <code class="docutils literal notranslate"><span class="pre">recovery_token</span></code> when publication fails.
 After a process restart, use the backend’s standalone recovery API with the saved token.
-Replacement uploads recover through this token, not by opening another <code class="docutils literal notranslate"><span class="pre">wb</span></code> handle.
+Recover replacement uploads through this token instead of opening another <code class="docutils literal notranslate"><span class="pre">wb</span></code> handle.
 See <a class="reference internal" href="api.html#encoded-table-writes"><span class="std std-ref">encoded table writes</span></a> for supported modes, limits, and
 cleanup errors after publication.</p>
 <p>To write Arrow IPC streams, JSONL, or Avro object container files, expose those renderings and
@@ -613,13 +613,13 @@ encode the input with the matching codec. Keep the destination’s existing sche
 </pre></div>
 </div>
 <p>JSONL writes reject fields outside the destination schema, including nested fields. Remove
-unwanted fields explicitly before encoding. Use <code class="docutils literal notranslate"><span class="pre">.jsonl</span></code> for newline-delimited records;
-<code class="docutils literal notranslate"><span class="pre">.json</span></code> renderings contain arrays and remain read-only. For append retries, retain the exact
-encoded bytes instead of encoding them again: container metadata, such as Avro sync markers,
+unwanted fields explicitly before encoding. Use <code class="docutils literal notranslate"><span class="pre">.jsonl</span></code> for newline-delimited records.
+<code class="docutils literal notranslate"><span class="pre">.json</span></code> renderings contain arrays and are read-only. For append retries, keep the exact
+encoded bytes instead of encoding them again, because container metadata, such as Avro sync markers,
 can change between encodings and produce a different upload identity.</p>
-<p>Kafka bindings must use the message-value schema; Kafka envelope columns
-such as offset and timestamp are not sink fields. Kafka’s current sink supports append,
-not replacement.</p>
+<p>Kafka bindings must use the message-value schema. Kafka envelope columns
+such as offset and timestamp are not sink fields. The current Kafka sink supports append
+but not replacement.</p>
 </section>
 
 

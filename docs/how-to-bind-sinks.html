@@ -559,7 +559,7 @@ SQL tables:</p>
 </pre></div>
 </div>
 <p>Bind the sink to the read source’s canonical table path. Declare only the modes you want
-this application to offer; the backend still checks permissions, schema, and table state:</p>
+this application to offer. The backend still checks permissions, schema, and table state:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">fs</span> <span class="o">=</span> <span class="n">SQLiteDatabaseFileSystem</span><span class="p">(</span><span class="n">database</span><span class="o">=</span><span class="s2">"app.sqlite"</span><span class="p">)</span>
 <span class="n">node</span> <span class="o">=</span> <span class="n">fs</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="s2">"main/orders"</span><span class="p">)</span>
 <span class="n">source</span> <span class="o">=</span> <span class="n">SinkDataSource</span><span class="p">(</span><span class="n">fs</span><span class="p">,</span> <span class="p">{</span><span class="n">node</span><span class="o">.</span><span class="n">path</span><span class="p">:</span> <span class="n">SinkBinding</span><span class="p">(</span><span class="n">sink</span><span class="p">,</span> <span class="n">modes</span><span class="o">=</span><span class="p">{</span><span class="s2">"append"</span><span class="p">})})</span>
@@ -575,7 +575,7 @@ expected position and stable retry key:</p>
     <span class="n">writer</span><span class="o">.</span><span class="n">write_batch</span><span class="p">(</span><span class="n">batch</span><span class="p">,</span> <span class="n">expected_position</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"next-batch"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>Clean context exit commits and closes; it does not mark the table complete. Keep the same key
+<p>A clean exit from the context commits and closes the writer but does not mark the table complete. Keep the same key
 and expected position when retrying the same batch. If publication reports an unknown outcome,
 retain the writer and its recovery token and use the backend’s recovery operation before replay.
 See the <a class="reference internal" href="api.html#shared-sink-interfaces"><span class="std std-ref">shared writer contract</span></a>.</p>
@@ -590,8 +590,8 @@ See the <a class="reference internal" href="api.html#shared-sink-interfaces"><sp
 </pre></div>
 </div>
 <p>For a new logical destination, call <code class="docutils literal notranslate"><span class="pre">source.sink(logical_path)</span></code> with an exact binding before
-its first publication. A data view resolves existing read nodes, so it cannot yet resolve a
-rendering of that missing table. Refresh the source and view after creating it.</p>
+its first publication. A data view resolves only existing read nodes, so it cannot resolve a
+rendering of the table until the table exists. Refresh the source and view after creating it.</p>
 <p>Apply the same binding pattern to a configured Kafka or manifest sink when its read source
 exposes the matching logical table. Configure required Kafka metadata topics and retention
 before binding. A filesystem directory is not automatically a manifest table, and a database

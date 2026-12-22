@@ -564,7 +564,7 @@
 <span class="s2">"metadata.txt"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"my_package.renderers:metadata_text"</span>
 </pre></div>
 </div>
-<p>The callback loads on the first lookup for that facet and format. For YAML output,
+<p>The callback is loaded on the first lookup for that facet and format. For YAML output,
 register a callback that returns <code class="docutils literal notranslate"><span class="pre">yaml.safe_dump(value).encode()</span></code> and declare
 PyYAML as a dependency of your package.</p>
 <p>In Rust, register an implementation of <code class="docutils literal notranslate"><span class="pre">ViewRenderer</span></code> or a closure:</p>

@@ -566,9 +566,9 @@ The view implements <code class="docutils literal notranslate"><span class="pre"
 </pre></div>
 </div>
 <p>For a source file <code class="docutils literal notranslate"><span class="pre">/data/orders.parquet</span></code>, the listing includes <code class="docutils literal notranslate"><span class="pre">orders.parquet</span></code>,
-<code class="docutils literal notranslate"><span class="pre">orders.csv</span></code>, and <code class="docutils literal notranslate"><span class="pre">orders.jsonl</span></code>. Rendered readers support seeking. Encoded output spills
+<code class="docutils literal notranslate"><span class="pre">orders.csv</span></code>, and <code class="docutils literal notranslate"><span class="pre">orders.jsonl</span></code>. Rendered readers support seeking, and encoded output spills
 to a temporary file after <code class="docutils literal notranslate"><span class="pre">spool_max_size</span></code> bytes. Listings and file sizes are recomputed
-on request; calculating a rendered file’s size can require scanning its table.</p>
+on each request, and calculating a rendered file’s size can require scanning its table.</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">DataViewFileSystem::new(source,</span> <span class="pre">root,</span> <span class="pre">options)</span></code> for an <code class="docutils literal notranslate"><span class="pre">Arc&lt;dyn</span> <span class="pre">DataSource&gt;</span></code>.
 The mapping accepts the same facets and forms as the Python view: table encodings,
 raw bytes, metadata, schema, and directory indexes. Schema JSON uses Rust Arrow’s type
@@ -594,7 +594,7 @@ options are rejected because this factory serves an already configured source.</
 <h2>Write through a bound sink<a class="headerlink" href="#write-through-a-bound-sink" title="Link to this heading">¶</a></h2>
 <p>Construct a <code class="docutils literal notranslate"><span class="pre">SinkDataSource</span></code> with explicit sink bindings, then call
 <code class="docutils literal notranslate"><span class="pre">DataViewFileSystem::writable(source,</span> <span class="pre">root,</span> <span class="pre">view_options,</span> <span class="pre">sink_options,</span> <span class="pre">write_options)</span></code>.
-The source must implement <code class="docutils literal notranslate"><span class="pre">WritableDataSource</span></code>; backend options retain their original
+The source must implement <code class="docutils literal notranslate"><span class="pre">WritableDataSource</span></code>, and backend options keep their original
 Rust type. Bind only the append and replacement modes the destination supports.</p>
 <p>Open an existing rendered table with <code class="docutils literal notranslate"><span class="pre">OpenMode::Write</span></code> to replace it, or
 <code class="docutils literal notranslate"><span class="pre">OpenMode::Append</span></code> to append the records in a complete encoded file:</p>
@@ -607,8 +607,8 @@ Rust type. Bind only the append and replacement modes the destination supports.<
 <span class="p">#</span><span class="w"> </span><span class="nb">Ok</span><span class="p">::</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="nb">Box</span><span class="o">&lt;</span><span class="k">dyn</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">error</span><span class="p">::</span><span class="n">Error</span><span class="o">&gt;&gt;</span><span class="p">(())</span>
 </pre></div>
 </div>
-<p>Call <code class="docutils literal notranslate"><span class="pre">commit()</span></code> explicitly. <code class="docutils literal notranslate"><span class="pre">flush()</span></code> only stages bytes; <code class="docutils literal notranslate"><span class="pre">discard()</span></code> and dropping an
-unfinished handle abort. Successful repeated commits do not publish twice. Commit keeps
+<p>Call <code class="docutils literal notranslate"><span class="pre">commit()</span></code> explicitly. <code class="docutils literal notranslate"><span class="pre">flush()</span></code> only stages bytes, while <code class="docutils literal notranslate"><span class="pre">discard()</span></code> or dropping an
+unfinished handle aborts the write. Repeating a successful commit does not publish twice. Commit keeps
 the table open and never marks it complete. Raw files from <code class="docutils literal notranslate"><span class="pre">from_filesystem</span></code> retain the
 underlying filesystem’s behavior.</p>
 <p>The writer accepts Parquet, CSV, Arrow IPC streams, JSONL, and Avro containers. It checks
@@ -616,9 +616,9 @@ exact destination schemas, CSV headers, unknown JSONL fields, and complete binar
 Read limits do not truncate writes. New table creation, rendered JSON arrays, and random
 writes into encoded files are unsupported. Use the backend sink directly to create tables.</p>
 <p><code class="docutils literal notranslate"><span class="pre">TableWriteOptions</span></code> defaults to an 8 MiB spool, 64 MiB encoded-input cap, 8 MiB decoded-batch
-cap, and 1,024 rows per batch. Codec allocations are outside those limits. For append
+cap, and 1,024 rows per batch. These limits do not cover codec allocations. For append
 retries, reuse <code class="docutils literal notranslate"><span class="pre">retry:</span> <span class="pre">Some((expected_position,</span> <span class="pre">key))</span></code> with identical encoded bytes, format,
-and batch size. Changed input conflicts instead of extending the earlier write.</p>
+and batch size. A retry with changed input fails with a conflict instead of extending the earlier write.</p>
 </section>
 <section id="recover-an-uncertain-publication">
 <h2>Recover an uncertain publication<a class="headerlink" href="#recover-an-uncertain-publication" title="Link to this heading">¶</a></h2>
@@ -628,11 +628,11 @@ has an unknown outcome, keep the handle and call <code class="docutils literal n
 <code class="docutils literal notranslate"><span class="pre">resolve(RecoveryAction::Retry)</span></code>. Resolution uses the original writer without decoding or
 resending batches. <code class="docutils literal notranslate"><span class="pre">receipt()</span></code> remains available if cleanup fails after publication.</p>
 <p>A generic <code class="docutils literal notranslate"><span class="pre">Box&lt;dyn</span> <span class="pre">FsFile&gt;</span></code> does not expose those backend-specific methods. Applications
-that need durable recovery should retain the typed writer/token instead of automatically
+that need durable recovery should keep the typed writer and recovery token instead of automatically
 reopening a file after a commit error.</p>
 <p>A custom <code class="docutils literal notranslate"><span class="pre">WritableDataSource</span></code> returns <code class="docutils literal notranslate"><span class="pre">Arc&lt;Self::Sink&gt;</span></code> from <code class="docutils literal notranslate"><span class="pre">sink(path)</span></code>. It can
 construct a sink when a new date or partition is requested, without storing the
-sink in the source. The caller owns its handle and can open a create writer before
+sink in the source. The caller owns the returned handle and can open a create writer before
 the table exists. <code class="docutils literal notranslate"><span class="pre">SinkDataSource</span></code> shares its configured bindings through <code class="docutils literal notranslate"><span class="pre">Arc</span></code>
 without requiring the backend sink to implement <code class="docutils literal notranslate"><span class="pre">Clone</span></code>.</p>
 </section>

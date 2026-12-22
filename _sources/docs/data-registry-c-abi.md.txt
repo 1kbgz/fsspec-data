@@ -1,9 +1,10 @@
 # Data registry C ABI
 
 Native wheels ship `libfsspec_data` in `fsspec_data/lib`. It owns the default data
-registry. Python and native plugins share sources, sinks, codecs, schema resolvers,
-converters and view renderers. Filesystem operations use `libfsspec` from
-`fsspec-rs`, including asynchronous S3 reads. The two libraries have separate ABIs.
+registry, through which Python and native plugins share sources, sinks, codecs,
+schema resolvers, converters and view renderers. Filesystem operations, including
+asynchronous S3 reads, use `libfsspec` from `fsspec-rs`. The two libraries have
+separate ABIs.
 
 ## Link a native client
 
@@ -28,8 +29,8 @@ int main(void) {
 }
 ```
 
-The registry pointer is borrowed until library unload. Never release it. Use
-`retain` for an owned reference. Native callers can initialize it before Python
+The registry pointer is borrowed until the library is unloaded, so never release
+it. Call `retain` if you need an owned reference. Native callers can initialize it before Python
 starts. Importing `fsspec_data` installs Python entry point discovery and exposes
 the same registry through the existing `fsspec_data.registry.v1` capsule.
 
@@ -45,36 +46,37 @@ capsule without a separate data library.
 
 A handle contains its ABI version, exact struct size, provider data, and `invoke`,
 `retain`, and `release` callbacks. Version 1 requires all callbacks. Retaining a
-handle returns another owned reference to the same object. Each owned reference
-requires one release. Registry replacement releases its reference to the previous
+handle returns another owned reference to the same object, and each owned reference
+must be released exactly once. Registry replacement releases its reference to the previous
 factory after releasing the registry lock. Existing sources and writers remain
 valid.
 
 Calls borrow UTF-8 JSON arguments and an optional child handle. Non-null Arrow
-schema/array inputs transfer ownership even if the call fails. The callback replaces
-transferred inputs with empty, released structures. Output storage must be empty.
-A response owns its payload, child handle, Arrow schema, and Arrow stream. Moving a
-field requires clearing it in the response. `fsspec_data_response_release` releases
+schema/array inputs transfer ownership even if the call fails, and the callback
+replaces them with empty, released structures. Output storage must be empty.
+A response owns its payload, child handle, Arrow schema, and Arrow stream. A caller
+that moves a field out of the response must clear that field. `fsspec_data_response_release` releases
 remaining fields through their original provider callbacks.
 
-Providers support concurrent calls; writers and raw handles serialize operations.
+Providers support concurrent calls, but writers and raw handles serialize operations.
 Callbacks must not unwind through C. Producing libraries must remain loaded until
 all handles, Arrow outputs and release callbacks have been released. The Rust
-exporter converts unwinding panics into errors; builds configured to abort on panic
-still abort.
+exporter converts unwinding panics into errors, but builds configured to abort on
+panic still abort.
 
 ## Responses
 
 `error_kind == 0` denotes success. Errors use fsspec-rs `ErrorKind` numeric values,
 a UTF-8 message in `payload`, and an explicit `retry_safe` flag. Unknown outcomes
-are never marked safe to retry. Receipt serialization can fail after publication;
-that failure is not safe to retry. No bridge operation retries a write.
+are never marked safe to retry. If receipt serialization fails after publication,
+the error is not safe to retry. No bridge operation retries a write.
 
 Success payloads are JSON except raw `READ` responses, whose payload is bytes.
 Arrow streams preserve schema metadata and own their batch buffers. Source scan
-cancellation is observed between synchronous batch reads; it cannot interrupt an
-in-progress foreign callback. Errors returned while advancing an Arrow stream use the Arrow C stream error
-contract; they do not retain a structured fsspec-rs error category. The optional
+cancellation is checked between synchronous batch reads, so it cannot interrupt a
+foreign callback that is already running. Errors returned while advancing an Arrow
+stream follow the Arrow C stream error contract and lose their structured fsspec-rs
+error category. The optional
 async source operations below preserve structured errors between batches.
 
 ## Registry and factory operations
@@ -84,24 +86,25 @@ The following optional operations extend v1 without changing handle layouts.
 optional factory handle without discovery. The host can supply a child handle
 with `SET_DISCOVERY` and null arguments. Its `DISCOVER` callback takes
 `[kind, name, key]` and returns null. Kinds are `source`, `sink`, `codec`, `format`,
-`provider`, `converter` and `renderer`. Use source and target types for converters,
-facet and name for renderers, and an empty final key for other kinds.
+`provider`, `converter` and `renderer`. For converters, `name` and `key` are the
+source and target types. For renderers, they are the facet and name. Other kinds
+use an empty `key`.
 `IS_REGISTERED` accepts the same triple for codecs, schema formats and providers,
 converters and renderers. It checks explicit registrations without discovery.
 For schema providers and converters, `"builtin": true` registers a fallback that
 explicit entries and discovered providers can override.
 
-| Handle         | Operation                          | JSON arguments        | Success output                                              |
-| -------------- | ---------------------------------- | --------------------- | ----------------------------------------------------------- |
-| Registry       | `REGISTER_SOURCE`, `REGISTER_SINK` | `protocol`, `replace` | Null; borrowed child is a factory, retained by the registry |
-| Registry       | `OPEN_SOURCE`                      | `url`, `options`      | Source handle; `{"path": "..."}`                            |
-| Registry       | `OPEN_SINK`                        | `url`, `options`      | Sink handle; null                                           |
-| Registry       | `SOURCES`, `SINKS`                 | `{}`                  | Sorted registered protocol names                            |
-| Source factory | `CREATE`                           | `url`, `options`      | Source handle; `{"path": "..."}`                            |
-| Sink factory   | `CREATE`                           | `url`, `options`      | Sink handle; null                                           |
+| Handle         | Operation                          | JSON arguments        | Success output                                        |
+| -------------- | ---------------------------------- | --------------------- | ----------------------------------------------------- |
+| Registry       | `REGISTER_SOURCE`, `REGISTER_SINK` | `protocol`, `replace` | Null. The registry retains the borrowed factory child |
+| Registry       | `OPEN_SOURCE`                      | `url`, `options`      | Source handle; `{"path": "..."}`                      |
+| Registry       | `OPEN_SINK`                        | `url`, `options`      | Sink handle; null                                     |
+| Registry       | `SOURCES`, `SINKS`                 | `{}`                  | Sorted registered protocol names                      |
+| Source factory | `CREATE`                           | `url`, `options`      | Source handle; `{"path": "..."}`                      |
+| Sink factory   | `CREATE`                           | `url`, `options`      | Sink handle; null                                     |
 
-Options are a JSON object of string keys and string values. Protocol names normalize
-to lowercase. Connection instances are not cached by the data registry. Factories
+Options are a JSON object of string keys and string values. Protocol names are
+normalized to lowercase. The data registry does not cache connection instances. Factories
 receive the original URL. Discovery and factories run outside registry locks.
 
 ## Source operations
@@ -119,62 +122,67 @@ All source calls include `path`.
 | `OPEN_RAW`          | None                                                             | Raw-file handle       |
 
 A node has `path`, `facets`, `writable`, and nullable `native_format`. Facet names
-are `children`, `table`, `array`, `raw`, and `metadata`; writable facets are a subset of
-facets. Formats use fsspec-data's codec names. Scan columns and row/byte limits
-accept null; `row_offset` is nonnegative and `batch_size` is positive. Selection
-precedes output limits. Empty schemas retain their row counts.
+are `children`, `table`, `array`, `raw`, and `metadata`, and `writable` lists a
+subset of `facets`. Formats use fsspec-data's codec names. `columns`, `row_limit`,
+and `byte_limit` accept null. `row_offset` must be nonnegative and `batch_size` must
+be positive. Rows are selected before output limits are applied. Batches with an
+empty schema keep their row counts.
 
 ### Structured scan negotiation
 
 `OPEN_SOURCE` and source-factory `CREATE` responses may include optional capability
-metadata beside `path`:
+metadata alongside `path`:
 
 ```json
 {"path": "orders", "scan_request": {"version": 1, "literal_types": ["date", "timestamp", "decimal"]}}
 ```
 
-This metadata does not change the version 1 handle layout. Absent or null `scan_request`
-and unknown capability versions select the existing `SCAN` operation with host-side
-filtering. Malformed version 1 metadata is an error. Missing `literal_types` means no
-typed literals; unknown literal tags do not enable features in the consumer.
+This metadata does not change the version 1 handle layout. If `scan_request` is absent,
+null, or has an unknown capability version, the consumer uses the existing `SCAN`
+operation and filters on the host. Malformed version 1 metadata is an error. Missing
+`literal_types` means the provider accepts no typed literals, and unknown literal tags
+do not enable any features in the consumer.
 
 Capability version 1 promises exact structured filtering with the
 [ScanRequest semantics](api.md#structured-scan-requests), including null/NaN behavior.
 `SCAN_REQUEST` takes the complete request under `request`: `columns`, `row_offset`,
 and `filter`. The batch size and row/byte limits are separate arguments. The provider
-applies the full filter, then matching-row offset, projection and output limits. It
-must retain duplicate/empty projections and validate invalid requests even for zero
-output. It may split pushdown internally with `FilterPlan`, but must evaluate its
-residual before offset and limits. Statistics pruning alone is not exact execution.
+applies the full filter first, then the offset over matching rows, then projection and
+output limits. It must keep duplicate and empty projections, and it must reject invalid
+requests even when they would produce no output. It may split pushdown internally with
+`FilterPlan`, but it must evaluate the residual filter before applying the offset and
+limits. Pruning by statistics alone does not count as exact execution.
 
 The Rust adapter partitions filters using the advertised typed-literal support. It
-forwards supported AND terms and retains unsupported terms locally. An OR expression
-is forwarded only if all its terms are supported. When a residual remains, the remote
-request includes its required columns, has zero offset and no row/byte output limits.
+forwards supported AND terms and keeps unsupported terms to evaluate locally. An OR
+expression is forwarded only if all its terms are supported. When a residual remains,
+the remote request includes the columns required by the residual, with zero offset and
+no row or byte output limits.
 The host applies the residual before the original offset, projection and limits.
 If no term can be forwarded, it uses `SCAN` and evaluates the complete filter locally.
 
-No capability probes or scan retries occur. An advertised operation that fails remains
-an error; it is not retried through local filtering. Opening errors preserve kind and
-retry flags. Errors while advancing the stream retain the Arrow C stream limitations
-above. Cancellation is checked before opening a scan and between batch reads; it cannot
-interrupt a synchronous foreign callback. Dropping the stream releases its provider
+The adapter does not probe capabilities or retry scans. If an advertised operation
+fails, the error is returned and the scan is not retried with local filtering. Errors
+from opening a scan keep their kind and retry flag. Errors while advancing the stream
+have the Arrow C stream limitations described above. Cancellation is checked before
+opening a scan and between batch reads, but it cannot interrupt a synchronous foreign
+callback. Dropping the stream releases its provider
 resources through the Arrow release callback.
 
 Current Rust exporters advertise these capabilities and dispatch to
 `DataSource::scan_request`. The default trait implementation provides exact local
-filtering. Python registered providers receive their `ScanRequest` object through their
-`scan_request` override or inherited implementation. Python consumers of native sources
+filtering. Providers registered from Python receive the `ScanRequest` object through their
+`scan_request` override or the inherited implementation. Python consumers of native sources
 use the same C bridge. Re-exporting an older source remains valid because the intervening
 host implements the local fallback.
 
 ## Array operations
 
 Source-factory `CREATE` and registry `OPEN_SOURCE` responses may advertise
-`"array": 1` beside `path`. This adds operations without changing the version 1
+`"array": 1` alongside `path`. This adds operations without changing the version 1
 handle layout. Consumers must not call these operations when the capability is
 absent or unrecognized. Current exporters implement the operations by invoking
-`DataSource::array_info` and `read_array`; sources without an array facet return
+`DataSource::array_info` and `read_array`, and sources without an array facet return
 an unsupported-facet error.
 
 | Operation         | JSON arguments                 | Success output                                   |
@@ -188,12 +196,12 @@ contains dimensions, shape, dtype, coordinates, and nullable chunk shape.
 `arrow.fixed_shape_tensor` column with one row. The schema's `fsspec_data.array`
 metadata contains the selected `ArrayInfo`. Nulls, dtype/shape mismatches,
 nonidentity tensor permutations, and extra or missing batches are errors.
-Output limits are checked by both the exporter and importing adapter. Stream
+Both the exporter and the importing adapter check output limits. Stream
 ownership follows the existing Arrow release rules.
 
 Factories can also advertise `"async_array": 1`. `READ_ARRAY_ASYNC` (114)
-accepts the same fields as `READ_ARRAY` plus optional `timeout_ms` from
-submission. It returns an operation handle. Taking the result returns a stream
+accepts the same fields as `READ_ARRAY` plus an optional `timeout_ms`, measured
+from submission. It returns an operation handle. Taking the result returns a stream
 with one tensor batch. The operation supports the same cancel, notification
 and drain calls as an [async scan](#asynchronous-source-scans). A consumer
 can adapt an older provider with `"array": 1` by calling `READ_ARRAY` on a
@@ -205,35 +213,34 @@ blocking worker.
 and `options`. It returns a writer handle, its Arrow schema, and writer state.
 Writer state is a JSON object with `position`, `progress_unit`, `recovery_token`,
 and `value`. `value` is the operation's backend receipt, or null for a void call.
-Receipts and recovery tokens retain backend fields.
+Receipts and recovery tokens preserve backend-specific fields.
 
 | Operation        | Inputs                                                | Result value                                |
 | ---------------- | ----------------------------------------------------- | ------------------------------------------- |
 | `WRITER_STATE`   | `{}`                                                  | Null                                        |
 | `WRITE_BATCH`    | Arrow struct array/schema; `expected_position`, `key` | Batch receipt                               |
-| `FLUSH`          | `{}`                                                  | Null; stages without publishing             |
-| `COMMIT`         | `{}`                                                  | Publication receipt; writer remains open    |
-| `FINISH`         | `{}`                                                  | Publication receipt; table becomes complete |
-| `ABORT`, `CLOSE` | `{}`                                                  | Null; discard unpublished work              |
+| `FLUSH`          | `{}`                                                  | Null. Stages without publishing             |
+| `COMMIT`         | `{}`                                                  | Publication receipt. Writer remains open    |
+| `FINISH`         | `{}`                                                  | Publication receipt. Table becomes complete |
+| `ABORT`, `CLOSE` | `{}`                                                  | Null. Discards unpublished work             |
 | `RESOLVE`        | `retry` boolean                                       | Publication receipt                         |
 
 Every successful writer operation returns state. Releasing an unfinished writer
-uses the backend's drop/close behavior and must discard pending work. It never
-finishes a table. Positions cached by a foreign adapter represent its last observed
-provider state; after an error it attempts a state read without replaying the
-operation.
+uses the backend's drop/close behavior and must discard pending work without
+finishing the table. A foreign adapter caches the last provider position it observed.
+After an error, it tries to read the state again without replaying the operation.
 
 ## Raw-file operations
 
-`READ` takes nonnegative `size`; the Rust exporter transfers at most 1 MiB per
-call. `SEEK` takes `whence` (`start`, `current`, `end`) and `offset`, returning an
-unsigned absolute byte position. Start offsets are unsigned; current/end offsets
-are signed. Releasing the handle closes the owned reader.
+`READ` takes a nonnegative `size`, and the Rust exporter transfers at most 1 MiB per
+call. `SEEK` takes `whence` (`start`, `current`, `end`) and `offset`, and returns an
+unsigned absolute byte position. Offsets from `start` are unsigned, and offsets from
+`current` or `end` are signed. Releasing the handle closes the owned reader.
 
 ## Codec operations
 
 These operations extend the version 1 dispatch table without changing handle
-layout. Older registry providers reject the new operation numbers. Codecs require
+layout. Older registry providers reject the new operation numbers, so codecs require
 a host that supports them.
 
 | Handle       | Operation                 | Arguments and inputs                                                                      | Success output                                       |
@@ -254,16 +261,16 @@ a host that supports them.
 
 Descriptors follow the [codec registry reference](codec-registry.md). The
 `builtin` flag preserves built-in table-write validation across the bridge.
-Reader and output children are borrowed during creation; a provider retains them
-if needed after the call. Codec writers serialize calls and release unfinished
-encoder state on drop without finishing it. Encoded byte transfers are bounded
-per callback; Arrow batches retain their existing ownership rules. Native codec
+Reader and output children are borrowed only for the creating call, so a provider
+that needs them afterward must retain them. Codec writers serialize calls and release
+unfinished encoder state on drop without finishing it. Each callback transfers a
+bounded number of encoded bytes, and Arrow batches keep their existing ownership rules. Native codec
 objects, streams and writers remain valid when their registration is replaced.
 
 ## Schema and converter operations
 
-These operations retain ABI version 1. Older hosts reject unsupported operation
-numbers. Shared registration must be installed before registering providers.
+These operations extend ABI version 1. Older hosts reject unsupported operation
+numbers. Install the shared registry before registering providers.
 
 | Handle    | Operation                       | Arguments and child                               | Output                                                   |
 | --------- | ------------------------------- | ------------------------------------------------- | -------------------------------------------------------- |
@@ -282,14 +289,15 @@ numbers. Shared registration must be installed before registering providers.
 
 Converter endpoints are objects with `url` and `options`. Provider and converter
 option maps contain strings. `provenance` contains `source`, `format`, `provider`,
-nullable `identifier`, and nullable `version`. Options are scoped to each endpoint;
-source credentials are not reused for targets. This interface does not transport
-filesystem instances or arbitrary Python objects; adapters reject those inputs.
-Decoder, provider, and converter handles retain the selected implementation across
-replacement. Calls can overlap and implementations must be thread safe.
+nullable `identifier`, and nullable `version`. Options apply only to their own endpoint,
+so source credentials are not reused for targets. This interface does not pass
+filesystem instances or arbitrary Python objects, and adapters reject those inputs.
+Decoder, provider, and converter handles keep using the implementation they were
+created with when its registration is replaced. Calls can overlap, so implementations
+must be thread safe.
 
-`CODEC_INFO.encoding` is `{ "format": name, "options": {...} }`; named encodings
-report their underlying codec here. `CONFIGURE_CODEC` produces an independent
+`CODEC_INFO.encoding` is `{ "format": name, "options": {...} }`, and named encodings
+report their underlying codec there. `CONFIGURE_CODEC` produces an independent
 handle. Old codec providers can omit configuration metadata for unconfigured
 codecs and reject `CONFIGURE_CODEC`.
 
@@ -306,31 +314,32 @@ Hosts built before this extension reject them as unsupported.
 | 93 `RENDER_VIEW`            | Renderer | JSON facet payload                                | Raw reader handle containing output bytes       |
 
 The facets are `metadata`, `schema`, and `index`. Payloads match the
-[renderer reference](view-renderers.md). A renderer supports concurrent calls;
-returned raw readers serialize reads and seeks. Rendering completes before the
-reader is returned. No filesystem handles, Arrow objects, or arbitrary Python
-objects cross this interface. Handles retain the selected implementation across
-registry replacement. Output and error ownership follow the common rules above.
+[renderer reference](view-renderers.md). A renderer supports concurrent calls,
+and the raw readers it returns serialize reads and seeks. Rendering completes before the
+reader is returned. Filesystem handles, Arrow objects, and arbitrary Python
+objects are not passed across this interface. Handles keep using the implementation
+they were created with when the registry entry is replaced. Output and error ownership follow the common rules above.
 
 ## Asynchronous source scans
 
-Source factories advertise `"async_scan": 1` beside `path`. Missing or unknown
-versions use the synchronous adapter on managed blocking workers. Existing handle
+Source factories advertise `"async_scan": 1` alongside `path`. If the capability is
+missing or has an unknown version, consumers run the synchronous adapter on managed
+blocking workers. Existing handle
 and response layouts are unchanged. Async capability version 1 requires the complete
 `ScanRequest` semantics, including typed literals and exact filtering before limits.
-An unsupported request returns an error; consumers do not retry it synchronously.
+An unsupported request returns an error, and consumers do not retry it synchronously.
 
 | Handle       | Operation               | Arguments                                                                                   | Result                                                                                         |
 | ------------ | ----------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Source       | `SCAN_ASYNC` (100)      | `path`, `request`, `batch_size`, `row_limit`, `byte_limit`, `max_batch_bytes`, `timeout_ms` | Operation handle; taking its result returns a scan handle and Arrow schema                     |
-| Scan         | `ASYNC_NEXT` (101)      | null                                                                                        | Operation handle; result has `{"end":true}` or `{"end":false}` and a single-batch Arrow stream |
-| Scan         | `ASYNC_CLOSE` (102)     | null                                                                                        | Operation handle; completion waits for scan cleanup                                            |
+| Source       | `SCAN_ASYNC` (100)      | `path`, `request`, `batch_size`, `row_limit`, `byte_limit`, `max_batch_bytes`, `timeout_ms` | Operation handle. Taking its result returns a scan handle and Arrow schema                     |
+| Scan         | `ASYNC_NEXT` (101)      | null                                                                                        | Operation handle. Result has `{"end":true}` or `{"end":false}` and a single-batch Arrow stream |
+| Scan         | `ASYNC_CLOSE` (102)     | null                                                                                        | Operation handle. Completion waits for scan cleanup                                            |
 | Operation    | `ASYNC_STATE` (103)     | null                                                                                        | `{"state":0/1/2,"quiescent":bool}`; pending, ready, or taken                                   |
-| Operation    | `ASYNC_TAKE` (104)      | null                                                                                        | The owned result, once; pending or repeated takes fail                                         |
+| Operation    | `ASYNC_TAKE` (104)      | null                                                                                        | The owned result, once. Pending or repeated takes fail                                         |
 | Operation    | `ASYNC_CANCEL` (105)    | null                                                                                        | Requests cancellation of the associated scan                                                   |
 | Operation    | `ASYNC_SUBSCRIBE` (106) | null; child notification handle                                                             | Registers one notification, including after completion                                         |
 | Operation    | `ASYNC_DRAIN` (107)     | null                                                                                        | Operation handle that completes after the original operation and its notification finish       |
-| Notification | `ASYNC_READY` (108)     | null                                                                                        | Notification only; consumer takes the result from the original operation                       |
+| Notification | `ASYNC_READY` (108)     | null                                                                                        | Notification only. Consumer takes the result from the original operation                       |
 
 Start, state, take, cancel, subscribe, drain, and notification callbacks must return
 without blocking. Providers retain the notification handle and invoke it once on
@@ -338,26 +347,26 @@ completion, outside the subscribing call. A notification callback may schedule w
 on a foreign event loop. Providers may run their scans on their own executor. Native
 exports reuse the fsspec-rs managed dispatcher and operation lifetime contract.
 
-`timeout_ms` is a nonnegative duration from scan submission, or null; it includes
-opening, reads, and time between requests. Each scan has independent cancellation.
-There is one outstanding batch request per scan; concurrent requests fail. A batch
+`timeout_ms` is null or a nonnegative duration measured from scan submission. It
+covers opening, reads, and time between requests. Each scan has independent
+cancellation. A scan allows one outstanding batch request, and concurrent requests fail. A batch
 must match the opening schema and fit both `batch_size` and `max_batch_bytes`.
-The byte bound covers Arrow batch memory, checked after allocation. Provider
+The byte bound applies to Arrow batch memory and is checked after allocation. Provider
 allocations and batches retained by callers are outside that bound. There is no
 prefetch queue. Output row/byte limits follow the synchronous scan contract.
 
 Errors opening or advancing a scan use the structured response fields, preserving
-`error_kind` and `retry_safe`. Batch responses contain no deferred provider I/O;
-consuming their Arrow stream only transfers the returned batch. All response fields
+`error_kind` and `retry_safe`. Batch responses contain no deferred provider I/O,
+so consuming their Arrow stream only transfers the returned batch. All response fields
 and release callbacks must support transfer between threads.
 
-Cancellation stops delivery. `ASYNC_CLOSE` cancels a pending read and waits for
-provider cleanup; it is idempotent. `ASYNC_DRAIN` waits for an operation, not for
-closing the scan. Releasing an operation reference does not cancel it. Releasing the
-last scan reference initiates cleanup; callers requiring completed cleanup await
-`ASYNC_CLOSE` before release. Cancellation of close or drain does not interrupt
+Cancellation stops delivery. `ASYNC_CLOSE` is idempotent. It cancels a pending
+read and waits for provider cleanup. `ASYNC_DRAIN` waits for an operation to finish
+and does not wait for the scan to close. Releasing an operation reference does not
+cancel it. Releasing the last scan reference starts cleanup, so callers that need
+cleanup to finish should await `ASYNC_CLOSE` before releasing the scan. Cancellation of close or drain does not interrupt
 cleanup. A legacy blocking callback cannot be interrupted, and
-closing its adapter waits for it to return. Caller cancellation during opening
-initiates cleanup but may precede completion of a legacy callback.
+closing its adapter waits for it to return. If the caller cancels during opening,
+cleanup starts, but a legacy callback may still be running when cancellation completes.
 
 Asynchronous watches use the same operation handles. See the [source watch reference](source-watches.md#c-abi) for capability negotiation and cursor responses.

@@ -747,14 +747,14 @@ object whose renderings make up the view.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">target_protocol:</span> <span class="pre">str</span> <span class="pre">|</span> <span class="pre">None</span></code> and <code class="docutils literal notranslate"><span class="pre">target_options:</span> <span class="pre">dict</span> <span class="pre">|</span> <span class="pre">None</span></code>: build the wrapped
 filesystem.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">fs:</span> <span class="pre">AbstractFileSystem</span> <span class="pre">|</span> <span class="pre">None</span></code>: an existing wrapped filesystem. If it is a <code class="docutils literal notranslate"><span class="pre">DataSource</span></code>,
-the view uses its <code class="docutils literal notranslate"><span class="pre">describe</span></code>; otherwise it wraps it in <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code>.</p></li>
+the view uses its <code class="docutils literal notranslate"><span class="pre">describe</span></code>. Otherwise the view wraps it in <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">source:</span> <span class="pre">DataSource</span> <span class="pre">|</span> <span class="pre">None</span></code>: a data source to view directly instead of a filesystem.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">mapping</span></code>: the forms to show for each facet. Defaults to <code class="docutils literal notranslate"><span class="pre">DEFAULT_MAPPING</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">renderers:</span> <span class="pre">ViewRendererRegistry</span> <span class="pre">|</span> <span class="pre">None</span></code>: registry for metadata, schema, and index
-forms. Defaults to <code class="docutils literal notranslate"><span class="pre">DEFAULT_VIEW_RENDERERS</span></code>; see <a class="reference internal" href="view-renderers.html"><span class="std std-doc">view renderers</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">provided_schema</span></code>: the schema to decode CSV and JSONL sources with instead of inferring
-one, and to check self-describing sources against: a <code class="docutils literal notranslate"><span class="pre">pyarrow.Schema</span></code>, nested schema
-options, or a schema reference.</p></li>
+forms. Defaults to <code class="docutils literal notranslate"><span class="pre">DEFAULT_VIEW_RENDERERS</span></code>. See <a class="reference internal" href="view-renderers.html"><span class="std std-doc">view renderers</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">provided_schema</span></code>: the schema used to decode CSV and JSONL sources instead of inferring
+one, and against which self-describing sources are checked. It can be a <code class="docutils literal notranslate"><span class="pre">pyarrow.Schema</span></code>,
+nested schema options, or a schema reference.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">requested_schema</span></code>: the output schema, in the same forms. Defaults to the source schema.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">schema_policy:</span> <span class="pre">SchemaPolicy</span> <span class="pre">|</span> <span class="pre">str</span></code>: reconciliation policy. Defaults to <code class="docutils literal notranslate"><span class="pre">exact</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">renames</span></code>, <code class="docutils literal notranslate"><span class="pre">defaults</span></code>, <code class="docutils literal notranslate"><span class="pre">drop</span></code>, <code class="docutils literal notranslate"><span class="pre">casts</span></code>: field operations passed to
@@ -765,15 +765,16 @@ batches read from each table. <code class="docutils literal notranslate"><span c
 Defaults to 8 MiB.</p></li>
 </ul>
 <p>The schema options apply to every table the view converts, and a table’s schema file shows
-the converted schema. <code class="docutils literal notranslate"><span class="pre">converts</span></code> is true when any schema option is set. With any of them set, a conversion to the source’s own format replaces
-the native file of the same name. After a table is converted, <code class="docutils literal notranslate"><span class="pre">provided_schema_provenance</span></code>
+the converted schema. The view’s <code class="docutils literal notranslate"><span class="pre">converts</span></code> property is true when any schema option is set.
+With any of them set, a conversion to the source’s own format replaces the native file of
+the same name. After a table is converted, <code class="docutils literal notranslate"><span class="pre">provided_schema_provenance</span></code>
 and <code class="docutils literal notranslate"><span class="pre">requested_schema_provenance</span></code> describe the resolved schema sources without exposing
 storage options.</p>
 <p>Raw files are writable when the view has a wrapped filesystem. Opening a raw file with
 <code class="docutils literal notranslate"><span class="pre">&quot;wb&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;ab&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;xb&quot;</span></code> opens the node’s path on the wrapped filesystem, and <code class="docutils literal notranslate"><span class="pre">rm_file</span></code>
 removes it. A new name under a directory of the view maps to the same name under that
 directory’s node, including parents the view does not list, such as a new key prefix in a
-<code class="docutils literal notranslate"><span class="pre">kafka+records</span></code> topic; the wrapped filesystem decides whether it can create them. Closing a
+<code class="docutils literal notranslate"><span class="pre">kafka+records</span></code> topic. The wrapped filesystem decides whether it can create them. Closing a
 written file clears the view’s cached listings and sizes. Removing a rendered file or writing
 metadata, schema, or index entries raises <code class="docutils literal notranslate"><span class="pre">PermissionError</span></code>. Table renderings using the built-in codecs
 accept <a class="reference internal" href="#encoded-table-writes"><span class="xref myst">encoded writes</span></a> when the logical node has an explicit sink
@@ -781,12 +782,12 @@ binding. A view built from a <code class="docutils literal notranslate"><span cl
 <p>Nested schema options have a <code class="docutils literal notranslate"><span class="pre">fields</span></code> list. Each field has <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code>, and optional
 <code class="docutils literal notranslate"><span class="pre">nullable</span></code> keys. String types use PyArrow aliases such as <code class="docutils literal notranslate"><span class="pre">int64</span></code>, <code class="docutils literal notranslate"><span class="pre">string</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">timestamp[ms]</span></code>. Schema references can be <code class="docutils literal notranslate"><span class="pre">SchemaRef</span></code> values, URL strings, or mappings with
-<code class="docutils literal notranslate"><span class="pre">url</span></code>, optional <code class="docutils literal notranslate"><span class="pre">format</span></code>, and optional <code class="docutils literal notranslate"><span class="pre">storage_options</span></code>; see
+<code class="docutils literal notranslate"><span class="pre">url</span></code>, optional <code class="docutils literal notranslate"><span class="pre">format</span></code>, and optional <code class="docutils literal notranslate"><span class="pre">storage_options</span></code>. See
 <a class="reference internal" href="resources.html"><span class="std std-doc">Schema and converter reference</span></a>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">fs</span></code>, <code class="docutils literal notranslate"><span class="pre">target_protocol</span></code>, and <code class="docutils literal notranslate"><span class="pre">source</span></code> are mutually exclusive.</p>
 <p><code class="docutils literal notranslate"><span class="pre">DEFAULT_MAPPING</span></code> is
 <code class="docutils literal notranslate"><span class="pre">{&quot;table&quot;:</span> <span class="pre">[&quot;raw&quot;,</span> <span class="pre">&quot;parquet&quot;],</span> <span class="pre">&quot;raw&quot;:</span> <span class="pre">[&quot;raw&quot;],</span> <span class="pre">&quot;metadata&quot;:</span> <span class="pre">[&quot;json&quot;],</span> <span class="pre">&quot;schema&quot;:</span> <span class="pre">[&quot;json&quot;],</span> <span class="pre">&quot;index&quot;:</span> <span class="pre">[&quot;json&quot;]}</span></code>.
-A mapping shows only the facets it names. For a node named <code class="docutils literal notranslate"><span class="pre">N</span></code> (a table’s native suffix is
+A mapping shows only the facets listed in it. For a node named <code class="docutils literal notranslate"><span class="pre">N</span></code> (a table’s native suffix is
 dropped, so <code class="docutils literal notranslate"><span class="pre">orders.csv</span></code> gives <code class="docutils literal notranslate"><span class="pre">orders</span></code>):</p>
 <table class="docutils align-default">
 <thead>
@@ -802,7 +803,7 @@ dropped, so <code class="docutils literal notranslate"><span class="pre">orders.
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">table</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">raw</span></code>, <code class="docutils literal notranslate"><span class="pre">arrow</span></code>, <code class="docutils literal notranslate"><span class="pre">parquet</span></code>, <code class="docutils literal notranslate"><span class="pre">csv</span></code>, <code class="docutils literal notranslate"><span class="pre">jsonl</span></code>, <code class="docutils literal notranslate"><span class="pre">avro</span></code>, <code class="docutils literal notranslate"><span class="pre">json</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">N.parquet</span></code>, …; <code class="docutils literal notranslate"><span class="pre">raw</span></code> keeps the native file</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">N.parquet</span></code>, … (<code class="docutils literal notranslate"><span class="pre">raw</span></code> keeps the native file)</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">raw</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">raw</span></code></p></td>
@@ -825,17 +826,17 @@ dropped, so <code class="docutils literal notranslate"><span class="pre">orders.
 <p>A table format equal to the node’s native format is not repeated when <code class="docutils literal notranslate"><span class="pre">raw</span></code> is listed. The
 root’s metadata and index use an empty name: <code class="docutils literal notranslate"><span class="pre">.metadata.json</span></code> and <code class="docutils literal notranslate"><span class="pre">.json</span></code>. An index has one
 row per child with its <code class="docutils literal notranslate"><span class="pre">name</span></code> and metadata. A schema file holds <code class="docutils literal notranslate"><span class="pre">fields</span></code>, each with <code class="docutils literal notranslate"><span class="pre">name</span></code>,
-PyArrow <code class="docutils literal notranslate"><span class="pre">type</span></code>, and <code class="docutils literal notranslate"><span class="pre">nullable</span></code>, the same shape a requested schema accepts. <code class="docutils literal notranslate"><span class="pre">json</span></code> forms are
-indented JSON; a table rendered as <code class="docutils literal notranslate"><span class="pre">json</span></code> is a list of row objects.</p>
+PyArrow <code class="docutils literal notranslate"><span class="pre">type</span></code>, and <code class="docutils literal notranslate"><span class="pre">nullable</span></code>, the same shape accepted for a requested schema. <code class="docutils literal notranslate"><span class="pre">json</span></code> forms
+are indented JSON, and a table rendered as <code class="docutils literal notranslate"><span class="pre">json</span></code> is a list of row objects.</p>
 <p>Two nodes that render the same name in one directory raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when the directory is
-listed. A name that no listing returns is resolved by describing the node it would come from,
-so unlisted backend paths still open.</p>
-<p><code class="docutils literal notranslate"><span class="pre">ls</span></code> reports <code class="docutils literal notranslate"><span class="pre">None</span></code> as the size of files that are not rendered yet; <code class="docutils literal notranslate"><span class="pre">info</span></code> renders a file to
-find its size. Listings are cached on the instance until <code class="docutils literal notranslate"><span class="pre">invalidate_cache()</span></code>; instances are
-not shared between calls.</p>
+listed. A name not returned by any listing is resolved by describing the node that would
+produce it, so unlisted backend paths still open.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ls</span></code> reports <code class="docutils literal notranslate"><span class="pre">None</span></code> as the size of files that are not rendered yet, and <code class="docutils literal notranslate"><span class="pre">info</span></code> renders a file
+to find its size. Listings are cached on the instance until <code class="docutils literal notranslate"><span class="pre">invalidate_cache()</span></code> is called.
+Instances are not shared between calls.</p>
 <section id="resolve-path">
 <h3><code class="docutils literal notranslate"><span class="pre">resolve(path)</span></code><a class="headerlink" href="#resolve-path" title="Link to this heading">¶</a></h3>
-<p>Returns the <code class="docutils literal notranslate"><span class="pre">ViewEntry</span></code> a view path renders: <code class="docutils literal notranslate"><span class="pre">name</span></code>, the source <code class="docutils literal notranslate"><span class="pre">node</span></code>, <code class="docutils literal notranslate"><span class="pre">facet</span></code> (<code class="docutils literal notranslate"><span class="pre">children</span></code>,
+<p>Returns the <code class="docutils literal notranslate"><span class="pre">ViewEntry</span></code> rendered at a view path: <code class="docutils literal notranslate"><span class="pre">name</span></code>, the source <code class="docutils literal notranslate"><span class="pre">node</span></code>, <code class="docutils literal notranslate"><span class="pre">facet</span></code> (<code class="docutils literal notranslate"><span class="pre">children</span></code>,
 <code class="docutils literal notranslate"><span class="pre">table</span></code>, <code class="docutils literal notranslate"><span class="pre">raw</span></code>, <code class="docutils literal notranslate"><span class="pre">metadata</span></code>, <code class="docutils literal notranslate"><span class="pre">schema</span></code>, or <code class="docutils literal notranslate"><span class="pre">index</span></code>), <code class="docutils literal notranslate"><span class="pre">form</span></code> (<code class="docutils literal notranslate"><span class="pre">dir</span></code>, <code class="docutils literal notranslate"><span class="pre">raw</span></code>, or a format), and
 <code class="docutils literal notranslate"><span class="pre">url</span></code>, the node’s URL on the wrapped filesystem when the view wraps one.</p>
 </section>
@@ -843,8 +844,8 @@ not shared between calls.</p>
 <section id="dataformat">
 <h2><code class="docutils literal notranslate"><span class="pre">DataFormat</span></code><a class="headerlink" href="#dataformat" title="Link to this heading">¶</a></h2>
 <p>Identifies an interchange encoding. Values are <code class="docutils literal notranslate"><span class="pre">arrow</span></code>, <code class="docutils literal notranslate"><span class="pre">parquet</span></code>, <code class="docutils literal notranslate"><span class="pre">csv</span></code>, <code class="docutils literal notranslate"><span class="pre">jsonl</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">avro</span></code>. <code class="docutils literal notranslate"><span class="pre">arrow</span></code> denotes an Arrow IPC stream. <code class="docutils literal notranslate"><span class="pre">jsonl</span></code> denotes line-delimited JSON records.
-<code class="docutils literal notranslate"><span class="pre">avro</span></code> denotes an Avro object container file.</p>
+<code class="docutils literal notranslate"><span class="pre">avro</span></code>. <code class="docutils literal notranslate"><span class="pre">arrow</span></code> is an Arrow IPC stream, <code class="docutils literal notranslate"><span class="pre">jsonl</span></code> is line-delimited JSON records, and <code class="docutils literal notranslate"><span class="pre">avro</span></code>
+is an Avro object container file.</p>
 </section>
 <section id="schemapolicy">
 <h2><code class="docutils literal notranslate"><span class="pre">SchemaPolicy</span></code><a class="headerlink" href="#schemapolicy" title="Link to this heading">¶</a></h2>
@@ -927,7 +928,7 @@ coercion performs a runtime null check. Nested-type coercions are not registered
 <p>Methods:</p>
 <section id="cancel">
 <h3><code class="docutils literal notranslate"><span class="pre">cancel()</span></code><a class="headerlink" href="#cancel" title="Link to this heading">¶</a></h3>
-<p>Cancels the stream. Its next iteration raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>; later iterations stop.</p>
+<p>Cancels the stream. The next iteration raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>, and later iterations stop.</p>
 </section>
 <section id="collect">
 <h3><code class="docutils literal notranslate"><span class="pre">collect()</span></code><a class="headerlink" href="#collect" title="Link to this heading">¶</a></h3>
@@ -962,9 +963,9 @@ or mismatched schemas, and <code class="docutils literal notranslate"><span clas
 <p>Parameters:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">data:</span> <span class="pre">bytes</span> <span class="pre">|</span> <span class="pre">bytearray</span> <span class="pre">|</span> <span class="pre">memoryview</span> <span class="pre">|</span> <span class="pre">BinaryIO</span></code>: encoded input. File-like inputs must
-return <code class="docutils literal notranslate"><span class="pre">bytes</span></code> from <code class="docutils literal notranslate"><span class="pre">read</span></code>; Parquet inputs must also support <code class="docutils literal notranslate"><span class="pre">seek</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">schema:</span> <span class="pre">pyarrow.Schema</span> <span class="pre">|</span> <span class="pre">None</span></code>: required for CSV and JSONL; optional for Arrow IPC and
-Parquet.</p></li>
+return <code class="docutils literal notranslate"><span class="pre">bytes</span></code> from <code class="docutils literal notranslate"><span class="pre">read</span></code>, and Parquet inputs must also support <code class="docutils literal notranslate"><span class="pre">seek</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">schema:</span> <span class="pre">pyarrow.Schema</span> <span class="pre">|</span> <span class="pre">None</span></code>: required for CSV and JSONL and optional for Arrow IPC
+and Parquet.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">batch_size:</span> <span class="pre">int</span></code>: maximum rows yielded in one batch. Must be greater than zero.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">row_offset:</span> <span class="pre">int</span></code>: nonnegative number of source rows to skip before applying output limits.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">row_limit:</span> <span class="pre">int</span> <span class="pre">|</span> <span class="pre">None</span></code>: maximum total rows yielded. The last batch is sliced as needed.</p></li>
@@ -972,15 +973,15 @@ Parquet.</p></li>
 batches. Exceeding it raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></li>
 </ul>
 <p><code class="docutils literal notranslate"><span class="pre">columns:</span> <span class="pre">Sequence[str]</span> <span class="pre">|</span> <span class="pre">None</span></code> selects top-level fields by name. <code class="docutils literal notranslate"><span class="pre">None</span></code> returns all
-fields; an empty sequence returns zero-column batches with their row counts preserved.
+fields, and an empty sequence returns zero-column batches with their row counts preserved.
 Requested order and duplicate names are preserved, including nested fields selected by
 their top-level name. Unknown names raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. Schema and field metadata are
-preserved. Parquet reads only the selected column chunks; other codecs project decoded
+preserved. Parquet reads only the selected column chunks, and other codecs project decoded
 batches. Row and byte limits apply after skipping rows and projecting columns. An offset
 at or beyond the end, or a zero row limit, returns an empty stream with its selected schema.</p>
 <p>Parquet selects only row groups intersecting the requested row interval, then applies the
-remaining offset and limit inside the decoder. Metadata is still read; excluded row groups
-and column chunks are not read. Boundary row groups may read complete column chunks. Other
+remaining offset and limit inside the decoder. Metadata is still read, but excluded row groups
+and column chunks are not. Boundary row groups may read complete column chunks. Other
 formats skip decoded rows. This selection does not include predicate or page-index pruning.</p>
 </section>
 <section id="decode-batches">
@@ -992,12 +993,12 @@ errors match <code class="docutils literal notranslate"><span class="pre">iter_b
 <h3><code class="docutils literal notranslate"><span class="pre">infer_schema(sample,</span> <span class="pre">*,</span> <span class="pre">max_records=None,</span> <span class="pre">truncated=False)</span></code><a class="headerlink" href="#infer-schema-sample-max-records-none-truncated-false" title="Link to this heading">¶</a></h3>
 <p>Returns a <code class="docutils literal notranslate"><span class="pre">pyarrow.Schema</span></code> inferred from the start of an encoded source, for decoding CSV or
 JSONL without a provided schema. <code class="docutils literal notranslate"><span class="pre">max_records</span></code> limits how many records are read. Set
-<code class="docutils literal notranslate"><span class="pre">truncated</span></code> when <code class="docutils literal notranslate"><span class="pre">sample</span></code> is the first bytes of a larger source; inference then ignores
+<code class="docutils literal notranslate"><span class="pre">truncated</span></code> when <code class="docutils literal notranslate"><span class="pre">sample</span></code> is the first bytes of a larger source. Inference then ignores
 the partial record after the last newline.</p>
 <p>CSV inference reads a header row and infers integers, floats, booleans, dates, timestamps,
 and strings. JSONL inference also infers lists and nested objects. Later records may not
 fit an inferred schema, in which case decoding raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. Other formats raise
-<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>; Arrow IPC and Parquet carry their own schema. Rust exposes the same operation
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. Arrow IPC and Parquet files store their own schema. Rust exposes the same operation
 as <code class="docutils literal notranslate"><span class="pre">Codec::infer_schema(sample,</span> <span class="pre">max_records,</span> <span class="pre">truncated)</span></code>.</p>
 </section>
 </section>
@@ -1018,11 +1019,12 @@ column chunks before decoding. Existing <code class="docutils literal notranslat
 row-offset selection. <code class="docutils literal notranslate"><span class="pre">ScanSelection</span> <span class="pre">{</span> <span class="pre">columns:</span> <span class="pre">Option&lt;Vec&lt;String&gt;&gt;,</span> <span class="pre">row_offset:</span> <span class="pre">usize</span> <span class="pre">}</span></code>
 defaults to all columns and offset zero. <code class="docutils literal notranslate"><span class="pre">StreamOptions.row_limit</span></code> limits rows after the
 offset. Existing codecs inherit a fallback through <code class="docutils literal notranslate"><span class="pre">decode_reader</span></code> or
-<code class="docutils literal notranslate"><span class="pre">decode_reader_columns</span></code>; Parquet prunes row groups and applies offset/limit while decoding.
+<code class="docutils literal notranslate"><span class="pre">decode_reader_columns</span></code>, and Parquet prunes row groups and applies the offset and limit while
+decoding.
 Both existing Parquet entry points also push their row limit into the decoder.</p>
 <p><code class="docutils literal notranslate"><span class="pre">DecodedStream::new_with_offset(schema,</span> <span class="pre">source,</span> <span class="pre">options,</span> <span class="pre">cancellation,</span> <span class="pre">row_offset)</span></code>
-skips decoded rows before enforcing output limits. Cancellation is checked while skipping;
-skipped rows do not count toward row or byte limits.</p>
+skips decoded rows before enforcing output limits. Cancellation is checked while skipping,
+and skipped rows do not count toward row or byte limits.</p>
 </section>
 <section id="rust-codecwriter">
 <h2>Rust <code class="docutils literal notranslate"><span class="pre">CodecWriter</span></code><a class="headerlink" href="#rust-codecwriter" title="Link to this heading">¶</a></h2>
@@ -1062,23 +1064,24 @@ for unknown values and <code class="docutils literal notranslate"><span class="p
 <p>Arrow IPC preserves input batch boundaries up to <code class="docutils literal notranslate"><span class="pre">batch_size</span></code>. Parquet preserves schema and
 row order but may select different output batch boundaries. CSV writes a header row. CSV
 and JSONL require an explicit decode schema because neither encoding stores a complete
-Arrow schema. Avro files carry their schema in the file header.</p>
+Arrow schema. Avro files store their schema in the file header.</p>
 </section>
 </section>
 <section id="rust-avro-values">
 <h2>Rust Avro values<a class="headerlink" href="#rust-avro-values" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">AvroValueDecoder</span></code> decodes individual Avro values, such as message payloads, rather than
 container files. <code class="docutils literal notranslate"><span class="pre">AvroValueDecoder::new(schema,</span> <span class="pre">framing,</span> <span class="pre">batch_size)</span></code> takes the reader
-schema as Avro JSON. <code class="docutils literal notranslate"><span class="pre">AvroFraming::Unframed</span></code> expects bare datums written with that schema;
+schema as Avro JSON. <code class="docutils literal notranslate"><span class="pre">AvroFraming::Unframed</span></code> expects bare datums written with that schema.
 <code class="docutils literal notranslate"><span class="pre">AvroFraming::Confluent(writers)</span></code> expects the Confluent wire format and holds the writer
 schema for each schema ID. Values written with older writer schemas resolve to the reader
 schema. <code class="docutils literal notranslate"><span class="pre">push(value)</span></code> decodes exactly one value, and <code class="docutils literal notranslate"><span class="pre">flush()</span></code> returns every row pushed
 since the previous flush.</p>
 <p><code class="docutils literal notranslate"><span class="pre">AvroValueEncoder::new(schema,</span> <span class="pre">schema_id)</span></code> encodes each row of a batch as one value. With a
-schema ID the values use the Confluent wire format; without one they are bare datums.
-<code class="docutils literal notranslate"><span class="pre">schema()</span></code> returns the Arrow schema rows must have, which is also the schema values decode to.</p>
-<p><code class="docutils literal notranslate"><span class="pre">avro_arrow_schema(schema)</span></code> returns the Arrow schema that values with an Avro schema decode
-to. Python exposes it through the <code class="docutils literal notranslate"><span class="pre">avro-schema</span></code> schema format.</p>
+schema ID the values use the Confluent wire format, and without one they are bare datums.
+<code class="docutils literal notranslate"><span class="pre">schema()</span></code> returns the Arrow schema required for rows, which is also the schema to which values
+decode.</p>
+<p><code class="docutils literal notranslate"><span class="pre">avro_arrow_schema(schema)</span></code> returns the Arrow schema to which values with an Avro schema
+decode. Python exposes it through the <code class="docutils literal notranslate"><span class="pre">avro-schema</span></code> schema format.</p>
 </section>
 <section id="interchangerequest">
 <h2><code class="docutils literal notranslate"><span class="pre">InterchangeRequest</span></code><a class="headerlink" href="#interchangerequest" title="Link to this heading">¶</a></h2>
@@ -1099,7 +1102,7 @@ to. Python exposes it through the <code class="docutils literal notranslate"><sp
 <section id="plan">
 <h3><code class="docutils literal notranslate"><span class="pre">plan()</span></code><a class="headerlink" href="#plan" title="Link to this heading">¶</a></h3>
 <p>Resolves schema references, validates registered source and target codecs, and returns
-<code class="docutils literal notranslate"><span class="pre">InterchangePlan</span></code>. Resolution may read the schema documents; planning reads no source data.</p>
+<code class="docutils literal notranslate"><span class="pre">InterchangePlan</span></code>. Resolution may read the schema documents, but planning reads no source data.</p>
 </section>
 </section>
 <section id="interchangeplan">
@@ -1243,7 +1246,7 @@ and column list. Its properties return immutable values or copies.</p>
 </div>
 <p>The returned stream applies the complete query in this order:</p>
 <ol class="arabic simple">
-<li><p>Evaluate the filter; only rows where it is true survive.</p></li>
+<li><p>Evaluate the filter and keep only rows for which it is true.</p></li>
 <li><p>Skip <code class="docutils literal notranslate"><span class="pre">row_offset</span></code> matching rows.</p></li>
 <li><p>Project <code class="docutils literal notranslate"><span class="pre">columns</span></code>, preserving order, duplicates and empty projections.</p></li>
 <li><p>Apply output row and byte limits.</p></li>
@@ -1251,7 +1254,7 @@ and column list. Its properties return immutable values or copies.</p>
 <p>Filter-only columns are read but excluded from projected output. <code class="docutils literal notranslate"><span class="pre">columns=None</span></code> retains
 all columns. Existing <code class="docutils literal notranslate"><span class="pre">scan</span></code>, <code class="docutils literal notranslate"><span class="pre">scan_columns</span></code>, <code class="docutils literal notranslate"><span class="pre">scan_selected</span></code>, <code class="docutils literal notranslate"><span class="pre">ScanSelection</span></code> and
 <code class="docutils literal notranslate"><span class="pre">StreamOptions</span></code> signatures and meanings are unchanged. In particular, <code class="docutils literal notranslate"><span class="pre">scan_selected</span></code>
-continues to skip source rows; a filtered <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> skips matching rows.</p>
+continues to skip source rows, while a filtered <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> skips matching rows.</p>
 <p>Filters use these JSON shapes:</p>
 <table class="docutils align-default">
 <thead>
@@ -1281,9 +1284,10 @@ continues to skip source rows; a filtered <code class="docutils literal notransl
 </tbody>
 </table>
 <p>Comparisons are <code class="docutils literal notranslate"><span class="pre">eq</span></code>, <code class="docutils literal notranslate"><span class="pre">ne</span></code>, <code class="docutils literal notranslate"><span class="pre">lt</span></code>, <code class="docutils literal notranslate"><span class="pre">le</span></code>, <code class="docutils literal notranslate"><span class="pre">gt</span></code> and <code class="docutils literal notranslate"><span class="pre">ge</span></code>. A range is a conjunction of
-comparisons. Empty <code class="docutils literal notranslate"><span class="pre">and</span></code> is true; empty <code class="docutils literal notranslate"><span class="pre">or</span></code> and empty <code class="docutils literal notranslate"><span class="pre">in</span></code> are false. Null comparisons
-yield unknown, and <code class="docutils literal notranslate"><span class="pre">and</span></code>/<code class="docutils literal notranslate"><span class="pre">or</span></code> use three-valued logic. Unknown rows are excluded. Null
-literals in comparisons or membership are rejected; null tests are explicit.</p>
+comparisons. An empty <code class="docutils literal notranslate"><span class="pre">and</span></code> is true, and an empty <code class="docutils literal notranslate"><span class="pre">or</span></code> or <code class="docutils literal notranslate"><span class="pre">in</span></code> is false. Comparisons with
+null yield unknown, and <code class="docutils literal notranslate"><span class="pre">and</span></code>/<code class="docutils literal notranslate"><span class="pre">or</span></code> use three-valued logic. Rows that evaluate to unknown are
+excluded. Null literals in comparisons or membership tests are rejected. Use <code class="docutils literal notranslate"><span class="pre">is_null</span></code> or
+<code class="docutils literal notranslate"><span class="pre">is_not_null</span></code> to test for nulls.</p>
 <p>Comparisons support signed/unsigned Arrow integers, booleans, float64 and UTF-8 strings
 (including large and view arrays). Literals must match the column’s type and range.
 There is no string-to-number or boolean-to-integer coercion. Integer literals used with
@@ -1292,8 +1296,8 @@ are equal, NaN compares unequal to finite values, and ordered NaN comparisons ar
 NaN/infinite literals are rejected. Strings use binary ordering without locale collation.
 Dates, timestamps and decimals use typed JSON literals described below.
 Float32, time-of-day, duration, interval, binary, dictionary and nested comparisons are not
-yet supported; null tests work on these types. Unsupported expressions/types and missing or ambiguous
-filter fields raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> before iteration, including for an empty output limit.
+yet supported, though null tests work on these types. Unsupported expressions/types and missing or ambiguous
+filter fields raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> before iteration, even when the output row limit is zero.
 Source errors propagate, and schema changes between batches fail the scan.</p>
 <p>Typed literals are JSON objects in the <code class="docutils literal notranslate"><span class="pre">value</span></code> of a comparison or the <code class="docutils literal notranslate"><span class="pre">values</span></code> of <code class="docutils literal notranslate"><span class="pre">in</span></code>:</p>
 <table class="docutils align-default">
@@ -1310,7 +1314,7 @@ Source errors propagate, and schema changes between batches fail the scan.</p>
 </tr>
 <tr class="row-odd"><td><p>Timestamp</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{&quot;type&quot;:</span> <span class="pre">&quot;timestamp&quot;,</span> <span class="pre">&quot;value&quot;:</span> <span class="pre">1796342400000000,</span> <span class="pre">&quot;unit&quot;:</span> <span class="pre">&quot;us&quot;,</span> <span class="pre">&quot;timezone&quot;:</span> <span class="pre">&quot;UTC&quot;}</span></code></p></td>
-<td><p>Signed 64-bit epoch ticks. Unit is <code class="docutils literal notranslate"><span class="pre">s</span></code>, <code class="docutils literal notranslate"><span class="pre">ms</span></code>, <code class="docutils literal notranslate"><span class="pre">us</span></code> or <code class="docutils literal notranslate"><span class="pre">ns</span></code>. The timezone label must equal the column’s label; omit it or use <code class="docutils literal notranslate"><span class="pre">null</span></code> for a timezone-free column.</p></td>
+<td><p>Signed 64-bit epoch ticks. Unit is <code class="docutils literal notranslate"><span class="pre">s</span></code>, <code class="docutils literal notranslate"><span class="pre">ms</span></code>, <code class="docutils literal notranslate"><span class="pre">us</span></code> or <code class="docutils literal notranslate"><span class="pre">ns</span></code>. The timezone label must equal the column’s label. Omit it or use <code class="docutils literal notranslate"><span class="pre">null</span></code> for a timezone-free column.</p></td>
 </tr>
 <tr class="row-even"><td><p>Decimal32 / Decimal64 / Decimal128 / Decimal256</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{&quot;type&quot;:</span> <span class="pre">&quot;decimal&quot;,</span> <span class="pre">&quot;value&quot;:</span> <span class="pre">&quot;12.3400&quot;}</span></code></p></td>
@@ -1319,8 +1323,8 @@ Source errors propagate, and schema changes between batches fail the scan.</p>
 </tbody>
 </table>
 <p>Timestamp units may differ when rescaling is exact and fits the column’s range. There is
-no wall-clock parsing or timezone conversion. Bind literals to the source’s decoded schema;
-Parquet may normalize timestamp units and timezone metadata when reading a file.
+no wall-clock parsing or timezone conversion. Bind literals to the source’s decoded schema,
+because Parquet may normalize timestamp units and timezone metadata when reading a file.
 Decimal literals must fit the column’s precision and scale without rounding, including
 negative scales. Extra trailing zeros are accepted. Typed literals are not coerced into
 strings or numeric columns. Invalid literals fail when opening the scan, even with a zero
@@ -1332,23 +1336,24 @@ with older installations. Rust accepts the same JSON through <code class="docuti
 Signed-integer, boolean, exact UTF-8, date, timestamp and decimal bounds support pruning.
 Temporal bounds must match the decoded units: DATE days convert to Date64 milliseconds,
 while annotated INT64 timestamps require the same unit as the decoded column. Unannotated
-INT64 Date64 columns use milliseconds. INT96 and timestamp unit mismatches keep their rows.
+INT64 Date64 columns use milliseconds. Groups with INT96 timestamps or mismatched timestamp
+units are not pruned.
 Decimal bounds require matching precision and scale, valid signed values, and exact bounds.
 INT32, INT64, BYTE_ARRAY and FIXED_LEN_BYTE_ARRAY decimal storage follow the
 <a class="reference external" href="https://github.com/apache/parquet-format/blob/master/LogicalTypes.md#decimal">Parquet logical type encoding</a>.
 Decimal byte bounds longer than 32 bytes are ignored. Known null counts can prune null tests
-and all-null groups. Missing, deprecated, inexact or unsupported bounds
-keep the group; float and unsigned bounds are conservatively ignored. <code class="docutils literal notranslate"><span class="pre">and</span></code> can prune
-when any child cannot match; <code class="docutils literal notranslate"><span class="pre">or</span></code> prunes only when no child can match. Surviving rows
-always receive the full filter check. Statistics pruning is not acceptance of a filter
-as completely evaluated.</p>
+and all-null groups. A group with missing, deprecated, inexact or unsupported bounds
+is not pruned, and float and unsigned bounds are conservatively ignored. An <code class="docutils literal notranslate"><span class="pre">and</span></code> can prune
+a group when any child cannot match, and an <code class="docutils literal notranslate"><span class="pre">or</span></code> prunes only when no child can match. Rows
+in groups that are not pruned always receive the full filter check. Statistics pruning does
+not count as complete evaluation of a filter.</p>
 <p>Filtered scans load optional page indexes and use <code class="docutils literal notranslate"><span class="pre">RowSelection</span></code> to skip pages within
-surviving groups. Page pruning supports signed-integer, boolean, date, timestamp and decimal
+the remaining groups. Page pruning supports signed-integer, boolean, date, timestamp and decimal
 bounds, plus known null counts. Decimal pages support INT32, INT64 and full-width
 FIXED_LEN_BYTE_ARRAY bounds. Variable-length decimal page bounds are ignored because page
 indexes cannot certify their exactness. String, float and unsigned page bounds are ignored.
-Missing indexes fall back to row-group pruning. Conjunctions intersect possible row ranges; disjunctions union them,
-including when columns have different page boundaries.</p>
+Missing indexes fall back to row-group pruning. Conjunctions intersect the possible row ranges, and disjunctions
+take their union, including when columns have different page boundaries.</p>
 <p>The decoder reads predicate columns first and evaluates the complete filter with
 Parquet’s <code class="docutils literal notranslate"><span class="pre">RowFilter</span></code>. It then decodes output columns for matching rows. Offset indexes
 allow it to avoid fetching output pages with no matches. Filter-only columns are not
@@ -1356,11 +1361,11 @@ included in output decoding. A column used by both the filter and projection may
 decoded twice. Output offsets and limits count matching rows, and unfiltered scans do
 not load page indexes.</p>
 <p>Default source and codec implementations evaluate filters locally. Registered codecs
-retain their own decoding behavior; the built-in Parquet optimization is used only while
+keep their own decoding behavior, and the built-in Parquet optimization is used only while
 the built-in codec is selected. Sink-bound sources delegate structured scans to their
 wrapped source. Shared C ABI source handles negotiate structured-scan support and forward
-supported filters. Older providers retain exact host-side filtering; unsupported typed
-terms remain residual before offset and limits. See the
+supported filters. For older providers the host applies the filter exactly. Unsupported
+typed terms stay in the residual filter, which runs before the offset and limits. See the
 <a class="reference internal" href="data-registry-c-abi.html#structured-scan-negotiation"><span class="std std-ref">C ABI contract</span></a>. Async Parquet and manifest snapshot scans
 accept the same requests through the APIs below.
 Consumer adapters can translate their predicates into requests without changing source
@@ -1369,7 +1374,7 @@ registration.</p>
 representation. <code class="docutils literal notranslate"><span class="pre">DataSource::scan_request(path,</span> <span class="pre">&amp;request,</span> <span class="pre">options,</span> <span class="pre">cancellation)</span></code> executes
 the request. <code class="docutils literal notranslate"><span class="pre">Codec::decode_reader_request</span></code> accepts a seekable reader, optional schema,
 request, options and cancellation. <code class="docutils literal notranslate"><span class="pre">ParquetCodec::decode_ranges_request</span></code> accepts the same
-range callback as <code class="docutils literal notranslate"><span class="pre">decode_ranges</span></code>. <code class="docutils literal notranslate"><span class="pre">ScanRequest::validate</span></code> checks a full input schema;
+range callback as <code class="docutils literal notranslate"><span class="pre">decode_ranges</span></code>. <code class="docutils literal notranslate"><span class="pre">ScanRequest::validate</span></code> checks a full input schema.
 <code class="docutils literal notranslate"><span class="pre">ScanRequest::apply</span></code> performs local filtering over an unrestricted <code class="docutils literal notranslate"><span class="pre">DecodedStream</span></code>.
 Callers of <code class="docutils literal notranslate"><span class="pre">apply</span></code> must not apply row/byte limits or discard filter columns upstream.</p>
 </section>
@@ -1378,8 +1383,8 @@ Callers of <code class="docutils literal notranslate"><span class="pre">apply</s
 <p><code class="docutils literal notranslate"><span class="pre">FilterPlan(filter,</span> <span class="pre">accepts)</span></code> partitions a structured filter. <code class="docutils literal notranslate"><span class="pre">accepts(expression)</span></code> returns
 <code class="docutils literal notranslate"><span class="pre">True</span></code> only when the backend can evaluate the complete expression exactly. The plan’s
 <code class="docutils literal notranslate"><span class="pre">accepted</span></code> and <code class="docutils literal notranslate"><span class="pre">residual</span></code> properties return copied expressions or <code class="docutils literal notranslate"><span class="pre">None</span></code>. Inputs are copied,
-and callback exceptions propagate. Planning validates expression syntax, not source field
-types; schema validation remains part of opening the scan.</p>
+and callback exceptions propagate. Planning validates expression syntax but not source field
+types, which are checked when the scan opens.</p>
 <p>When the callback rejects a nonempty <code class="docutils literal notranslate"><span class="pre">and</span></code>, planning recursively partitions its children.
 An <code class="docutils literal notranslate"><span class="pre">or</span></code> is accepted or rejected as a complete expression. Empty junctions retain their
 boolean meaning. <code class="docutils literal notranslate"><span class="pre">filter=None</span></code> produces two <code class="docutils literal notranslate"><span class="pre">None</span></code> values without calling <code class="docutils literal notranslate"><span class="pre">accepts</span></code>.
@@ -1394,7 +1399,7 @@ A plan does not execute filters or modify a scan’s limits automatically.</p>
 Directories have <code class="docutils literal notranslate"><span class="pre">CHILDREN</span></code> and <code class="docutils literal notranslate"><span class="pre">METADATA</span></code>. Files have <code class="docutils literal notranslate"><span class="pre">RAW</span></code> and <code class="docutils literal notranslate"><span class="pre">METADATA</span></code>, plus <code class="docutils literal notranslate"><span class="pre">TABLE</span></code> when
 <code class="docutils literal notranslate"><span class="pre">DataFormat.from_path</span></code> recognizes the suffix. CSV and JSONL schemas are inferred from the
 first <code class="docutils literal notranslate"><span class="pre">sample_size</span></code> bytes. Python metadata is the filesystem’s <code class="docutils literal notranslate"><span class="pre">info()</span></code> without <code class="docutils literal notranslate"><span class="pre">name</span></code> and
-<code class="docutils literal notranslate"><span class="pre">type</span></code>, and without <code class="docutils literal notranslate"><span class="pre">size</span></code> for directories; values that are not JSON scalars become strings.
+<code class="docutils literal notranslate"><span class="pre">type</span></code>, and without <code class="docutils literal notranslate"><span class="pre">size</span></code> for directories. Values that are not JSON scalars become strings.
 Rust metadata holds <code class="docutils literal notranslate"><span class="pre">size</span></code> for files, <code class="docutils literal notranslate"><span class="pre">created</span></code> and <code class="docutils literal notranslate"><span class="pre">mtime</span></code> in seconds since the Unix epoch
 when known, and the filesystem’s extra fields as strings.</p>
 <p>Standalone files with a decodable table format, including registered codecs,
@@ -1415,13 +1420,13 @@ not bound compressed row-group buffers.</p>
 <p>Rust file sources use <code class="docutils literal notranslate"><span class="pre">FileSystem::read_ranges</span></code>. Python file sources use the typed
 <code class="docutils literal notranslate"><span class="pre">read_ranges</span></code> API when available, otherwise fsspec’s <code class="docutils literal notranslate"><span class="pre">cat_ranges(...,</span> <span class="pre">on_error=&quot;raise&quot;)</span></code>.
 With a validator from the first footer read, subsequent footer and data requests use
-<code class="docutils literal notranslate"><span class="pre">Match</span></code> against that validator. Native S3 therefore rejects object changes during a scan;
-Python preserves the filesystem’s <code class="docutils literal notranslate"><span class="pre">ConflictError</span></code>, and Rust returns
+<code class="docutils literal notranslate"><span class="pre">Match</span></code> against that validator. Native S3 therefore rejects object changes during a scan.
+Python propagates the filesystem’s <code class="docutils literal notranslate"><span class="pre">ConflictError</span></code>, and Rust returns
 <code class="docutils literal notranslate"><span class="pre">InterchangeError::Operation</span></code>. Results already yielded before a later conflict remain
 visible to the caller. Sources without validators provide no snapshot guarantee.</p>
 <p>Fetching remains synchronous to callers. Parquet’s batch-range interface delegates
 request concurrency and size limits to the filesystem. Cancellation stops subsequent
-fetches and batches; it does not interrupt a synchronous request already in progress.
+fetches and batches but does not interrupt a synchronous request already in progress.
 <code class="docutils literal notranslate"><span class="pre">Codec.iter_batches</span></code> with a file-like object retains its existing seekable-reader path.</p>
 <p><code class="docutils literal notranslate"><span class="pre">DataFormat.from_path(path)</span></code> (Rust: <code class="docutils literal notranslate"><span class="pre">DataFormat::from_path</span></code>) maps <code class="docutils literal notranslate"><span class="pre">.arrow</span></code>, <code class="docutils literal notranslate"><span class="pre">.ipc</span></code>,
 <code class="docutils literal notranslate"><span class="pre">.parquet</span></code>, <code class="docutils literal notranslate"><span class="pre">.pq</span></code>, <code class="docutils literal notranslate"><span class="pre">.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">.jsonl</span></code>, <code class="docutils literal notranslate"><span class="pre">.ndjson</span></code>, and <code class="docutils literal notranslate"><span class="pre">.avro</span></code> to a format and returns <code class="docutils literal notranslate"><span class="pre">None</span></code> for
@@ -1433,7 +1438,7 @@ anything else.</p>
 <p><code class="docutils literal notranslate"><span class="pre">Node.writable</span></code> is the set of facets with explicitly supported writes. Existing constructors
 leave it empty. Python accepts <code class="docutils literal notranslate"><span class="pre">Node(path,</span> <span class="pre">facets,</span> <span class="pre">native_format=None,</span> <span class="pre">*,</span> <span class="pre">writable=())</span></code> and
 requires writable facets to also appear in <code class="docutils literal notranslate"><span class="pre">facets</span></code>. Rust <code class="docutils literal notranslate"><span class="pre">Node::new</span></code> initializes an empty
-<code class="docutils literal notranslate"><span class="pre">BTreeSet</span></code>; Rust struct literals must provide the new <code class="docutils literal notranslate"><span class="pre">writable</span></code> field. A marker describes
+<code class="docutils literal notranslate"><span class="pre">BTreeSet</span></code>, and Rust struct literals must provide the new <code class="docutils literal notranslate"><span class="pre">writable</span></code> field. A marker describes
 backend support, not permissions, deployment certification, or whether a mode can succeed
 against the current table state.</p>
 <p><code class="docutils literal notranslate"><span class="pre">SinkBinding(sink,</span> <span class="pre">*,</span> <span class="pre">modes)</span></code> binds an existing <code class="docutils literal notranslate"><span class="pre">DataSink</span></code> to a nonempty subset of <code class="docutils literal notranslate"><span class="pre">create</span></code>,
@@ -1445,32 +1450,32 @@ operations such as recovery after reopening.</p>
 <p><code class="docutils literal notranslate"><span class="pre">SinkDataSource(source,</span> <span class="pre">sinks)</span></code> adds explicit table sink bindings to a read source. <code class="docutils literal notranslate"><span class="pre">sinks</span></code>
 maps canonical logical node paths to <code class="docutils literal notranslate"><span class="pre">SinkBinding</span></code> objects and is copied into an immutable
 mapping. The adapter adds <code class="docutils literal notranslate"><span class="pre">Facet.TABLE</span></code> to a described table’s <code class="docutils literal notranslate"><span class="pre">writable</span></code> set only when that
-canonical path has a binding. It replaces inherited table write markers with its own bindings;
-other facet markers are preserved. Reads, selection pushdown, and asynchronous scan options
+canonical path has a binding. It replaces inherited table write markers with its own bindings
+and preserves other facet markers. Reads, selection pushdown, and asynchronous scan options
 delegate directly to the original source.</p>
 <p><code class="docutils literal notranslate"><span class="pre">source.sink(path)</span></code> returns the configured binding without opening a writer. Existing nodes
 must offer a table facet. Aliases resolve through <code class="docutils literal notranslate"><span class="pre">describe(path)</span></code> to the canonical node path.
 For a missing path, only an exact binding can open a create writer. Bound but unpublished
-paths are not added to read listings. Permission and backend failures are propagated rather
-than treated as missing destinations. Unbound paths raise <code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>; the base
+paths are not added to read listings. Permission and backend failures propagate and are not
+treated as missing destinations. Unbound paths raise <code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>, and the base
 Python <code class="docutils literal notranslate"><span class="pre">DataSource.sink</span></code> also raises <code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>.</p>
 <p>Rust provides <code class="docutils literal notranslate"><span class="pre">SinkBinding&lt;S&gt;</span></code>, with <code class="docutils literal notranslate"><span class="pre">modes()</span></code> and <code class="docutils literal notranslate"><span class="pre">inner()</span></code> accessors, and
 <code class="docutils literal notranslate"><span class="pre">SinkDataSource&lt;S&gt;::new(Arc&lt;dyn</span> <span class="pre">DataSource&gt;,</span> <span class="pre">BTreeMap&lt;String,</span> <span class="pre">SinkBinding&lt;S&gt;&gt;)</span></code>. The optional
 <code class="docutils literal notranslate"><span class="pre">WritableDataSource</span></code> trait has an associated <code class="docutils literal notranslate"><span class="pre">Sink:</span> <span class="pre">DataSink</span></code> and <code class="docutils literal notranslate"><span class="pre">sink(path)</span></code> method. The
-read-only <code class="docutils literal notranslate"><span class="pre">DataSource</span></code> trait remains object-safe; Rust callers retain a typed writable source
+read-only <code class="docutils literal notranslate"><span class="pre">DataSource</span></code> trait remains object-safe, so Rust callers keep a typed writable source
 to open writers with backend-specific options and receipts. A Rust binding rejects unsupported
-modes with an <code class="docutils literal notranslate"><span class="pre">OperationError</span></code> whose kind is <code class="docutils literal notranslate"><span class="pre">ErrorKind::NotSupported</span></code>. A catalog uses one concrete sink type; heterogeneous
+modes with an <code class="docutils literal notranslate"><span class="pre">OperationError</span></code> whose kind is <code class="docutils literal notranslate"><span class="pre">ErrorKind::NotSupported</span></code>. A catalog uses one concrete sink type. Heterogeneous
 sink erasure and registry dispatch are separate APIs.</p>
 <p><code class="docutils literal notranslate"><span class="pre">DataViewFileSystem.sink(view_path)</span></code> resolves a table rendering, or a native raw alias of a
 table, to the source’s configured sink. The logical table must advertise <code class="docutils literal notranslate"><span class="pre">Facet.TABLE</span></code> in
 <code class="docutils literal notranslate"><span class="pre">Node.writable</span></code>. Metadata, schema, index, directory, and unbound entries raise <code class="docutils literal notranslate"><span class="pre">PermissionError</span></code>.
-This method returns a sink; it does not decode encoded-file writes or apply the view’s schema
+This method only returns a sink. It does not decode encoded-file writes or apply the view’s schema
 conversions and read limits to input batches. Input schemas and positions belong to the logical
 destination. Rendered-file <code class="docutils literal notranslate"><span class="pre">open(...,</span> <span class="pre">&quot;wb&quot;)</span></code> and <code class="docutils literal notranslate"><span class="pre">open(...,</span> <span class="pre">&quot;ab&quot;)</span></code> use the encoded write contract below.</p>
 <p>A returned writer is the backend’s original object, so publication does not invalidate read
 caches automatically. Refresh the view and any backend caches before reading after publication,
-including uncertain outcomes. Keep the writer and recovery token when a publication raises;
-bindings do not retry, reopen, or abort an uncertain commit on the caller’s behalf.</p>
+including uncertain outcomes. Keep the writer and recovery token when a publication raises,
+because bindings do not retry, reopen, or abort an uncertain commit on the caller’s behalf.</p>
 <p>See <a class="reference internal" href="how-to-bind-sinks.html"><span class="std std-doc">use a table sink through a data view</span></a> for a SQLite example. There is
 no protocol factory or automatic inference of transactional table writes from filesystem
 <code class="docutils literal notranslate"><span class="pre">open</span></code>/<code class="docutils literal notranslate"><span class="pre">pipe_file</span></code> methods.</p>
@@ -1480,15 +1485,15 @@ no protocol factory or automatic inference of transactional table writes from fi
 <p><code class="docutils literal notranslate"><span class="pre">DataViewFileSystem.open(path,</span> <span class="pre">&quot;wb&quot;</span> <span class="pre">|</span> <span class="pre">&quot;ab&quot;,</span> <span class="pre">**options)</span></code> returns an <code class="docutils literal notranslate"><span class="pre">EncodedTableFile</span></code> for an
 existing Arrow IPC, Parquet, CSV, JSONL, or Avro table rendering whose logical node advertises
 a writable table facet.
-<code class="docutils literal notranslate"><span class="pre">wb</span></code> opens the bound sink in <code class="docutils literal notranslate"><span class="pre">replace</span></code> mode; <code class="docutils literal notranslate"><span class="pre">ab</span></code> opens it in <code class="docutils literal notranslate"><span class="pre">append</span></code> mode. Unsupported sink
+<code class="docutils literal notranslate"><span class="pre">wb</span></code> opens the bound sink in <code class="docutils literal notranslate"><span class="pre">replace</span></code> mode, and <code class="docutils literal notranslate"><span class="pre">ab</span></code> opens it in <code class="docutils literal notranslate"><span class="pre">append</span></code> mode. Unsupported sink
 modes fail before accepting input. Each handle accepts one complete encoded file. Append
-decodes that file and appends its rows; it does not concatenate Parquet bytes or CSV headers.
+decodes that file and appends its rows. It does not concatenate Parquet bytes or CSV headers.
 New logical destinations must first be created through their configured sink.</p>
 <p>The handle stages sequential binary writes, spilling to a temporary file before a write
 would exceed the view’s <code class="docutils literal notranslate"><span class="pre">spool_max_size</span></code>. It decodes batches on <code class="docutils literal notranslate"><span class="pre">commit()</span></code> or <code class="docutils literal notranslate"><span class="pre">close()</span></code> and
 publishes once after decoding succeeds. <code class="docutils literal notranslate"><span class="pre">flush()</span></code> only flushes staged bytes. A direct
 <code class="docutils literal notranslate"><span class="pre">with</span> <span class="pre">view.open(...)</span></code> commits on clean exit and discards on an exception. Garbage collection
-also discards buffered input. Publication calls <code class="docutils literal notranslate"><span class="pre">commit</span></code>, never <code class="docutils literal notranslate"><span class="pre">finish</span></code>; the table remains open.</p>
+also discards buffered input. Publication calls <code class="docutils literal notranslate"><span class="pre">commit</span></code>, never <code class="docutils literal notranslate"><span class="pre">finish</span></code>, so the table remains open.</p>
 <p>The generic <code class="docutils literal notranslate"><span class="pre">fsspec.open(...)</span></code> / <code class="docutils literal notranslate"><span class="pre">fsspec.core.OpenFile</span></code> wrapper calls <code class="docutils literal notranslate"><span class="pre">close()</span></code> without forwarding
 context exceptions, so it can publish even when its surrounding block fails. Exception-driven
 abort requires the direct binary handle from <code class="docutils literal notranslate"><span class="pre">view.open(...)</span></code>. Text/compression wrappers,
@@ -1499,13 +1504,13 @@ Parquet, Arrow IPC streams, and Avro object container files must match it throug
 schema plan. CSV requires a UTF-8 header matching destination field names and order and
 decodes values with the destination schema. JSONL uses that schema with strict field checking:
 unexpected fields, including inside structs and lists, fail instead of being discarded.
-Missing nullable fields become null; missing or null non-nullable fields fail. The ordinary
+Missing nullable fields become null, and missing or null non-nullable fields fail. The ordinary
 JSONL read codec retains its existing permissive field selection behavior. A rendered <code class="docutils literal notranslate"><span class="pre">.json</span></code>
 array is not a JSONL codec and does not accept writes. Arrow IPC file-format input is not an
 IPC stream, and trailing bytes after an IPC stream are rejected. Avro uploads validate block
-counts, sizes, and sync markers before decoding; an incomplete final block fails even if the
+counts, sizes, and sync markers before decoding. An incomplete final block fails even if the
 ordinary Avro read decoder would accept it as end of file. Schema-converted views
-reject writes; their read transformations are not inverted. View <code class="docutils literal notranslate"><span class="pre">row_limit</span></code> and <code class="docutils literal notranslate"><span class="pre">byte_limit</span></code>
+reject writes because their read transformations are not inverted. View <code class="docutils literal notranslate"><span class="pre">row_limit</span></code> and <code class="docutils literal notranslate"><span class="pre">byte_limit</span></code>
 do not truncate input. The view’s positive <code class="docutils literal notranslate"><span class="pre">batch_size</span></code> controls decoding.</p>
 <p>Additional <code class="docutils literal notranslate"><span class="pre">open</span></code> keyword arguments:</p>
 <table class="docutils align-default">
@@ -1526,11 +1531,11 @@ do not truncate input. The view’s positive <code class="docutils literal notra
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">key</span></code></p></td>
 <td><p>Generated UUID</p></td>
-<td><p>Application upload identity; explicit keys require <code class="docutils literal notranslate"><span class="pre">expected_position</span></code>.</p></td>
+<td><p>Application upload identity. Explicit keys require <code class="docutils literal notranslate"><span class="pre">expected_position</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">expected_position</span></code></p></td>
 <td><p>Writer’s opening position</p></td>
-<td><p>Starting row position; explicit positions require <code class="docutils literal notranslate"><span class="pre">key</span></code>.</p></td>
+<td><p>Starting row position. Explicit positions require <code class="docutils literal notranslate"><span class="pre">key</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sink_options</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
@@ -1540,25 +1545,25 @@ do not truncate input. The view’s positive <code class="docutils literal notra
 </table>
 <p>Limits and <code class="docutils literal notranslate"><span class="pre">spool_max_size</span></code> must be positive integers. Input overflow or decoding/schema/batch
 errors abort pending work. Backend writer limits still apply. Arrow/codec internal allocations
-can exceed the batch limit before the decoded batch is checked; these are not total process
-memory limits. Seek/update writes and non-row progress units are unsupported.</p>
+can exceed the batch limit before the decoded batch is checked, so these limits do not cap total
+process memory. Seek/update writes and non-row progress units are unsupported.</p>
 <p>For an append retry after reopening, <code class="docutils literal notranslate"><span class="pre">key</span></code>, <code class="docutils literal notranslate"><span class="pre">expected_position</span></code>, encoded bytes, format, and
 <code class="docutils literal notranslate"><span class="pre">batch_size</span></code> must remain identical. Derived batch keys include the complete input digest and
 batch segmentation. Changed nonempty retries at the original position conflict instead of
 appending an extra suffix. Empty uploads produce no batch receipts. Replacement retries use
-the original writer’s recovery operation; <code class="docutils literal notranslate"><span class="pre">wb</span></code> rejects explicit key/position pairs.</p>
+the original writer’s recovery operation, and <code class="docutils literal notranslate"><span class="pre">wb</span></code> rejects explicit key/position pairs.</p>
 <p>The handle exposes <code class="docutils literal notranslate"><span class="pre">key</span></code>, <code class="docutils literal notranslate"><span class="pre">expected_position</span></code>, the original <code class="docutils literal notranslate"><span class="pre">writer</span></code>, <code class="docutils literal notranslate"><span class="pre">recovery_token</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">receipt</span></code> (initially <code class="docutils literal notranslate"><span class="pre">None</span></code>). A successful <code class="docutils literal notranslate"><span class="pre">commit()</span></code> returns the backend publication receipt;
-repeated commits return the same receipt. <code class="docutils literal notranslate"><span class="pre">close()</span></code> is idempotent. <code class="docutils literal notranslate"><span class="pre">discard()</span></code> aborts buffered
-input; it cannot discard an unresolved publication. A failed publication attaches <code class="docutils literal notranslate"><span class="pre">write_handle</span></code>
+<code class="docutils literal notranslate"><span class="pre">receipt</span></code> (initially <code class="docutils literal notranslate"><span class="pre">None</span></code>). A successful <code class="docutils literal notranslate"><span class="pre">commit()</span></code> returns the backend publication receipt,
+and repeated commits return the same receipt. <code class="docutils literal notranslate"><span class="pre">close()</span></code> is idempotent. <code class="docutils literal notranslate"><span class="pre">discard()</span></code> aborts buffered
+input but cannot discard an unresolved publication. A failed publication attaches <code class="docutils literal notranslate"><span class="pre">write_handle</span></code>
 and <code class="docutils literal notranslate"><span class="pre">recovery_token</span></code> to the original exception. The handle stops accepting bytes and retains
-its writer. <code class="docutils literal notranslate"><span class="pre">resolve(retry=False)</span></code> delegates to that writer without decoding or resending input;
-<code class="docutils literal notranslate"><span class="pre">retry=True</span></code> requests the backend’s recovery retry. No automatic replay occurs.</p>
+its writer. <code class="docutils literal notranslate"><span class="pre">resolve(retry=False)</span></code> delegates to that writer without decoding or resending input,
+and <code class="docutils literal notranslate"><span class="pre">retry=True</span></code> requests the backend’s recovery retry. No automatic replay occurs.</p>
 <p>Publication and uncertain outcomes clear view caches and call <code class="docutils literal notranslate"><span class="pre">source.invalidate_cache(path)</span></code>.
-Python <code class="docutils literal notranslate"><span class="pre">DataSource</span></code> provides a default no-op cache hook; <code class="docutils literal notranslate"><span class="pre">SinkDataSource</span></code> forwards it to the
-wrapped source; <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code> forwards it to its filesystem. Cached sources must implement this hook. A cleanup/cache failure after a
-successful publication exposes <code class="docutils literal notranslate"><span class="pre">publication_receipt</span></code> and <code class="docutils literal notranslate"><span class="pre">write_handle</span></code> on the exception;
-the handle remains committed and cannot publish again. Direct writers obtained from <code class="docutils literal notranslate"><span class="pre">sink()</span></code>
+Python <code class="docutils literal notranslate"><span class="pre">DataSource</span></code> provides a default no-op cache hook. <code class="docutils literal notranslate"><span class="pre">SinkDataSource</span></code> forwards it to the
+wrapped source, and <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code> forwards it to its filesystem. Cached sources must implement this hook. A cleanup/cache failure after a
+successful publication exposes <code class="docutils literal notranslate"><span class="pre">publication_receipt</span></code> and <code class="docutils literal notranslate"><span class="pre">write_handle</span></code> on the exception.
+The handle remains committed and cannot publish again. Direct writers obtained from <code class="docutils literal notranslate"><span class="pre">sink()</span></code>
 still require caller-managed cache refresh.</p>
 <p>See <a class="reference internal" href="how-to-write-view-files.html"><span class="std std-doc">write table files through a data view</span></a>.</p>
 </section>
@@ -1569,14 +1574,14 @@ an opened write session. Both names are exported from Python <code class="docuti
 <p>Python defines structural protocols: <code class="docutils literal notranslate"><span class="pre">DataSink[Options,</span> <span class="pre">Writer]</span></code> and
 <code class="docutils literal notranslate"><span class="pre">DataWriter[BatchReceipt,</span> <span class="pre">PublicationReceipt,</span> <span class="pre">RecoveryToken]</span></code>. Implementations need no base
 class or registration. <code class="docutils literal notranslate"><span class="pre">ManifestTable</span></code> satisfies <code class="docutils literal notranslate"><span class="pre">DataSink[SinkOptions,</span> <span class="pre">TableWriter]</span></code>, and its
-existing <code class="docutils literal notranslate"><span class="pre">TableWriter</span></code> satisfies the writer protocol. Runtime <code class="docutils literal notranslate"><span class="pre">isinstance</span></code> checks only
-interface shape; they do not certify idempotency, durability, or backend correctness.</p>
+existing <code class="docutils literal notranslate"><span class="pre">TableWriter</span></code> satisfies the writer protocol. A runtime <code class="docutils literal notranslate"><span class="pre">isinstance</span></code> check tests
+only the interface shape. It does not certify idempotency, durability, or backend correctness.</p>
 <p>Rust defines traits with the corresponding associated types. <code class="docutils literal notranslate"><span class="pre">DataSink::open_writer(schema,</span> <span class="pre">mode,</span> <span class="pre">options)</span></code> returns the backend’s writer. <code class="docutils literal notranslate"><span class="pre">ManifestTableSink::new(fs,</span> <span class="pre">root)</span></code> binds the
-existing filesystem and table root; it implements <code class="docutils literal notranslate"><span class="pre">DataSink&lt;Options</span> <span class="pre">=</span> <span class="pre">SinkOptions,</span> <span class="pre">Writer</span> <span class="pre">=</span> <span class="pre">FileDataSink&gt;</span></code>. <code class="docutils literal notranslate"><span class="pre">FileDataSink</span></code> implements <code class="docutils literal notranslate"><span class="pre">DataWriter</span></code>; its existing constructor and inherent
+existing filesystem and table root and implements <code class="docutils literal notranslate"><span class="pre">DataSink&lt;Options</span> <span class="pre">=</span> <span class="pre">SinkOptions,</span> <span class="pre">Writer</span> <span class="pre">=</span> <span class="pre">FileDataSink&gt;</span></code>. <code class="docutils literal notranslate"><span class="pre">FileDataSink</span></code> implements <code class="docutils literal notranslate"><span class="pre">DataWriter</span></code>, and its existing constructor and inherent
 methods remain available. Trait objects require explicit associated types.</p>
 <p>Options, receipts, and recovery tokens retain their backend types. A database implementation
 need not manufacture a manifest generation or checksum. Existing <code class="docutils literal notranslate"><span class="pre">SinkOptions</span></code>, <code class="docutils literal notranslate"><span class="pre">BatchReceipt</span></code>,
-<code class="docutils literal notranslate"><span class="pre">PublicationReceipt</span></code>, and <code class="docutils literal notranslate"><span class="pre">RecoveryToken</span></code> describe the manifest backend; see the
+<code class="docutils literal notranslate"><span class="pre">PublicationReceipt</span></code>, and <code class="docutils literal notranslate"><span class="pre">RecoveryToken</span></code> describe the manifest backend. See the
 <a class="reference internal" href="manifest-tables.html"><span class="std std-doc">manifest table reference</span></a> for their fields.</p>
 <table class="docutils align-default">
 <thead>
@@ -1586,7 +1591,7 @@ need not manufacture a manifest generation or checksum. Existing <code class="do
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">schema</span></code></p></td>
-<td><p>Accepted Arrow schema. Rust uses a method; Python uses a property.</p></td>
+<td><p>Accepted Arrow schema. Rust uses a method. Python uses a property.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">progress_unit</span></code></p></td>
 <td><p>Unit of positions, independent of output row counts. Manifest writers use <code class="docutils literal notranslate"><span class="pre">&quot;rows&quot;</span></code>.</p></td>
@@ -1595,7 +1600,7 @@ need not manufacture a manifest generation or checksum. Existing <code class="do
 <td><p>Accepted progress, including unpublished work; not a durable checkpoint.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">write_batch</span></code></p></td>
-<td><p>Requires expected position and retry key. Exact retries do not duplicate data; forward positions raise gap, conflicting positions or key/payload reuse raise conflict.</p></td>
+<td><p>Requires expected position and retry key. Exact retries do not duplicate data. Forward positions raise gap, conflicting positions or key/payload reuse raise conflict.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">flush</span></code></p></td>
 <td><p>Stage pending data without publication or completion.</p></td>
@@ -1607,30 +1612,30 @@ need not manufacture a manifest generation or checksum. Existing <code class="do
 <td><p>Publish accepted work, mark the table complete, and close the writer.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">abort</span></code> / <code class="docutils literal notranslate"><span class="pre">close</span></code> / drop</p></td>
-<td><p>Discard pending work. Earlier successful commits remain visible; closing never marks completion.</p></td>
+<td><p>Discard pending work. Earlier successful commits remain visible. Closing never marks completion.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">recovery_token</span></code></p></td>
 <td><p>Backend token for the current publication attempt, obtained before commit/finish. It changes after successful publication and contains no credentials.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">resolve</span></code></p></td>
-<td><p>Observe or retry the same uncertain publication. Rust takes <code class="docutils literal notranslate"><span class="pre">RecoveryAction</span></code>; Python takes <code class="docutils literal notranslate"><span class="pre">retry=False</span></code>.</p></td>
+<td><p>Observe or retry the same uncertain publication. Rust takes <code class="docutils literal notranslate"><span class="pre">RecoveryAction</span></code>. Python takes <code class="docutils literal notranslate"><span class="pre">retry=False</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
 <p>Unsupported modes/options must fail before writes. A Python writer’s clean context exit
-commits and closes; exceptional exit aborts. Unknown publication outcomes preserve recovery
+commits and closes, and an exceptional exit aborts. Unknown publication outcomes preserve recovery
 information and must not be treated as proof that publication failed. Recovery tokens and
 successful receipts have separate purposes: tokens resolve attempts, while receipts establish
 committed progress. Generic code must retain the concrete writer or return its token when a
-publication fails; it must not silently reopen and append the same work.</p>
+publication fails. It must not silently reopen and append the same work.</p>
 <p>These interfaces are synchronous. Backend sink implementations can be attached through the
 explicit source bindings above. Schema evolution and the data-sink C ABI remain separate.</p>
 </section>
 <section id="rust-manifest-snapshots">
 <h2>Rust manifest snapshots<a class="headerlink" href="#rust-manifest-snapshots" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">fsspec_data::manifest</span></code> provides version-one JSON manifests and a synchronous snapshot
-reader. This module has no Python binding or publication API. It reads encoded parts;
-row decoding and schema reconciliation remain codec operations.</p>
+reader. This module has no Python binding or publication API. It reads encoded parts
+and leaves row decoding and schema reconciliation to the codecs.</p>
 <section id="manifest">
 <h3><code class="docutils literal notranslate"><span class="pre">Manifest</span></code><a class="headerlink" href="#manifest" title="Link to this heading">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">Manifest::encode()</span></code> validates and serializes a manifest. <code class="docutils literal notranslate"><span class="pre">Manifest::decode(bytes)</span></code> parses
@@ -1681,9 +1686,9 @@ digits, underscores, or hyphens.</p>
 <code class="docutils literal notranslate"><span class="pre">options</span></code>. Keys have the form <code class="docutils literal notranslate"><span class="pre">parts/&lt;generation&gt;/&lt;publication_id&gt;/&lt;filename&gt;</span></code> relative to
 the partition root. Generations use 20 decimal digits. Filenames contain 1–128 ASCII
 letters, digits, underscores, hyphens, or periods, excluding <code class="docutils literal notranslate"><span class="pre">.</span></code> and <code class="docutils literal notranslate"><span class="pre">..</span></code>. These checks
-reject absolute paths and traversal syntax; filesystem symlinks remain the caller’s
+reject absolute paths and traversal syntax, but filesystem symlinks remain the caller’s
 responsibility. Part size must be positive. Supported encoding names are <code class="docutils literal notranslate"><span class="pre">parquet</span></code>,
-<code class="docutils literal notranslate"><span class="pre">arrow</span></code>, <code class="docutils literal notranslate"><span class="pre">csv</span></code>, <code class="docutils literal notranslate"><span class="pre">jsonl</span></code>, and <code class="docutils literal notranslate"><span class="pre">avro</span></code>; options are retained as JSON values without interpretation.</p>
+<code class="docutils literal notranslate"><span class="pre">arrow</span></code>, <code class="docutils literal notranslate"><span class="pre">csv</span></code>, <code class="docutils literal notranslate"><span class="pre">jsonl</span></code>, and <code class="docutils literal notranslate"><span class="pre">avro</span></code>. Options are retained as JSON values without interpretation.</p>
 <p>Part progress spans are half-open, contiguous from zero, and end at the manifest’s
 <code class="docutils literal notranslate"><span class="pre">progress</span></code>. Their row counts sum to <code class="docutils literal notranslate"><span class="pre">num_rows</span></code>. With <code class="docutils literal notranslate"><span class="pre">progress_unit</span> <span class="pre">=</span> <span class="pre">&quot;rows&quot;</span></code>, each span’s
 length must equal its row count. Other units keep progress separate from rows.</p>
@@ -1692,7 +1697,7 @@ length must equal its row count. Other units keep progress separate from rows.</
 introduced by a publication, independently of part boundaries. Cleanup publications have
 no receipts. The reader does not search historical receipts for duplicate keys.</p>
 <p><code class="docutils literal notranslate"><span class="pre">Checksum::of(bytes)</span></code> computes SHA-256. Checksums serialize as 64 lowercase hexadecimal
-digits. Parent checksums refer to the exact stored manifest bytes; equivalent JSON with
+digits. Parent checksums refer to the exact stored manifest bytes, so equivalent JSON with
 different whitespace has a different checksum. Re-encoding a parsed manifest is not a
 canonical byte representation. Batch fingerprints identify logical requests and are
 separate from encoded part checksums.</p>
@@ -1700,10 +1705,10 @@ separate from encoded part checksums.</p>
 <section id="manifestreader-new-fs-root-limits">
 <h3><code class="docutils literal notranslate"><span class="pre">ManifestReader::new(fs,</span> <span class="pre">root,</span> <span class="pre">limits)</span></code><a class="headerlink" href="#manifestreader-new-fs-root-limits" title="Link to this heading">¶</a></h3>
 <p>Accepts a <code class="docutils literal notranslate"><span class="pre">SharedFileSystem</span></code>, partition root, and <code class="docutils literal notranslate"><span class="pre">ReadLimits</span></code>. The filesystem instance is
-retained by snapshots; readers do not share a global cache or serialize credentials.</p>
+retained by snapshots. Readers do not share a global cache or serialize credentials.</p>
 <p>The store must retain immutable parts and a consecutive sequence of immutable manifests
 starting at zero, with consistent reads of missing keys. The reader assumes these
-properties; it does not certify backend durability or create-if-absent behavior.</p>
+properties but does not certify backend durability or create-if-absent behavior.</p>
 </section>
 <section id="manifestreader-read-selection">
 <h3><code class="docutils literal notranslate"><span class="pre">ManifestReader::read(selection)</span></code><a class="headerlink" href="#manifestreader-read-selection" title="Link to this heading">¶</a></h3>
@@ -1719,8 +1724,8 @@ probed manifest, and its immediate parent’s checksum and state transition. It 
 audit the full historical chain or detect arbitrary gaps outside those probes.</p>
 <p>Append and finish preserve the table identity, schema, progress unit, and existing part
 prefix, and require an incomplete parent. Finish marks the table complete. Replacement
-changes the table identity. Delete creates an empty tombstone with a new table identity;
-create after a tombstone starts another table identity. Cleanup preserves table state.
+changes the table identity. Delete creates an empty tombstone with a new table identity,
+and a create after a tombstone starts another table identity. Cleanup preserves table state.
 Old parts may only be inherited unchanged from the immediate parent.</p>
 <p>A selected tombstone returns a snapshot with <code class="docutils literal notranslate"><span class="pre">deleted</span> <span class="pre">=</span> <span class="pre">true</span></code> and no parts. Replacements
 and later publications do not change snapshots already returned.</p>
@@ -1744,10 +1749,10 @@ its own filter, projection, offset, limits and decoder. Decoded results are not 
 Each admitted part reserves its size plus one byte for detecting excess content. A part
 larger than the budget fails before I/O. Idle entries are evicted in insertion order when
 space is needed, with at most 1,024 entries. If active buffers consume the budget, another
-part waits. An unfinished scan can retain a buffer until it advances or is dropped; an async
+part waits. An unfinished scan can retain a buffer until it advances or is dropped. An async
 scan can also release it through <code class="docutils literal notranslate"><span class="pre">aclose()</span></code>. Exhausted iterators release decoder resources.
 Decoder allocations, returned batches, copies from Rust <code class="docutils literal notranslate"><span class="pre">read_part</span></code>, metadata, temporary I/O
-chunks and transport allocations are outside this budget; it is not a process memory cap.</p>
+chunks and transport allocations are outside this budget, so it is not a process memory cap.</p>
 <p>Cancellation and deadlines apply independently to each consumer, including waits for space.
 The producer uses the initiating scan’s read chunk size, with its own cancellation token
 and no consumer deadline. The final departing consumer cancels and drains an unfinished
@@ -1758,14 +1763,15 @@ producer, including file close. Blocking local I/O cannot be interrupted during 
 <p><code class="docutils literal notranslate"><span class="pre">Snapshot::scan_request(request,</span> <span class="pre">stream_options,</span> <span class="pre">cancellation)</span></code> and
 <code class="docutils literal notranslate"><span class="pre">Snapshot::scan_request_async(request,</span> <span class="pre">stream_options,</span> <span class="pre">async_options,</span> <span class="pre">cancellation)</span></code> accept
 <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> by value. Python <code class="docutils literal notranslate"><span class="pre">TableSnapshot.scan</span></code> and <code class="docutils literal notranslate"><span class="pre">scan_async</span></code> accept it through
-<code class="docutils literal notranslate"><span class="pre">request=</span></code>. Columns and offsets belong to the request when supplied; combining it with
-<code class="docutils literal notranslate"><span class="pre">columns</span></code> or a nonzero <code class="docutils literal notranslate"><span class="pre">row_offset</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
-<p>Filtering runs before one matching-row offset and output limit across all listed parts.
+<code class="docutils literal notranslate"><span class="pre">request=</span></code>. When <code class="docutils literal notranslate"><span class="pre">request</span></code> is supplied, columns and the offset come from it, so combining
+it with <code class="docutils literal notranslate"><span class="pre">columns</span></code> or a nonzero <code class="docutils literal notranslate"><span class="pre">row_offset</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
+<p>Filtering runs first, and a single matching-row offset and output limit then apply across
+all listed parts.
 A filtered scan cannot skip a part using its unfiltered row count. Each fetched part is
 still read in full and verified against its manifest size and checksum before decoding.
 The optional snapshot cache shares verified full parts, without sharing decoded results or
-using unchecked ranges. Manifest statistics pruning is not added. Existing encoded-part
-limits remain in force. Async scans preserve deadlines,
+using unchecked ranges. Manifest statistics are not used for pruning. Encoded-part
+limits still apply. Async scans preserve deadlines,
 cancellation, demand-driven output and per-batch byte checks. Watches do not accept filters.</p>
 <p>Python snapshot streams expose <code class="docutils literal notranslate"><span class="pre">identity</span></code> on both synchronous and async scans. It includes
 the configured <code class="docutils literal notranslate"><span class="pre">ManifestTable</span></code> source token, root, namespace ID, table ID, generation,
@@ -1777,15 +1783,15 @@ replacement tables or different requests compare differently. Identity remains a
 after close and does not enable sharing by itself. Other synchronous sources may leave
 <code class="docutils literal notranslate"><span class="pre">DecodedBatchStream.identity</span></code> as <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
 <p>Rust <code class="docutils literal notranslate"><span class="pre">Snapshot::scan_identity(source_identity,</span> <span class="pre">&amp;request,</span> <span class="pre">stream_options)</span></code> constructs the
-same key using a caller-owned source token. <code class="docutils literal notranslate"><span class="pre">ScanIdentity::for_request(source,</span> <span class="pre">path,</span> <span class="pre">snapshot,</span> <span class="pre">&amp;request,</span> <span class="pre">options,</span> <span class="pre">backend_options)</span></code> tags structured filter semantics as
-<code class="docutils literal notranslate"><span class="pre">fsspec-data/1</span></code>. Object keys are canonicalized; array order remains significant. Existing
+same key using a source token supplied by the caller. <code class="docutils literal notranslate"><span class="pre">ScanIdentity::for_request(source,</span> <span class="pre">path,</span> <span class="pre">snapshot,</span> <span class="pre">&amp;request,</span> <span class="pre">options,</span> <span class="pre">backend_options)</span></code> tags structured filter semantics as
+<code class="docutils literal notranslate"><span class="pre">fsspec-data/1</span></code>. Object keys are canonicalized, but array order remains significant. Existing
 <code class="docutils literal notranslate"><span class="pre">ScanIdentity::new</span></code> retains its provider-defined filter contract.</p>
 </section>
 <section id="readlimits-and-errors">
 <h3><code class="docutils literal notranslate"><span class="pre">ReadLimits</span></code> and errors<a class="headerlink" href="#readlimits-and-errors" title="Link to this heading">¶</a></h3>
 <p>Defaults are 8 MiB for <code class="docutils literal notranslate"><span class="pre">max_manifest_bytes</span></code>, 64 MiB for <code class="docutils literal notranslate"><span class="pre">max_part_bytes</span></code>, and 256 for
 <code class="docutils literal notranslate"><span class="pre">max_manifest_reads</span></code>. All must be positive. Manifest reads cannot exceed the version-one
-8 MiB format limit; <code class="docutils literal notranslate"><span class="pre">max_part_bytes</span></code> must be less than <code class="docutils literal notranslate"><span class="pre">usize::MAX</span></code>. The request budget
+8 MiB format limit, and <code class="docutils literal notranslate"><span class="pre">max_part_bytes</span></code> must be less than <code class="docutils literal notranslate"><span class="pre">usize::MAX</span></code>. The request budget
 includes parent reads and missing-key probes.</p>
 <p>Reads consume at most the applicable encoded byte limit plus one byte to detect excess
 input. These limits do not bound backend prefetching, parsed metadata memory, transport
@@ -1797,7 +1803,7 @@ parts, and part size/checksum mismatches return <code class="docutils literal no
 encodings return <code class="docutils literal notranslate"><span class="pre">NotSupported</span></code>. Invalid limits, oversized documents, parts exceeding the
 configured limit, and invalid part indices return <code class="docutils literal notranslate"><span class="pre">Invalid</span></code>. Exhausting the discovery
 request budget returns <code class="docutils literal notranslate"><span class="pre">Timeout</span></code>. Reader-generated errors have <code class="docutils literal notranslate"><span class="pre">retry_safe</span> <span class="pre">=</span> <span class="pre">false</span></code>.
-Permission and transport failures propagate; they never count as missing generations.</p>
+Permission and transport failures propagate and never count as missing generations.</p>
 </section>
 </section>
 <section id="rust-parquet-part-writer">
@@ -1824,8 +1830,8 @@ new rows emit no files.</p></li>
 consumer for that part.</p></li>
 </ul>
 <p>These operations do not publish manifests, write storage objects, or mark a table complete.
-The consumer owns staging and cleanup. Previously emitted parts remain its responsibility,
-including when a later batch or consumer call fails. A batch can span multiple parts; its
+The consumer is responsible for staging and cleanup. Previously emitted parts remain its responsibility,
+including when a later batch or consumer call fails. A batch can span multiple parts, so its
 emission is not atomic.</p>
 </section>
 <section id="partlimits">
@@ -1836,17 +1842,17 @@ parts. <code class="docutils literal notranslate"><span class="pre">memory_limit
 <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">target_part_bytes</span> <span class="pre">&lt;</span> <span class="pre">memory_limit</span></code>.</p>
 <p>The accounting budget combines the current input arrays’ reported allocation sizes,
 encoded output capacity, and <code class="docutils literal notranslate"><span class="pre">ArrowWriter::memory_size()</span></code>. Input accounting includes
-backing buffer capacity retained by slices; shared buffers may be counted repeatedly.
+backing buffer capacity retained by slices, so shared buffers may be counted more than once.
 Input batches are not retained between calls. A previously buffered part may be emitted
 before the next input is encoded to make room within the budget.</p>
 <p>Output growth is capped at the budget remaining after charging input and the reported
 encoder estimate. The pre-flush estimate remains charged while writing the final pages
-and footer. Exceeding the output limit fails without handing a partial file to the
+and footer. Exceeding the output limit fails without passing a partial file to the
 consumer. Consumers that retain parts must enforce their own limits.</p>
 <p>Parquet reports estimated encoder memory after allocation. Internal allocations can
 exceed the budget before a check, and its estimate does not cover all schema, footer,
 I/O-buffer, and temporary allocations. This API therefore limits input/output buffers
-and checks estimated encoder usage; it does not guarantee a hard total-memory or RSS
+and checks estimated encoder usage. It does not guarantee a hard total-memory or RSS
 limit. It does not retry failed encoding with smaller row slices.</p>
 </section>
 <section id="errors">
@@ -1906,8 +1912,8 @@ batch that exceeds the writer’s memory limit is rejected before acceptance. La
 run in slices. Arrow conversion and concatenation can allocate temporary buffers.</p>
 <p><code class="docutils literal notranslate"><span class="pre">SinkOptions.parts</span></code> configures the Parquet encoder’s <code class="docutils literal notranslate"><span class="pre">PartLimits</span></code>.
 <code class="docutils literal notranslate"><span class="pre">max_manifest_bytes</span></code> defaults to 8 MiB and cannot exceed the manifest format limit.
-<code class="docutils literal notranslate"><span class="pre">max_history_reads</span></code> defaults to 256 and bounds generations examined for one retry-key
-lookup; validating a generation may read its parent and generation zero too.
+<code class="docutils literal notranslate"><span class="pre">max_history_reads</span></code> defaults to 256 and bounds the generations examined for one retry-key
+lookup. Validating a generation may also read its parent and generation zero.
 <code class="docutils literal notranslate"><span class="pre">partition_values</span></code> defaults to an empty map and must match an existing partition.
 All limits must be positive, the target part size must be below the part memory limit,
 and the part memory limit must be less than <code class="docutils literal notranslate"><span class="pre">usize::MAX</span></code>.</p>
@@ -1931,7 +1937,7 @@ and target schema, so equivalent inputs return the same receipt when replayed.</
 <p>Pending and published receipts are checked before comparing positions. The same key,
 position, and logical content return the original receipt without writing again. A changed
 request with the same key returns <code class="docutils literal notranslate"><span class="pre">Conflict</span></code>. A new key ahead of accepted progress returns
-<code class="docutils literal notranslate"><span class="pre">Gap</span></code>; one behind it returns <code class="docutils literal notranslate"><span class="pre">Conflict</span></code>. Keys belong to one table identity and remain
+<code class="docutils literal notranslate"><span class="pre">Gap</span></code>, and one behind it returns <code class="docutils literal notranslate"><span class="pre">Conflict</span></code>. Keys belong to one table identity and remain
 available through its retained manifest history.</p>
 <p><code class="docutils literal notranslate"><span class="pre">position()</span></code> reports accepted progress, which includes unpublished rows. Only a successful
 <code class="docutils literal notranslate"><span class="pre">PublicationReceipt</span></code> authorizes checkpointing upstream progress. The receipt includes the
@@ -1941,7 +1947,7 @@ published generation and identity in <code class="docutils literal notranslate">
 new part (one per encoder row slice, plus one previously buffered part). Reservations are
 conservative and can reject a batch whose actual encoding would use less metadata.
 Schema, position, key, input-limit, history-read, and metadata-preflight errors leave
-pending work unchanged. Encoding or staging failure makes the writer unusable; the caller
+pending work unchanged. Encoding or staging failure makes the writer unusable, and the caller
 must replay the unpublished attempt with a new writer.</p>
 </section>
 <section id="publication-and-close">
@@ -1961,9 +1967,10 @@ complete after the writer is dropped.</p></li>
 <p>Parts use <code class="docutils literal notranslate"><span class="pre">parts/&lt;generation&gt;/&lt;publication_id&gt;/&lt;part_number&gt;.parquet</span></code> keys. Creation is
 conditional and followed by an exact-byte read check. A manifest is submitted only after
 the parts and immutable attempt descriptor are stored and verified. Competing writers
-use the same generation key; a different valid winner returns <code class="docutils literal notranslate"><span class="pre">Conflict</span></code>.</p>
+use the same generation key, and a writer that loses to a different valid manifest returns
+<code class="docutils literal notranslate"><span class="pre">Conflict</span></code>.</p>
 <p>After a complete manifest is published, the sink writes that generation’s <code class="docutils literal notranslate"><span class="pre">_SUCCESS</span></code>.
-Marker failure is returned separately as <code class="docutils literal notranslate"><span class="pre">PublicationReceipt.marker_error</span></code>; publication
+Marker failure is returned separately as <code class="docutils literal notranslate"><span class="pre">PublicationReceipt.marker_error</span></code> because publication
 has already succeeded. There is no mutable root <code class="docutils literal notranslate"><span class="pre">_SUCCESS</span></code> marker.</p>
 </section>
 <section id="recovery">
@@ -1974,10 +1981,10 @@ it with the source configuration before commit/finish, and persist the newly all
 token before the next publication. Tokens contain no credentials.</p>
 <p><code class="docutils literal notranslate"><span class="pre">resolve(action)</span></code> resumes an unresolved live writer. After restart,
 <code class="docutils literal notranslate"><span class="pre">recover(fs,</span> <span class="pre">&amp;token,</span> <span class="pre">&amp;options,</span> <span class="pre">action)</span></code> uses the same source and credential context.
-<code class="docutils literal notranslate"><span class="pre">RecoveryAction::Observe</span></code> checks the target without resubmitting it;
+<code class="docutils literal notranslate"><span class="pre">RecoveryAction::Observe</span></code> checks the target without resubmitting it.
 <code class="docutils literal notranslate"><span class="pre">RecoveryAction::Retry</span></code> may submit only the original bytes to the original key using
 create-if-absent. Both attempt <code class="docutils literal notranslate"><span class="pre">_SUCCESS</span></code> repair after observing a completed publication.
-Standalone recovery returns a publication receipt; further writes require reopening.</p>
+Standalone recovery returns a publication receipt, and further writes require reopening.</p>
 <p>The immutable descriptor at <code class="docutils literal notranslate"><span class="pre">parts/&lt;generation&gt;/&lt;publication_id&gt;/candidate</span></code> contains the
 ASCII header <code class="docutils literal notranslate"><span class="pre">fsspec-data/candidate/1</span></code> followed by a newline, the 64-character lowercase
 SHA-256 and another newline, then the exact manifest JSON bytes. Recovery checks the hash,
@@ -1986,7 +1993,7 @@ winner before loading a possibly collected losing descriptor.</p>
 <p>Missing data after an ambiguous publication request returns <code class="docutils literal notranslate"><span class="pre">UnknownOutcome</span></code>, since a
 request can complete later. The writer freezes its candidate and rejects new batches,
 commit/finish, and abort until resolved. An ambiguous descriptor write submits no manifest
-and fails the writer; that writer can close safely. Its persisted descriptor, if it later
+and fails the writer. That writer can close safely. Its persisted descriptor, if it later
 appears, can only publish through an explicit recovery retry.</p>
 </section>
 <section id="fingerprint-version-one">
@@ -2000,7 +2007,7 @@ name, length-prefixed Arrow 60 serde JSON scalar type (compact JSON with UTF-8 s
 one nullability byte, and field metadata. Metadata is a count followed by key/value
 UTF-8 byte strings sorted by key, each with a length prefix.</p>
 <p>Values follow column by column, in row order. Each has a validity byte: zero for null,
-one for valid. Nulls have no payload. Booleans use one byte; numeric, temporal, decimal,
+one for valid. Nulls have no payload. Booleans use one byte, and numeric, temporal, decimal,
 and floating-point values use their native-width little-endian representation. Floating
 point retains signed zero and NaN payload bits. Strings and binary values use a 64-bit
 length followed by their bytes. Array offsets, unused null storage, and buffer padding
@@ -2027,7 +2034,7 @@ ends at its validity byte. An empty collection includes a zero count.</p>
 <h3>Limits and retained objects<a class="headerlink" href="#limits-and-retained-objects" title="Link to this heading">¶</a></h3>
 <p>Part encoding retains the estimated-memory limitation documented for <code class="docutils literal notranslate"><span class="pre">ParquetPartWriter</span></code>.
 Manifest and descriptor reads are bounded individually. Storage adapters may allocate
-additional upload/readback buffers; this API does not impose a hard total-memory limit
+additional upload/readback buffers, and this API does not impose a hard total-memory limit
 across the encoder, metadata copies, and backend. Historical receipt searches have a
 read budget and no process-global cache.</p>
 <p>Abort, failure, and recovery never delete parts or descriptors. Published history remains
@@ -2040,10 +2047,10 @@ retries are disabled for sink-generated errors (<code class="docutils literal no
 <h2>Rust asynchronous Parquet scans<a class="headerlink" href="#rust-asynchronous-parquet-scans" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">ParquetCodec::decode_async(file,</span> <span class="pre">selection,</span> <span class="pre">options,</span> <span class="pre">cancellation).await</span></code> returns an
 <code class="docutils literal notranslate"><span class="pre">AsyncDecodedStream</span></code> implementing <code class="docutils literal notranslate"><span class="pre">futures::Stream&lt;Item</span> <span class="pre">=</span> <span class="pre">Result&lt;RecordBatch&gt;&gt;</span></code>. This is a
-Rust API; Python callers use the async APIs below.</p>
+Rust API. Python callers use the async APIs below.</p>
 <p>The method takes ownership of a seekable <code class="docutils literal notranslate"><span class="pre">fsspec_rs::AsyncFsFile</span></code>. It supports the core
 async handles and C ABI handles wrapped by <code class="docutils literal notranslate"><span class="pre">fsspec_sys</span></code>. The provider must preserve a
-consistent object across reads; native fsspec-rs S3 handles pin the ETag and size.
+consistent object across reads. Native fsspec-rs S3 handles pin the ETag and size.
 An object replacement returns the provider’s structured conflict error.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ScanSelection</span></code> selects top-level columns, including requested order and duplicates,
 and a source row offset. <code class="docutils literal notranslate"><span class="pre">AsyncScanOptions::stream</span></code> supplies batch size, output row limit,
@@ -2053,7 +2060,7 @@ Schema metadata is preserved, including for an empty column selection.</p>
 <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> by value. It uses the same row-group/page pruning and predicate-first
 decoding as synchronous scans, then applies matching-row offset, projection and limits.
 Filter-only columns are fetched but excluded from output. Input range limits include
-these columns; output byte limits apply after filtering and projection.
+these columns, while output byte limits apply after filtering and projection.
 Cancellation and deadlines are checked while skipping batches with no matches.</p>
 <p>Additional <code class="docutils literal notranslate"><span class="pre">AsyncScanOptions</span></code> fields:</p>
 <table class="docutils align-default">
@@ -2084,21 +2091,21 @@ Cancellation and deadlines are checked while skipping batches with no matches.</
 </table>
 <p>Each scan uses one worker thread for Parquet metadata parsing and batch decoding. File I/O
 uses the provider’s async implementation and runtime. The caller needs no Tokio runtime.
-One consumer request produces at most one batch; the worker does not prefetch another
+One consumer request produces at most one batch, and the worker does not prefetch another
 batch while the consumer is idle. Separate scans do not share reads or buffers.</p>
 <p>Compressed row-group data, parsed metadata, a temporary file-read buffer and a decoded
 batch can coexist. These limits are not a total memory cap. Parquet’s internal allocations,
 provider transport allocations, and batches retained by callers are outside these limits.
-The batch limit detects excessive output after allocation; it does not prevent it.</p>
+The batch limit detects excessive output after allocation but does not prevent it.</p>
 <p><code class="docutils literal notranslate"><span class="pre">CancellationToken::cancel()</span></code> wakes pending reads and idle scans. Cancellation drops the
-pending I/O future and returns <code class="docutils literal notranslate"><span class="pre">StreamCancelled</span></code>; decoding already running on the worker
+pending I/O future and returns <code class="docutils literal notranslate"><span class="pre">StreamCancelled</span></code>. Decoding already running on the worker
 finishes its current poll before the cancellation or deadline is observed. No subsequent
 batch is delivered after cancellation is observed.</p>
 <p>EOF, errors, cancellation and dropping the stream close the owned file. Dropping the
 initialization future also requests cleanup. <code class="docutils literal notranslate"><span class="pre">stream.close().await</span></code> cancels the scan and
 waits for provider cleanup, including after EOF or a scan error. Cleanup is not cut short
 by the scan deadline and can wait for the provider. Normal EOF waits for cleanup and
-reports a close error; an earlier scan error takes precedence during iteration.</p>
+reports a close error. An earlier scan error takes precedence during iteration.</p>
 </section>
 <section id="python-asynchronous-parquet-scans">
 <h2>Python asynchronous Parquet scans<a class="headerlink" href="#python-asynchronous-parquet-scans" title="Link to this heading">¶</a></h2>
@@ -2108,12 +2115,12 @@ Arrow <code class="docutils literal notranslate"><span class="pre">schema</span>
 Passing <code class="docutils literal notranslate"><span class="pre">fs=</span></code> uses that configured Python filesystem’s <code class="docutils literal notranslate"><span class="pre">open_async</span></code> instead.</p>
 <p><code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">source.scan_async(path,</span> <span class="pre">**options)</span></code> provides the same selection, limits and stream
 contract on <code class="docutils literal notranslate"><span class="pre">DataSource</span></code>. The base implementation raises <code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>.
-<code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code> supports Parquet paths through its filesystem’s <code class="docutils literal notranslate"><span class="pre">open_async</span></code>; it does not
+<code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code> supports Parquet paths through its filesystem’s <code class="docutils literal notranslate"><span class="pre">open_async</span></code> and does not
 call synchronous <code class="docutils literal notranslate"><span class="pre">describe</span></code>, <code class="docutils literal notranslate"><span class="pre">info</span></code> or <code class="docutils literal notranslate"><span class="pre">open</span></code>. Other source implementations can override
 <code class="docutils literal notranslate"><span class="pre">scan_async</span></code> to resolve their own table paths.</p>
 <p><code class="docutils literal notranslate"><span class="pre">request=ScanRequest(...)</span></code> supplies a structured filter, output columns and matching-row
-offset. It cannot be combined with <code class="docutils literal notranslate"><span class="pre">columns</span></code> or a nonzero <code class="docutils literal notranslate"><span class="pre">row_offset</span></code>; mixed arguments
-raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> before opening storage. <code class="docutils literal notranslate"><span class="pre">request</span></code> must be a <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> instance.
+offset. It cannot be combined with <code class="docutils literal notranslate"><span class="pre">columns</span></code> or a nonzero <code class="docutils literal notranslate"><span class="pre">row_offset</span></code>, and mixing them
+raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> before storage is opened. <code class="docutils literal notranslate"><span class="pre">request</span></code> must be a <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> instance.
 Output limits and execution budgets remain separate keyword arguments. <code class="docutils literal notranslate"><span class="pre">S3ParquetSource</span></code>,
 <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code> and <code class="docutils literal notranslate"><span class="pre">SinkDataSource</span></code> forward the request to their async scan implementation.</p>
 <p>Options:</p>
@@ -2147,7 +2154,7 @@ Output limits and execution budgets remain separate keyword arguments. <code cla
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">row_limit</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>Maximum output rows; zero produces no batches.</p></td>
+<td><p>Maximum output rows. Zero produces no batches.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">byte_limit</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
@@ -2172,18 +2179,18 @@ Output limits and execution budgets remain separate keyword arguments. <code cla
 </tbody>
 </table>
 <p>Buffer accounting and decoder allocation limits follow the
-<a class="reference internal" href="#rust-asynchronous-parquet-scans"><span class="xref myst">Rust async scan contract</span></a>. One-shot native S3 scans own an independent
+<a class="reference internal" href="#rust-asynchronous-parquet-scans"><span class="xref myst">Rust async scan contract</span></a>. Each one-shot native S3 scan has its own
 filesystem, file and I/O context. The native context uses the fsspec-rs defaults of 64
-operations, 64 MiB of buffered I/O and an 8 MiB maximum read; S3 reserves both output and
+operations, 64 MiB of buffered I/O and an 8 MiB maximum read. S3 reserves both output and
 staging capacity. Decode work runs on the Rust scan worker. PyO3 connects Rust futures to
 the calling asyncio loop, without using Python executor threads for waits.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">fs=</span></code>, the scan owns the opened file and leaves the filesystem open. The file must
 provide a cached nonnegative integer <code class="docutils literal notranslate"><span class="pre">size</span></code>, awaitable <code class="docutils literal notranslate"><span class="pre">read(n)</span></code> returning at most <code class="docutils literal notranslate"><span class="pre">n</span></code>
 bytes, <code class="docutils literal notranslate"><span class="pre">seek(offset,</span> <span class="pre">0)</span></code>, and awaitable <code class="docutils literal notranslate"><span class="pre">aclose()</span></code> or <code class="docutils literal notranslate"><span class="pre">close()</span></code>. Seeking may be asynchronous
 or update a cached cursor synchronously without I/O. Calls run on the opening task’s
-asyncio loop with its captured context variables. Pending calls are cancelled and awaited
+asyncio loop with its captured context variables. Pending calls are canceled and awaited
 before closing the file. The opener is responsible for cleaning up partially opened files
-if opening fails or is cancelled. Providers must preserve the file’s size and contents
+if opening fails or is canceled. Providers must preserve the file’s size and contents
 throughout a scan, using immutable objects or version checks. Provider caches and internal
 allocations are outside the scan’s buffer limits. There is no synchronous I/O fallback.</p>
 <p><code class="docutils literal notranslate"><span class="pre">AsyncDecodedBatchStream</span></code> supports <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">for</span></code>, <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">with</span></code>, and <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">stream.aclose()</span></code>.
@@ -2193,10 +2200,10 @@ The producer does not prefetch another batch while the consumer is idle. Breakin
 <p>EOF and scan errors close the stream. Task cancellation during opening or iteration
 cancels native work and raises <code class="docutils literal notranslate"><span class="pre">asyncio.CancelledError</span></code>. <code class="docutils literal notranslate"><span class="pre">aclose()</span></code> cancels pending work,
 waits for owned resources to close and is safe to repeat. Cleanup continues if its
-awaiter is cancelled; another <code class="docutils literal notranslate"><span class="pre">aclose()</span></code> waits for that same cleanup. Cleanup is not cut
+awaiter is canceled, and another <code class="docutils literal notranslate"><span class="pre">aclose()</span></code> waits for that same cleanup. Cleanup is not cut
 short by the scan deadline. Dropping the stream requests native cancellation without
 waiting for cleanup.</p>
-<p>Deadlines raise <code class="docutils literal notranslate"><span class="pre">TimeoutError</span></code>; buffer limit failures raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. Storage errors
+<p>Deadlines raise <code class="docutils literal notranslate"><span class="pre">TimeoutError</span></code>, and buffer limit failures raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>. Storage errors
 use standard Python exceptions, including <code class="docutils literal notranslate"><span class="pre">FileNotFoundError</span></code>, <code class="docutils literal notranslate"><span class="pre">PermissionError</span></code>,
 <code class="docutils literal notranslate"><span class="pre">ConnectionError</span></code>, <code class="docutils literal notranslate"><span class="pre">TimeoutError</span></code> and <code class="docutils literal notranslate"><span class="pre">OSError</span></code>. Storage exceptions retain fsspec-rs’s
 <code class="docutils literal notranslate"><span class="pre">kind</span></code> string and <code class="docutils literal notranslate"><span class="pre">retry_safe</span></code> flag. Object replacement raises <code class="docutils literal notranslate"><span class="pre">OSError</span></code> with
@@ -2206,57 +2213,56 @@ context-manager exit.</p>
 </section>
 <section id="configured-s3-parquet-sources">
 <h2>Configured S3 Parquet sources<a class="headerlink" href="#configured-s3-parquet-sources" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">S3ParquetSource(bucket,</span> <span class="pre">storage_options=None,</span> <span class="pre">cache_bytes=64</span> <span class="pre">*</span> <span class="pre">1024</span> <span class="pre">*</span> <span class="pre">1024)</span></code> retains one native S3 client, I/O context
+<p><code class="docutils literal notranslate"><span class="pre">S3ParquetSource(bucket,</span> <span class="pre">storage_options=None,</span> <span class="pre">cache_bytes=64</span> <span class="pre">*</span> <span class="pre">1024</span> <span class="pre">*</span> <span class="pre">1024)</span></code> holds one native S3 client, I/O context
 and opaque source token. Options follow <code class="docutils literal notranslate"><span class="pre">scan_parquet_async</span></code>. Configuration is read when
-the source is constructed; mutating the input mapping or environment does not rebuild its
+the source is constructed, so mutating the input mapping or environment does not rebuild its
 client. Create a new source when changing configuration or effective authorization.</p>
 <p><code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">source.scan_async(path,</span> <span class="pre">**options)</span></code> implements the <code class="docutils literal notranslate"><span class="pre">DataSource</span></code> async scan contract
 for Parquet. Other data-source operations are unsupported. Paths may be object keys or
 <code class="docutils literal notranslate"><span class="pre">s3://</span></code>/<code class="docutils literal notranslate"><span class="pre">s3-rs://</span></code> URLs in the configured bucket. A bucket prefix in a key remains part of
-that key. Selection, limits and deadlines match <code class="docutils literal notranslate"><span class="pre">scan_parquet_async</span></code>; each scan owns its
+that key. Selection, limits and deadlines match <code class="docutils literal notranslate"><span class="pre">scan_parquet_async</span></code>. Each scan has its own
 file and cancellation state. Native admission and I/O byte budgets are shared by the
-source’s context; decoder limits remain per scan.</p>
+source’s context, while decoder limits apply per scan.</p>
 <p>Use the source within one asyncio loop. It supports <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">with</span></code> and <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">source.aclose()</span></code>.
 Closing cancels and drains its pending opens and scans, clears shared ranges, then closes the client and context.
 Repeated close waits for the same cleanup, including after cancellation of a close waiter.
-New scans on a closed source raise <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>. Closing or cancelling a single scan
+New scans on a closed source raise <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>. Closing or canceling a single scan
 leaves the source and other scans usable.</p>
 <p>Native S3 streams expose a read-only <code class="docutils literal notranslate"><span class="pre">identity:</span> <span class="pre">ScanIdentity</span></code>. It includes the source token,
 the opened handle’s normalized object key, pinned ETag and size, actual columns/row offset,
 batch/row/byte limits, the structured filter and its semantic version, and Parquet codec. Metadata comes from the opened handle without
-another network request. Network reads continue to check ETag and size; identity does not replace
+another network request. Network reads continue to check ETag and size, and identity does not replace
 those checks or claim S3 version-ID pinning. Resume positions remain null. Deadlines and
 execution buffer limits remain per scan. Different filters have distinct logical identities,
 while overlapping raw byte ranges may still be shared safely.</p>
 <p>Matching requests on one configured source compare equal. Separate source instances and
 one-shot helper calls have distinct source tokens, even with identical options. Identity
-remains available after stream close. Python file providers return <code class="docutils literal notranslate"><span class="pre">identity</span> <span class="pre">is</span> <span class="pre">None</span></code>
-until their snapshot contract is integrated.</p>
+remains available after stream close. Python file providers return <code class="docutils literal notranslate"><span class="pre">identity</span> <span class="pre">is</span> <span class="pre">None</span></code>.</p>
 <section id="shared-ranges-and-memory-limits">
 <h3>Shared ranges and memory limits<a class="headerlink" href="#shared-ranges-and-memory-limits" title="Link to this heading">¶</a></h3>
 <p>Configured sources share raw byte ranges by normalized object key, pinned ETag and size
-within that source’s credential context. Different selections may reuse the same raw bytes;
-their decoders, output ordering, limits and logical identities remain independent. Every
+within that source’s credential context. Different selections may reuse the same raw bytes,
+but their decoders, output ordering, limits and logical identities remain independent. Every
 new scan opens its own handle and performs HEAD, including when its data is cached.
 Separate sources never share ranges. One-shot helpers and Python file providers use their
 existing independent reads.</p>
 <p><code class="docutils literal notranslate"><span class="pre">cache_bytes</span></code> bounds the combined reservations for pending fetches and retained shared
 data. Zero disables sharing and caching. Completed, unused ranges are evicted in least
-recently used order. Reads wait for capacity when entries are in use; logical reads larger
+recently used order. Reads wait for capacity when entries are in use. Logical reads larger
 than the budget are split. Entry count is capped at 1024, with at most eight active fetches.
 The native I/O context separately budgets output/staging buffers. Per-consumer copies,
-decoder allocations, metadata and transport internals are outside <code class="docutils literal notranslate"><span class="pre">cache_bytes</span></code>; it is
+decoder allocations, metadata and transport internals are outside <code class="docutils literal notranslate"><span class="pre">cache_bytes</span></code>, so it is
 not a process memory limit.</p>
 <p>A 1 ms dispatch window lets pending overlapping or adjacent ranges combine without reading
 gaps. Combined fetches are at most 8 MiB and must fit the shared budget. Once a fetch has
 started, later requests reuse the covered portion and fetch only missing segments. Each
 consumer still receives at most its <code class="docutils literal notranslate"><span class="pre">read_chunk_size</span></code> per file read. Coalescing can add
-latency for a cold, low-latency workload; <code class="docutils literal notranslate"><span class="pre">cache_bytes=0</span></code> provides a comparison baseline.</p>
+latency for a cold, low-latency workload. Setting <code class="docutils literal notranslate"><span class="pre">cache_bytes=0</span></code> gives a baseline for comparison.</p>
 <p>Cancellation or a deadline removes only that consumer. The last consumer cancels an
-unfinished fetch and waits for its cleanup; other consumers can continue using a fetch
-started with the cancelled scan’s handle. Failed reads are not retained for subsequent
+unfinished fetch and waits for its cleanup. Other consumers can continue using a fetch
+started with the canceled scan’s handle. Failed reads are not retained for subsequent
 reuse. Source shutdown drains pending work and releases cached data. Cached bytes remain
-part of the originally opened snapshot; cache misses use its conditional handle, so data
+part of the originally opened snapshot. Cache misses use its conditional handle, so data
 from a replacement cannot be mixed into that snapshot.</p>
 </section>
 </section>
@@ -2264,8 +2270,8 @@ from a replacement cannot be mixed into that snapshot.</p>
 <h2>Scan identity<a class="headerlink" href="#scan-identity" title="Link to this heading">¶</a></h2>
 <p>Rust and Python export <code class="docutils literal notranslate"><span class="pre">SourceIdentity</span></code> and <code class="docutils literal notranslate"><span class="pre">ScanIdentity</span></code>. They are immutable equality
 and hash keys for resolved scan requests. These types do not execute scans, cache results,
-or share reads. Native S3 scans construct them from the opened handle as described above;
-other providers require explicit integration.</p>
+or share reads. Native S3 scans construct them from the opened handle as described above.
+Other providers require explicit integration.</p>
 <p><code class="docutils literal notranslate"><span class="pre">SourceIdentity::new()</span></code> in Rust, or <code class="docutils literal notranslate"><span class="pre">SourceIdentity()</span></code> in Python, creates an opaque token
 for one source configuration and credential context. Retain the token for requests in that
 context. A different configuration, tenant, credential set or effective authorization
@@ -2286,7 +2292,7 @@ credentials and have no serialization contract. They are intended for in-process
 </pre></div>
 </div>
 <p>The snapshot must describe the version actually pinned by the provider. Manifest snapshots
-include namespace ID, table ID and generation; a generation number alone cannot distinguish
+include namespace ID, table ID and generation, because a generation number alone cannot distinguish
 replacement tables. Object snapshots can use a provider-checked version ID or ETag. The
 constructor does not verify a snapshot against storage. A missing or null snapshot gives
 each construction a distinct identity, so a mutable path cannot match an earlier request
@@ -2348,8 +2354,8 @@ by default. Copying or cloning an existing identity preserves it.</p>
 <p>JSON object key order is ignored recursively. Arrays, column order, duplicates, strings and
 JSON types remain significant. Filters are not rewritten for semantic equivalence.
 Order-sensitive settings, such as schema field order, must be represented as arrays.
-Python accepts JSON scalars, lists and dictionaries with string keys; integers must fit signed or
-unsigned 64 bits and floats must be finite. Other inputs are rejected rather than coerced.
+Python accepts JSON scalars, lists and dictionaries with string keys. Integers must fit signed or
+unsigned 64 bits and floats must be finite. Other inputs are rejected without coercion.
 Inputs are copied, so later mutation cannot change an identity already used as a key.</p>
 <p>Rust construction uses <code class="docutils literal notranslate"><span class="pre">ScanIdentity::new(source,</span> <span class="pre">path,</span> <span class="pre">snapshot,</span> <span class="pre">selection,</span> <span class="pre">options,</span> <span class="pre">filter,</span> <span class="pre">start_position,</span> <span class="pre">backend_options)</span></code>: <code class="docutils literal notranslate"><span class="pre">selection</span></code> is <code class="docutils literal notranslate"><span class="pre">ScanSelection</span></code>, <code class="docutils literal notranslate"><span class="pre">options</span></code> is
 <code class="docutils literal notranslate"><span class="pre">StreamOptions</span></code>, and the snapshot, filter, position and backend options are <code class="docutils literal notranslate"><span class="pre">serde_json::Value</span></code>.
@@ -2364,7 +2370,7 @@ separately by any future read-sharing implementation.</p>
 <h2>Document renderers<a class="headerlink" href="#document-renderers" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">DataViewFileSystem(renderers=registry)</span></code> uses a local <code class="docutils literal notranslate"><span class="pre">ViewRendererRegistry</span></code> for
 metadata, schema, and index forms. Omit <code class="docutils literal notranslate"><span class="pre">renderers</span></code> to use <code class="docutils literal notranslate"><span class="pre">DEFAULT_VIEW_RENDERERS</span></code>.
-Registered forms extend the default forms above; table forms use <code class="docutils literal notranslate"><span class="pre">CodecRegistry</span></code>.
+Registered forms extend the default forms above, and table forms use <code class="docutils literal notranslate"><span class="pre">CodecRegistry</span></code>.
 See the <a class="reference internal" href="view-renderers.html"><span class="std std-doc">renderer reference</span></a> for callbacks and entry points.</p>
 </section>
 <section id="registered-source-async-scans">
@@ -2374,7 +2380,7 @@ See the <a class="reference internal" href="view-renderers.html"><span class="st
 subject to the existing restrictions on combining them with <code class="docutils literal notranslate"><span class="pre">request</span></code>.
 <code class="docutils literal notranslate"><span class="pre">deadline</span></code> uses the caller’s asyncio loop time. <code class="docutils literal notranslate"><span class="pre">aclose()</span></code> and the async context
 manager cancel pending reads and wait for cleanup. A stream requests one batch at
-a time; concurrent <code class="docutils literal notranslate"><span class="pre">anext</span></code> calls fail. Cancelling one stream does not cancel others.</p>
+a time, and concurrent <code class="docutils literal notranslate"><span class="pre">anext</span></code> calls fail. Canceling one stream does not cancel others.</p>
 <p>The base <code class="docutils literal notranslate"><span class="pre">DataSource</span></code> implementation runs synchronous scans on managed blocking
 workers. An override can return an async iterator with <code class="docutils literal notranslate"><span class="pre">schema</span></code> and <code class="docutils literal notranslate"><span class="pre">aclose</span></code>.
 Python providers used through Rust or the C registry register on their running
@@ -2386,12 +2392,12 @@ providers do not need an asyncio loop in their registration context.</p>
 <code class="docutils literal notranslate"><span class="pre">scan_request</span></code> implementation on the fsspec-rs managed runtime’s blocking pool.
 Providers can construct a stream from an <code class="docutils literal notranslate"><span class="pre">AsyncBatchReader</span></code> whose <code class="docutils literal notranslate"><span class="pre">next</span></code> and
 <code class="docutils literal notranslate"><span class="pre">close</span></code> methods return executor-independent boxed futures. Dropping a read future
-terminates delivery; <code class="docutils literal notranslate"><span class="pre">close</span></code> must drain outstanding provider work. Reader destruction
+terminates delivery, and <code class="docutils literal notranslate"><span class="pre">close</span></code> must drain outstanding provider work. Reader destruction
 must initiate cleanup without blocking.</p>
 <p><code class="docutils literal notranslate"><span class="pre">SourceScanOptions</span></code> contains <code class="docutils literal notranslate"><span class="pre">stream:</span> <span class="pre">StreamOptions</span></code>, <code class="docutils literal notranslate"><span class="pre">max_batch_bytes</span></code> and an
 optional <code class="docutils literal notranslate"><span class="pre">Instant</span></code> deadline. Providers apply the complete request before limits.
 Returned batches must preserve the opening schema and fit <code class="docutils literal notranslate"><span class="pre">batch_size</span></code> and
-<code class="docutils literal notranslate"><span class="pre">max_batch_bytes</span></code>. The latter checks Arrow memory after allocation; it excludes
+<code class="docutils literal notranslate"><span class="pre">max_batch_bytes</span></code>. The latter checks Arrow memory after allocation and excludes
 provider allocations and batches retained by the consumer. No batches are prefetched.
 A legacy callback cannot be interrupted, so draining close can wait for that call.
 The C operations and ownership rules are in the <a class="reference internal" href="data-registry-c-abi.html#asynchronous-source-scans"><span class="std std-ref">registry reference</span></a>.</p>

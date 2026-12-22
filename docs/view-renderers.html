@@ -541,12 +541,12 @@
   <section class="tex2jax_ignore mathjax_ignore" id="view-renderer-registry">
 <h1>View renderer registry<a class="headerlink" href="#view-renderer-registry" title="Link to this heading">¶</a></h1>
 <p><code class="docutils literal notranslate"><span class="pre">ViewRendererRegistry</span></code> maps <code class="docutils literal notranslate"><span class="pre">(facet,</span> <span class="pre">format)</span></code> to a renderer. The process default is
-<code class="docutils literal notranslate"><span class="pre">DEFAULT_VIEW_RENDERERS</span></code>. <code class="docutils literal notranslate"><span class="pre">register_view_renderer(facet,</span> <span class="pre">format,</span> <span class="pre">callback,</span> <span class="pre">replace=False)</span></code> registers in that default. Rust provides the same names and a
+<code class="docutils literal notranslate"><span class="pre">DEFAULT_VIEW_RENDERERS</span></code>. <code class="docutils literal notranslate"><span class="pre">register_view_renderer(facet,</span> <span class="pre">format,</span> <span class="pre">callback,</span> <span class="pre">replace=False)</span></code> registers renderers in that default registry. Rust provides the same names and a
 <code class="docutils literal notranslate"><span class="pre">ViewRenderer</span></code> trait; closures implement the trait automatically.</p>
 <p>A Python renderer accepts one JSON-compatible value and returns <code class="docutils literal notranslate"><span class="pre">bytes</span></code>. Rust’s
 <code class="docutils literal notranslate"><span class="pre">render(&amp;self,</span> <span class="pre">value:</span> <span class="pre">&amp;serde_json::Value)</span></code> returns <code class="docutils literal notranslate"><span class="pre">Result&lt;Vec&lt;u8&gt;&gt;</span></code>. Python metadata
 values outside the JSON types, such as datetimes, become strings before the callback.
-Output is fully materialized before being written to the view’s spool. The spool
+Output is fully materialized before being written to the view’s spool, so the spool
 limit does not bound renderer allocations.</p>
 <table class="docutils align-default">
 <thead>
@@ -572,23 +572,24 @@ limit does not bound renderer allocations.</p>
 </table>
 <p>Schema payloads describe the converted schema when view schema options are set.
 Type strings follow the source language’s existing view representation. The payload
-is a description, not an Arrow schema object or a schema-format decoder input.</p>
+is a JSON description and cannot be used as an Arrow schema object or as input to a
+schema-format decoder.</p>
 <p><code class="docutils literal notranslate"><span class="pre">json</span></code> is built in for all three facets. For an index, a registered document renderer
-wins over a table codec with the same name; otherwise encodable codecs remain
-available. Table formats use the codec registry. Raw file operations are unchanged.
+takes precedence over a table codec with the same name. Otherwise, codecs that can
+encode remain available. Table formats use the codec registry. Raw file operations are unchanged.
 Metadata, schema, and index renderings are read-only.</p>
 <p>Names are normalized to lowercase. Format names follow codec-name validation and
 may contain dots. Registrations are scoped to their facet. Explicit registrations
-precede matching entry points, then built-in JSON. Duplicate explicit registrations
-require <code class="docutils literal notranslate"><span class="pre">replace=True</span></code>; duplicate matching entry points and recursive loading raise
+take precedence over matching entry points, which take precedence over built-in JSON. Duplicate explicit registrations
+require <code class="docutils literal notranslate"><span class="pre">replace=True</span></code>, and duplicate matching entry points or recursive loading raise
 errors. Discovery and rendering errors propagate without trying another renderer.</p>
 <p><code class="docutils literal notranslate"><span class="pre">get(facet,</span> <span class="pre">format)</span></code> returns a retained callable, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if no renderer matches
 (Rust: <code class="docutils literal notranslate"><span class="pre">Result&lt;Option&lt;Arc&lt;dyn</span> <span class="pre">ViewRenderer&gt;&gt;&gt;</span></code>). A selected renderer remains valid
-after replacement. Calls are made outside registry locks; callbacks must support
+after replacement. Calls are made outside registry locks, so callbacks must support
 concurrent use. <code class="docutils literal notranslate"><span class="pre">names()</span></code> lists installed <code class="docutils literal notranslate"><span class="pre">(facet,</span> <span class="pre">format)</span></code> pairs without loading
-entry points. It does not list undiscovered entry points.</p>
+entry points, so undiscovered entry points are not listed.</p>
 <p>Entry-point group: <code class="docutils literal notranslate"><span class="pre">fsspec_data.view_renderers</span></code>. Entry names have the form
-<code class="docutils literal notranslate"><span class="pre">facet.format</span></code>, for example <code class="docutils literal notranslate"><span class="pre">metadata.txt</span></code> or <code class="docutils literal notranslate"><span class="pre">schema.pretty.json</span></code>; the target is a
+<code class="docutils literal notranslate"><span class="pre">facet.format</span></code>, for example <code class="docutils literal notranslate"><span class="pre">metadata.txt</span></code> or <code class="docutils literal notranslate"><span class="pre">schema.pretty.json</span></code>, and each target is a
 callable. Local registries discover entry points unless constructed with
 <code class="docutils literal notranslate"><span class="pre">discover_entry_points=False</span></code> in Python. Rust registries accept an optional discovery
 callback through <code class="docutils literal notranslate"><span class="pre">set_discovery</span></code>.</p>

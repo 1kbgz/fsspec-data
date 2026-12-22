@@ -572,11 +572,11 @@ workers, with Parquet decoding on a worker.</p>
 local or S3 storage. Local roots accept <code class="docutils literal notranslate"><span class="pre">str</span></code> or <code class="docutils literal notranslate"><span class="pre">PathLike[str]</span></code> and are resolved to
 absolute paths at construction. S3 roots use <code class="docutils literal notranslate"><span class="pre">s3://bucket/prefix</span></code>. Storage options follow
 the native S3 client, including endpoint, region, credentials and anonymous access.
-Each table owns a configured filesystem instance; Python fsspec objects and cross-extension
-filesystem registrations are not used by this constructor.</p>
+Each table has its own configured filesystem instance. This constructor does not use Python
+fsspec objects or cross-extension filesystem registrations.</p>
 <p>The storage backend must support durable, atomic create-if-absent and consistent reads.
 Native capability support does not certify a deployment. All published generations and
-their referenced parts are retained. Orphan cleanup is explicit.</p>
+their referenced parts are retained, and orphaned files are removed only by explicit cleanup.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Method</p></th>
@@ -585,7 +585,7 @@ their referenced parts are retained. Orphan cleanup is explicit.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">snapshot(generation=None)</span></code></p></td>
-<td><p>Validated <code class="docutils literal notranslate"><span class="pre">TableSnapshot</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> discovers latest publication without listing directories.</p></td>
+<td><p>Validated <code class="docutils literal notranslate"><span class="pre">TableSnapshot</span></code>. <code class="docutils literal notranslate"><span class="pre">None</span></code> discovers latest publication without listing directories.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">open_writer(schema,</span> <span class="pre">*,</span> <span class="pre">mode=&quot;create&quot;,</span> <span class="pre">options=None)</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">TableWriter</span></code> accepting PyArrow record batches under the selected schema policy.</p></td>
@@ -603,9 +603,9 @@ their referenced parts are retained. Orphan cleanup is explicit.</p>
 </table>
 <p><code class="docutils literal notranslate"><span class="pre">create</span></code> requires no live table, <code class="docutils literal notranslate"><span class="pre">append</span></code> requires an incomplete table with matching schema
 and partition values, and <code class="docutils literal notranslate"><span class="pre">replace</span></code> requires an existing table. Replacement creates a new
-table identity and retains earlier generations. A rewrite requires a current, published
+table identity and keeps earlier generations. A rewrite requires a current, published
 row table and preserves row order, partition values and completion. It reads one verified
-Parquet part at a time. A supplied schema is the target for conversion under
+Parquet part at a time. If a schema is given, rows are converted to it under
 <code class="docutils literal notranslate"><span class="pre">options.schema_policy</span></code>. A concurrent publication causes a conflict. Growing Zarr arrays
 have a separate layout and do not support this operation.</p>
 <p>Rust exposes <code class="docutils literal notranslate"><span class="pre">FileDataSink::rewrite_from(&amp;snapshot)</span></code> on a fresh replacement writer.
@@ -616,9 +616,9 @@ Lists (32- or 64-bit offsets), nonempty structs, and maps can nest these types u
 32 levels deep, counting the entries struct in a map. Map keys
 are required. Writers preserve entry order and duplicate keys.</p>
 <p><code class="docutils literal notranslate"><span class="pre">recover</span></code> checks the token’s root against this table. The caller must restore the same source
-and credential context. <code class="docutils literal notranslate"><span class="pre">retry=False</span></code> observes publication and repairs a completion marker;
-<code class="docutils literal notranslate"><span class="pre">retry=True</span></code> may also resubmit the identical candidate. Observation of an absent publication
-returns <code class="docutils literal notranslate"><span class="pre">unknown_outcome</span></code>, since an earlier request may still complete. Recovery cannot
+and credential context. <code class="docutils literal notranslate"><span class="pre">retry=False</span></code> checks whether the attempt was published and repairs its completion
+marker. <code class="docutils literal notranslate"><span class="pre">retry=True</span></code> may also resubmit the identical candidate. If the publication is not
+found, recovery returns <code class="docutils literal notranslate"><span class="pre">unknown_outcome</span></code>, because an earlier request may still complete. Recovery cannot
 reconstruct an attempt that failed before its candidate descriptor was stored. Passing the
 original writer’s options preserves its publication and recovery read limits.</p>
 <p><code class="docutils literal notranslate"><span class="pre">delete(*,</span> <span class="pre">expected_generation)</span></code> publishes an empty tombstone and returns a
@@ -635,20 +635,22 @@ the publication and recovery code.</p>
 <h2>TableWatcher<a class="headerlink" href="#tablewatcher" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">table.watch(*,</span> <span class="pre">start=None,</span> <span class="pre">columns=None,</span> <span class="pre">batch_size=1024,</span> <span class="pre">poll_interval=0.1,</span> <span class="pre">idle_timeout=None)</span></code> returns a synchronous <code class="docutils literal notranslate"><span class="pre">TableWatcher</span></code>. The table must already be
 published with row-based progress. A new watch begins with all rows of the latest
-snapshot. <code class="docutils literal notranslate"><span class="pre">start</span></code> resumes a <code class="docutils literal notranslate"><span class="pre">WatchPosition</span></code> from its saved generation. The watcher
+snapshot. Passing a <code class="docutils literal notranslate"><span class="pre">WatchPosition</span></code> as <code class="docutils literal notranslate"><span class="pre">start</span></code> resumes from its saved generation. The watcher
 reads successive generations in order, without listing directories.</p>
 <p>Each iteration returns <code class="docutils literal notranslate"><span class="pre">WatchBatch(batch,</span> <span class="pre">position)</span></code>. Its position describes progress
 after that batch. The watcher also exposes the selected Arrow <code class="docutils literal notranslate"><span class="pre">schema</span></code>, last returned
 <code class="docutils literal notranslate"><span class="pre">position</span></code>, and <code class="docutils literal notranslate"><span class="pre">end_reason</span></code>. Before the first batch, <code class="docutils literal notranslate"><span class="pre">position</span></code> is the starting checkpoint.
 A position records the source location, namespace/table identity, generation, manifest
-checksum, progress and progress unit. JSON serialization uses <code class="docutils literal notranslate"><span class="pre">to_json()</span></code> and
-<code class="docutils literal notranslate"><span class="pre">WatchPosition.from_json(text)</span></code>. It contains no credential options; reopening a source
-still requires authorization. The source location includes the protocol, resolved path (including the S3 bucket), and explicit S3
-endpoint/region options. Resume requires the same location configuration.</p>
+checksum, progress and progress unit. Serialize it with <code class="docutils literal notranslate"><span class="pre">to_json()</span></code> and parse it with
+<code class="docutils literal notranslate"><span class="pre">WatchPosition.from_json(text)</span></code>. A position contains no credential options, so reopening
+a source still requires authorization. The source location includes the protocol, resolved
+path (including the S3 bucket), and explicit S3 endpoint/region options. Resuming requires
+the same location configuration.</p>
 <p><code class="docutils literal notranslate"><span class="pre">columns</span></code> preserves requested order, duplicates and empty projections. <code class="docutils literal notranslate"><span class="pre">batch_size</span></code> bounds
 rows per batch and must be positive. <code class="docutils literal notranslate"><span class="pre">poll_interval</span></code> is a finite positive number of seconds.
 <code class="docutils literal notranslate"><span class="pre">idle_timeout</span></code> is a finite nonnegative number of seconds, or <code class="docutils literal notranslate"><span class="pre">None</span></code> to wait indefinitely.
-Zero drains available rows and ends when no successor is published. Positive timeouts
+A timeout of zero returns the available rows and ends the watch when no successor has been
+published. Positive timeouts
 measure time since the last returned batch, including consumer processing time, and are
 checked when a successor is absent. They are not storage request deadlines.</p>
 <p>After iteration ends, <code class="docutils literal notranslate"><span class="pre">end_reason</span></code> is one of:</p>
@@ -673,21 +675,21 @@ checked when a successor is absent. They are not storage request deadlines.</p>
 </tr>
 </tbody>
 </table>
-<p><code class="docutils literal notranslate"><span class="pre">cancel()</span></code> and <code class="docutils literal notranslate"><span class="pre">close()</span></code> request cancellation; context exit calls <code class="docutils literal notranslate"><span class="pre">close()</span></code>. Cancellation
-wakes the watcher and is checked between reads. A synchronous storage call cannot be
-interrupted. Properties and iteration serialize on the watcher; cancellation can be called
-from another thread. Errors propagate and terminate iteration without setting an end reason
-or advancing the last returned checkpoint. Resume can retry from that checkpoint.</p>
+<p><code class="docutils literal notranslate"><span class="pre">cancel()</span></code> and <code class="docutils literal notranslate"><span class="pre">close()</span></code> request cancellation, and context exit calls <code class="docutils literal notranslate"><span class="pre">close()</span></code>. Cancellation
+wakes the watcher and is checked between reads, but it cannot interrupt a synchronous storage
+call. Property access and iteration are serialized on the watcher, but cancellation can be
+requested from another thread. Errors propagate and terminate iteration without setting an end reason
+or advancing the last returned checkpoint. A resumed watch can retry from that checkpoint.</p>
 <p>The watcher verifies encoded parts before decoding and skips parts before the saved progress.
 On filesystems with native watches, including local and memory, a path notification
 wakes the watcher to check the next manifest before the polling interval expires.
-A second check immediately after subscribing catches commits during setup.
-The watcher still checks on a timer if events are missed or unavailable.
+A second check immediately after subscribing catches commits made during setup.
+The watcher still polls on a timer in case events are missed or unavailable.
 S3 watches check the next manifest directly without listing directories.
 Only a validated successor can advance a watch.</p>
-<p>Use <code class="docutils literal notranslate"><span class="pre">watch_async</span></code> for asynchronous iteration. Standalone scans remain pinned.
+<p>Use <code class="docutils literal notranslate"><span class="pre">watch_async</span></code> for asynchronous iteration. A standalone scan stays pinned to the generation it opened and does not advance.
 The Rust equivalents are <code class="docutils literal notranslate"><span class="pre">watch::ManifestWatcher</span></code>, <code class="docutils literal notranslate"><span class="pre">WatchOptions</span></code>, <code class="docutils literal notranslate"><span class="pre">WatchPosition</span></code>,
-<code class="docutils literal notranslate"><span class="pre">WatchBatch</span></code>, and <code class="docutils literal notranslate"><span class="pre">WatchEnd</span></code>; Rust callers provide a stable non-secret source label.</p>
+<code class="docutils literal notranslate"><span class="pre">WatchBatch</span></code>, and <code class="docutils literal notranslate"><span class="pre">WatchEnd</span></code>. Rust callers must provide a stable non-secret source label.</p>
 </section>
 <section id="asynchronous-reads">
 <h2>Asynchronous reads<a class="headerlink" href="#asynchronous-reads" title="Link to this heading">¶</a></h2>
@@ -697,33 +699,34 @@ The Rust equivalents are <code class="docutils literal notranslate"><span class=
 <li><p><code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">table.watch_async(*,</span> <span class="pre">start=None,</span> <span class="pre">columns=None,</span> <span class="pre">batch_size=1024,</span> <span class="pre">poll_interval=0.1,</span> <span class="pre">idle_timeout=None,</span> <span class="pre">max_batch_bytes=67108864,</span> <span class="pre">read_chunk_size=1048576,</span> <span class="pre">deadline=None)</span></code> returns <code class="docutils literal notranslate"><span class="pre">AsyncTableWatcher</span></code>.</p></li>
 </ul>
 <p>Async scans and watchers support <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">for</span></code>, async context management and <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">aclose()</span></code>.
-Watch batches, positions and terminal reasons have the synchronous API’s meanings.
+Watch batches, positions and terminal reasons mean the same as in the synchronous API.
 Concurrent calls to <code class="docutils literal notranslate"><span class="pre">anext</span></code> on one iterator raise <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>. Closing during a pending
 request cancels it and suppresses undelivered rows without advancing the Python checkpoint.
 Errors terminate iteration and preserve the last delivered checkpoint.</p>
-<p><code class="docutils literal notranslate"><span class="pre">deadline</span></code> is an absolute <code class="docutils literal notranslate"><span class="pre">asyncio</span></code> loop time, including discovery, reads, decoding and time
-between batch requests. Expiry raises <code class="docutils literal notranslate"><span class="pre">TimeoutError</span></code>; it is distinct from a watch’s idle
-timeout. Task cancellation raises <code class="docutils literal notranslate"><span class="pre">asyncio.CancelledError</span></code>. <code class="docutils literal notranslate"><span class="pre">aclose</span></code> waits for pending I/O
-and decoder cleanup; cleanup continues if its Python awaiter is cancelled. A local system
+<p><code class="docutils literal notranslate"><span class="pre">deadline</span></code> is an absolute <code class="docutils literal notranslate"><span class="pre">asyncio</span></code> loop time and covers discovery, reads, decoding and time
+between batch requests. When it expires, the call raises <code class="docutils literal notranslate"><span class="pre">TimeoutError</span></code>. The deadline is
+separate from a watch’s idle timeout. Task cancellation raises <code class="docutils literal notranslate"><span class="pre">asyncio.CancelledError</span></code>.
+<code class="docutils literal notranslate"><span class="pre">aclose</span></code> waits for pending I/O and decoder cleanup, and cleanup continues even if the task
+awaiting <code class="docutils literal notranslate"><span class="pre">aclose</span></code> is canceled. A local system
 call or decoder computation cannot be forcibly interrupted, so cleanup can exceed a deadline.
-Dropping an iterator requests cancellation; deterministic cleanup requires <code class="docutils literal notranslate"><span class="pre">aclose</span></code>.</p>
-<p>A scan fetches parts only on demand. It retains one encoded part at a time, capped by the
+Dropping an iterator requests cancellation. Call <code class="docutils literal notranslate"><span class="pre">aclose</span></code> for deterministic cleanup.</p>
+<p>A scan fetches parts only on demand. It holds one encoded part at a time, capped by the
 table’s <code class="docutils literal notranslate"><span class="pre">max_part_bytes</span></code>, plus transport read chunks and decoder/output allocations.
 <code class="docutils literal notranslate"><span class="pre">read_chunk_size</span></code> must be positive and at most 8 MiB. <code class="docutils literal notranslate"><span class="pre">max_batch_bytes</span></code> must be positive
-and is checked after decoding/projection. One batch request may be outstanding per iterator;
-there is no background batch prefetch. These are per-scan limits, not a total process memory
-cap. Caller-retained batches and Parquet internal allocations are not capped.</p>
+and is checked after decoding/projection. Each iterator allows one outstanding batch request,
+and there is no background batch prefetch. These limits apply per scan and do not cap total
+process memory. Caller-retained batches and Parquet internal allocations are not capped.</p>
 <p>Each part’s full size and SHA-256 are verified before any of its rows are returned. Schema
 and row-count checks also match synchronous scans. No range/predicate pushdown or physical
 read sharing is provided for manifest parts. Snapshots from <code class="docutils literal notranslate"><span class="pre">snapshot_async</span></code> use native
-async S3 reads; snapshots from <code class="docutils literal notranslate"><span class="pre">snapshot</span></code> use their existing synchronous filesystem on the
+async S3 reads, and snapshots from <code class="docutils literal notranslate"><span class="pre">snapshot</span></code> use their existing synchronous filesystem on the
 scan worker. Local reads use a worker in both cases. Closing one scan leaves its snapshot
 and other scans usable.</p>
 <p>Rust provides <code class="docutils literal notranslate"><span class="pre">ManifestReader::read_async</span></code>, <code class="docutils literal notranslate"><span class="pre">Snapshot::scan_async</span></code>, <code class="docutils literal notranslate"><span class="pre">AsyncTableScan</span></code>,
 <code class="docutils literal notranslate"><span class="pre">AsyncManifestWatcher</span></code> and <code class="docutils literal notranslate"><span class="pre">AsyncTableOptions</span></code> in <code class="docutils literal notranslate"><span class="pre">async_tables</span></code>. <code class="docutils literal notranslate"><span class="pre">ManifestReader::new_async</span></code>
-borrows an <code class="docutils literal notranslate"><span class="pre">fsspec_rs::async_files::AsyncFilesystem</span></code>; its caller retains and closes the
-filesystem/context after readers finish. Existing <code class="docutils literal notranslate"><span class="pre">ManifestReader::new</span></code> uses synchronous
-storage on a worker. Rust <code class="docutils literal notranslate"><span class="pre">next().await</span></code> returns <code class="docutils literal notranslate"><span class="pre">Result&lt;Option&lt;_&gt;&gt;</span></code>; <code class="docutils literal notranslate"><span class="pre">close().await</span></code> drains
+borrows an <code class="docutils literal notranslate"><span class="pre">fsspec_rs::async_files::AsyncFilesystem</span></code>, so the caller must keep the
+filesystem and its context alive and close them after readers finish. Existing <code class="docutils literal notranslate"><span class="pre">ManifestReader::new</span></code> uses synchronous
+storage on a worker. Rust <code class="docutils literal notranslate"><span class="pre">next().await</span></code> returns <code class="docutils literal notranslate"><span class="pre">Result&lt;Option&lt;_&gt;&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">close().await</span></code> drains
 cleanup, and cancellation uses <code class="docutils literal notranslate"><span class="pre">CancellationToken</span></code>. Rust deadlines use <code class="docutils literal notranslate"><span class="pre">std::time::Instant</span></code>.</p>
 </section>
 <section id="sinkoptions">
@@ -754,18 +757,18 @@ cleanup, and cancellation uses <code class="docutils literal notranslate"><span 
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">partition_values</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
-<td><p>JSON-compatible partition metadata; must match on append or replacement.</p></td>
+<td><p>JSON-compatible partition metadata. Must match on append or replacement.</p></td>
 </tr>
 </tbody>
 </table>
 <p>The target must be positive and smaller than the memory limit. Oversized inputs or encoded
 parts fail without publishing partial rows. Internal Parquet and transport allocations can
-exceed accounted memory; <code class="docutils literal notranslate"><span class="pre">memory_limit</span></code> is not a process RSS guarantee. Parquet is the only
-writer encoding. Progress is measured in rows, stored separately from <code class="docutils literal notranslate"><span class="pre">num_rows</span></code>.</p>
+exceed accounted memory, so <code class="docutils literal notranslate"><span class="pre">memory_limit</span></code> does not bound process RSS. Parquet is the only
+writer encoding. Progress is measured in rows and stored separately from <code class="docutils literal notranslate"><span class="pre">num_rows</span></code>.</p>
 </section>
 <section id="tablewriter">
 <h2>TableWriter<a class="headerlink" href="#tablewriter" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">TableWriter</span></code> implements the shared <code class="docutils literal notranslate"><span class="pre">DataWriter</span></code> protocol; its <code class="docutils literal notranslate"><span class="pre">progress_unit</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;rows&quot;</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">TableWriter</span></code> implements the shared <code class="docutils literal notranslate"><span class="pre">DataWriter</span></code> protocol, and its <code class="docutils literal notranslate"><span class="pre">progress_unit</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;rows&quot;</span></code>.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Member</p></th>
@@ -780,10 +783,10 @@ writer encoding. Progress is measured in rows, stored separately from <code clas
 <td><p>Accepted rows, including pending work.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">recovery_token</span></code></p></td>
-<td><p>Current publication attempt; persist before each publication.</p></td>
+<td><p>Current publication attempt. Persist before each publication.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">write_batch(batch,</span> <span class="pre">*,</span> <span class="pre">expected_position,</span> <span class="pre">key)</span></code></p></td>
-<td><p>Returns <code class="docutils literal notranslate"><span class="pre">BatchReceipt</span></code>; identical retries are acknowledged without encoding twice.</p></td>
+<td><p>Returns <code class="docutils literal notranslate"><span class="pre">BatchReceipt</span></code>. Identical retries are acknowledged without encoding twice.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">flush()</span></code></p></td>
 <td><p>Stages completed parts without publishing a manifest.</p></td>
@@ -792,7 +795,7 @@ writer encoding. Progress is measured in rows, stored separately from <code clas
 <td><p>Publishes pending work and keeps the writer/table open.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">finish()</span></code></p></td>
-<td><p>Publishes and marks complete; repeated successful finish returns its receipt.</p></td>
+<td><p>Publishes and marks complete. Repeated successful finish returns its receipt.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">resolve(*,</span> <span class="pre">retry=False)</span></code></p></td>
 <td><p>Resolves an uncertain publication and updates this writer’s state.</p></td>
@@ -803,11 +806,12 @@ writer encoding. Progress is measured in rows, stored separately from <code clas
 </tbody>
 </table>
 <p>Keys must contain 1–256 UTF-8 bytes. Batches must be nonempty. An unexpected forward
-position raises <code class="docutils literal notranslate"><span class="pre">gap</span></code>; overlapping positions, mismatched retry payloads or competing
+position raises <code class="docutils literal notranslate"><span class="pre">gap</span></code>. Overlapping positions, mismatched retry payloads or competing
 publishers raise <code class="docutils literal notranslate"><span class="pre">conflict</span></code>. Retry history is scoped to the table identity and bounded by
 <code class="docutils literal notranslate"><span class="pre">max_history_reads</span></code>.</p>
-<p>Context-manager success commits and closes without marking complete. Exceptional exit
-aborts; if abort fails, the original exception is preserved with a cleanup note. Dropping a
+<p>When the <code class="docutils literal notranslate"><span class="pre">with</span></code> block exits normally, the writer commits and closes without marking the
+table complete. If the block raises, the writer aborts. If the abort fails, the original
+exception is kept with a cleanup note attached. Dropping a
 writer never publishes. An uncertain publication blocks further writes and abort until it
 is resolved. Publication errors expose <code class="docutils literal notranslate"><span class="pre">recovery_token</span></code> as well as structured error attributes.</p>
 <p><code class="docutils literal notranslate"><span class="pre">BatchReceipt</span></code> contains <code class="docutils literal notranslate"><span class="pre">key</span></code>, <code class="docutils literal notranslate"><span class="pre">start</span></code>, <code class="docutils literal notranslate"><span class="pre">end</span></code>, and a batch <code class="docutils literal notranslate"><span class="pre">fingerprint</span></code>.
@@ -820,58 +824,61 @@ must be paired with the original storage configuration.</p>
 </section>
 <section id="tablesnapshot">
 <h2>TableSnapshot<a class="headerlink" href="#tablesnapshot" title="Link to this heading">¶</a></h2>
-<p>Read-only properties expose <code class="docutils literal notranslate"><span class="pre">schema</span></code>, <code class="docutils literal notranslate"><span class="pre">generation</span></code>, <code class="docutils literal notranslate"><span class="pre">num_rows</span></code>, <code class="docutils literal notranslate"><span class="pre">progress</span></code>, <code class="docutils literal notranslate"><span class="pre">complete</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">metadata</span></code>, and <code class="docutils literal notranslate"><span class="pre">state</span></code>. Metadata returns an independent dictionary of the validated manifest, including
-identity, partition values, parts and receipts. A snapshot retains its filesystem and selected
+<p>Read-only properties expose <code class="docutils literal notranslate"><span class="pre">schema</span></code>, <code class="docutils literal notranslate"><span class="pre">generation</span></code>, <code class="docutils literal notranslate"><span class="pre">num_rows</span></code>, <code class="docutils literal notranslate"><span class="pre">progress</span></code>, <code class="docutils literal notranslate"><span class="pre">complete</span></code>,
+<code class="docutils literal notranslate"><span class="pre">metadata</span></code>, and <code class="docutils literal notranslate"><span class="pre">state</span></code>. <code class="docutils literal notranslate"><span class="pre">metadata</span></code> returns an independent dictionary of the validated
+manifest, including identity, partition values, parts and receipts. A snapshot keeps its filesystem and selected
 generation even after its parent <code class="docutils literal notranslate"><span class="pre">ManifestTable</span></code> is released.</p>
 <p><code class="docutils literal notranslate"><span class="pre">state</span></code> returns an independent dictionary with <code class="docutils literal notranslate"><span class="pre">generation</span></code>, <code class="docutils literal notranslate"><span class="pre">num_rows</span></code>, <code class="docutils literal notranslate"><span class="pre">num_rows_exact</span></code>,
 <code class="docutils literal notranslate"><span class="pre">complete</span></code>, <code class="docutils literal notranslate"><span class="pre">progress</span></code>, and <code class="docutils literal notranslate"><span class="pre">progress_unit</span></code>. Manifest row counts are exact. Progress is
 separate from row counts even when its unit is <code class="docutils literal notranslate"><span class="pre">rows</span></code>. Partition values appear as singleton
 <code class="docutils literal notranslate"><span class="pre">distinct.&lt;column&gt;</span></code> lists. Unavailable modification times and other distinct values are omitted.
-Completion comes from the manifest, independently of <code class="docutils literal notranslate"><span class="pre">_SUCCESS</span></code>. Rust exposes <code class="docutils literal notranslate"><span class="pre">Snapshot::state()</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">complete</span></code> is read from the manifest and does not depend on <code class="docutils literal notranslate"><span class="pre">_SUCCESS</span></code>. Rust exposes <code class="docutils literal notranslate"><span class="pre">Snapshot::state()</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">scan(*,</span> <span class="pre">columns=None,</span> <span class="pre">row_offset=0,</span> <span class="pre">batch_size=1024,</span> <span class="pre">row_limit=None,</span> <span class="pre">byte_limit=None)</span></code> returns
 <code class="docutils literal notranslate"><span class="pre">DecodedBatchStream</span></code>. Output preserves part order and requested column order, including
-duplicates and empty projections. Offset and limits apply across parts. Only Parquet parts without encoding options are supported. Selection currently
-skips complete parts before the offset, then slices decoded rows; this API does not perform
-range or predicate pushdown. Rust exposes the same reader through <code class="docutils literal notranslate"><span class="pre">Snapshot::scan()</span></code>.</p>
+duplicates and empty projections. Offset and limits apply across parts. Only Parquet parts without encoding options are
+supported. To apply the offset, the reader currently skips whole parts that end before it
+and then slices decoded rows. This API does not perform range or predicate pushdown. Rust exposes the same reader through <code class="docutils literal notranslate"><span class="pre">Snapshot::scan()</span></code>.</p>
 <p>Each requested part is read in full within <code class="docutils literal notranslate"><span class="pre">max_part_bytes</span></code>, verified against its SHA-256 and
-size, then checked for matching Parquet schema and row count. Unlisted files are invisible.
+size, then checked for matching Parquet schema and row count. Files not listed in the manifest are ignored.
 Later parts are fetched only as iteration reaches them. A zero row limit reads no parts.
-<code class="docutils literal notranslate"><span class="pre">byte_limit</span></code> bounds cumulative emitted Arrow bytes, not internal decoder allocations.
-Cancellation stops iteration; synchronous reads already in progress are not interruptible.</p>
+<code class="docutils literal notranslate"><span class="pre">byte_limit</span></code> bounds the total Arrow bytes emitted and does not cover internal decoder
+allocations. Cancellation stops iteration but cannot interrupt a synchronous read already
+in progress.</p>
 <p>Storage/publication errors expose <code class="docutils literal notranslate"><span class="pre">kind</span></code> and <code class="docutils literal notranslate"><span class="pre">retry_safe</span></code> using the existing native error
 mapping. Not found, already exists, permission, timeout, unavailable and invalid map to Python
-built-ins; <code class="docutils literal notranslate"><span class="pre">conflict</span></code>, <code class="docutils literal notranslate"><span class="pre">gap</span></code>, <code class="docutils literal notranslate"><span class="pre">corrupt</span></code> and <code class="docutils literal notranslate"><span class="pre">unknown_outcome</span></code> use <code class="docutils literal notranslate"><span class="pre">OSError</span></code> with those attributes.
-Scan option validation and output-limit errors retain <code class="docutils literal notranslate"><span class="pre">DecodedBatchStream</span></code> behavior.</p>
+built-ins, while <code class="docutils literal notranslate"><span class="pre">conflict</span></code>, <code class="docutils literal notranslate"><span class="pre">gap</span></code>, <code class="docutils literal notranslate"><span class="pre">corrupt</span></code> and <code class="docutils literal notranslate"><span class="pre">unknown_outcome</span></code> use <code class="docutils literal notranslate"><span class="pre">OSError</span></code> with those
+attributes. Scan option validation and output-limit errors behave as they do in
+<code class="docutils literal notranslate"><span class="pre">DecodedBatchStream</span></code>.</p>
 </section>
 <section id="orphancollector">
 <h2>OrphanCollector<a class="headerlink" href="#orphancollector" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">collect(*,</span> <span class="pre">dry_run=True)</span></code> returns a <code class="docutils literal notranslate"><span class="pre">CleanupReport</span></code> with <code class="docutils literal notranslate"><span class="pre">generation</span></code> (published cleanup
 boundary, or <code class="docutils literal notranslate"><span class="pre">None</span></code> for an unpublished table), <code class="docutils literal notranslate"><span class="pre">pending</span></code> (observed orphan files awaiting
 retention), <code class="docutils literal notranslate"><span class="pre">eligible</span></code> (relative keys past retention), and <code class="docutils literal notranslate"><span class="pre">deleted</span></code> (keys removed this
-sweep). Dry runs update observations but leave <code class="docutils literal notranslate"><span class="pre">deleted</span></code> empty. An absent object during
-deletion is ignored and does not appear in <code class="docutils literal notranslate"><span class="pre">deleted</span></code>.</p>
-<p>Retention must be positive and finite. It uses monotonic collector observations, not
-writer or store timestamps. Changed size/modification metadata, a missing listing entry,
+sweep). Dry runs update observations but leave <code class="docutils literal notranslate"><span class="pre">deleted</span></code> empty. If an object is already gone
+during deletion, it is ignored and does not appear in <code class="docutils literal notranslate"><span class="pre">deleted</span></code>.</p>
+<p>Retention must be positive and finite. It is measured on the collector’s monotonic clock
+from when the collector observes a file. Writer and store timestamps are not used. Changed size/modification metadata, a missing listing entry,
 a failed sweep, or a new collector resets the relevant observations. Observations are
-in-memory and bound to this filesystem instance and table root.</p>
+kept in memory and tied to this filesystem instance and table root.</p>
 <p>Before deletion, cleanup validates the complete manifest chain from zero through its
-boundary and protects parts referenced by any generation, plus winning candidate descriptors.
+boundary and protects winning candidate descriptors and parts referenced by any generation.
 It lists <code class="docutils literal notranslate"><span class="pre">parts/&lt;generation&gt;/&lt;attempt&gt;/&lt;filename&gt;</span></code>. For S3 growing Zarr tables, it also
-lists the <code class="docutils literal notranslate"><span class="pre">zarr/</span></code> directory of losing attempts and recognizes the index and SHA-256 blob names. Future generations,
-manifests, completion markers, directories, symlinks and malformed keys are not removed.
-The namespace must be managed exclusively by protocol-compliant writers; replacing published
-manifests, changing part contents, introducing filesystem aliases, and independent lifecycle
-deletion violate that contract. Historical pruning and multipart-upload cleanup are unsupported.</p>
+lists the <code class="docutils literal notranslate"><span class="pre">zarr/</span></code> directory of losing attempts and recognizes the index and SHA-256 blob
+names. Future generations, manifests, completion markers, directories, symlinks and
+malformed keys are not removed. Only protocol-compliant writers may manage the namespace.
+Replacing published manifests, changing part contents, introducing filesystem aliases, and
+independent lifecycle deletion all break that contract. Historical pruning and
+multipart-upload cleanup are not supported.</p>
 <p><code class="docutils literal notranslate"><span class="pre">max_generations</span></code> bounds the number of historical manifests. Discovery has the reader’s
 256-request default limit. The table’s <code class="docutils literal notranslate"><span class="pre">max_manifest_bytes</span></code> bounds each encoded manifest.
-<code class="docutils literal notranslate"><span class="pre">max_entries</span></code> separately bounds protected keys and total entries returned across listings;
-it is not a transport or process memory limit, since a filesystem can allocate a complete
+<code class="docutils literal notranslate"><span class="pre">max_entries</span></code> separately bounds protected keys and total entries returned across listings.
+It does not limit transport or process memory, because a filesystem can allocate a complete
 listing before returning it. Exceeding a limit raises <code class="docutils literal notranslate"><span class="pre">invalid</span></code> before deletion. Read,
-validation, or listing errors also prevent deletion. Deletion errors propagate after any
-successful earlier deletions; the sweep is repeatable.</p>
+validation, or listing errors also prevent deletion. A deletion error propagates after any
+earlier successful deletions, and the sweep can be repeated.</p>
 <p>Rust exposes the equivalent <code class="docutils literal notranslate"><span class="pre">cleanup::{OrphanCollector,</span> <span class="pre">CleanupLimits,</span> <span class="pre">CleanupReport}</span></code>.
-<code class="docutils literal notranslate"><span class="pre">OrphanCollector::new</span></code> accepts a shared filesystem, root, retention <code class="docutils literal notranslate"><span class="pre">Duration</span></code>, and limits;
+<code class="docutils literal notranslate"><span class="pre">OrphanCollector::new</span></code> accepts a shared filesystem, root, retention <code class="docutils literal notranslate"><span class="pre">Duration</span></code>, and limits.
 <code class="docutils literal notranslate"><span class="pre">collect(dry_run)</span></code> requires mutable access.</p>
 </section>
 </section>

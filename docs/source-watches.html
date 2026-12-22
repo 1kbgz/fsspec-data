@@ -552,14 +552,14 @@
       <div class="fd-prose">
   <section class="tex2jax_ignore mathjax_ignore" id="source-watch-reference">
 <h1>Source watch reference<a class="headerlink" href="#source-watch-reference" title="Link to this heading">¶</a></h1>
-<p><code class="docutils literal notranslate"><span class="pre">DataSource.watch</span></code> reads existing and subsequent table batches with resumable positions. Nodes advertise the <code class="docutils literal notranslate"><span class="pre">watch</span></code> facet separately from <code class="docutils literal notranslate"><span class="pre">table</span></code>. Providers without it return a facet-not-supported error. Scans retain their existing finite, pinned behavior.</p>
+<p><code class="docutils literal notranslate"><span class="pre">DataSource.watch</span></code> reads existing and subsequent table batches with resumable positions. Nodes advertise the <code class="docutils literal notranslate"><span class="pre">watch</span></code> facet separately from <code class="docutils literal notranslate"><span class="pre">table</span></code>. Providers without the facet return a facet-not-supported error. Scans retain their existing finite, pinned behavior.</p>
 <section id="positions-and-requests">
 <h2>Positions and requests<a class="headerlink" href="#positions-and-requests" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">SourcePosition</span></code> contains <code class="docutils literal notranslate"><span class="pre">source</span></code>, <code class="docutils literal notranslate"><span class="pre">path</span></code>, <code class="docutils literal notranslate"><span class="pre">generation</span></code> and a provider-owned JSON <code class="docutils literal notranslate"><span class="pre">cursor</span></code>. Source identity is a stable, non-secret identifier for the configured source. Positions contain no credentials and do not authorize access. Providers validate the generation and cursor on resume; a consumer must not substitute a row count for an opaque cursor.</p>
+<p><code class="docutils literal notranslate"><span class="pre">SourcePosition</span></code> contains <code class="docutils literal notranslate"><span class="pre">source</span></code>, <code class="docutils literal notranslate"><span class="pre">path</span></code>, <code class="docutils literal notranslate"><span class="pre">generation</span></code> and a provider-owned JSON <code class="docutils literal notranslate"><span class="pre">cursor</span></code>. Source identity is a stable, non-secret identifier for the configured source. Positions contain no credentials and do not authorize access. Providers validate the generation and cursor on resume. A consumer must not substitute a row count for an opaque cursor.</p>
 <p>In Python, pass <code class="docutils literal notranslate"><span class="pre">poll_interval</span></code> and <code class="docutils literal notranslate"><span class="pre">idle_timeout</span></code> in seconds, as for
 <code class="docutils literal notranslate"><span class="pre">ManifestTable.watch</span></code>. Positive fractions round up to the next whole millisecond.
-The legacy <code class="docutils literal notranslate"><span class="pre">*_ms</span></code> arguments and saved JSON use milliseconds. Supply one unit per
-interval. An idle timeout of zero checks for available work and ends immediately
+The legacy <code class="docutils literal notranslate"><span class="pre">*_ms</span></code> arguments and saved JSON use milliseconds. Give each interval in
+only one unit. An idle timeout of zero checks for available work and ends immediately
 when idle.</p>
 <p>The stored fields shared by Python, Rust and the C JSON protocol are:</p>
 <table class="docutils align-default">
@@ -576,7 +576,7 @@ when idle.</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">columns</span></code></p></td>
 <td><p>None</p></td>
-<td><p>Projected column names in order; duplicates are allowed</p></td>
+<td><p>Projected column names in order. Duplicates are allowed</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">batch_size</span></code></p></td>
 <td><p>1024</p></td>
@@ -596,7 +596,7 @@ when idle.</p>
 </tr>
 </tbody>
 </table>
-<p>The byte limit is a returned-batch bound, not a process-memory cap. Provider reads and decoder allocations may exceed it. There is no prefetch queue in the common watch stream. Providers must honor limits before delivery.</p>
+<p>The byte limit applies to each returned batch and does not cap process memory. Provider reads and decoder allocations may exceed it. There is no prefetch queue in the common watch stream. Providers must honor limits before delivery.</p>
 </section>
 <section id="python">
 <h2>Python<a class="headerlink" href="#python" title="Link to this heading">¶</a></h2>
@@ -612,8 +612,8 @@ when idle.</p>
     <span class="n">reason</span> <span class="o">=</span> <span class="n">watcher</span><span class="o">.</span><span class="n">end_reason</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">SourcePosition.from_json(text)</span></code> restores a position. A registered source factory can return <code class="docutils literal notranslate"><span class="pre">(table.as_source(&quot;orders&quot;),</span> <span class="pre">&quot;orders&quot;)</span></code>; Rust and C consumers use that registration too.</p>
-<p>Manifest watches start with the latest published snapshot, then inspect successor generations in order. A resume starts at the saved generation. The cursor retains the manifest checksum, namespace, table instance and row progress. Appends preserve the table instance. Replacement or deletion ends the watch instead of switching tables.</p>
+<p><code class="docutils literal notranslate"><span class="pre">SourcePosition.from_json(text)</span></code> restores a position. A registered source factory can return <code class="docutils literal notranslate"><span class="pre">(table.as_source(&quot;orders&quot;),</span> <span class="pre">&quot;orders&quot;)</span></code>, and Rust and C consumers can use the same registration.</p>
+<p>Manifest watches start with the latest published snapshot, then inspect successor generations in order. A resume starts at the saved generation. The cursor records the manifest checksum, namespace, table instance and row progress. Appends keep the same table instance, while replacement or deletion ends the watch instead of switching tables.</p>
 </section>
 <section id="end-reasons-and-cleanup">
 <h2>End reasons and cleanup<a class="headerlink" href="#end-reasons-and-cleanup" title="Link to this heading">¶</a></h2>
@@ -639,13 +639,13 @@ when idle.</p>
 </tbody>
 </table>
 <p>Errors terminate the stream and preserve its last delivered position. The common native stream rejects changed source/path identity, repeated positions, schema changes and oversized batches before updating that position. Provider code validates the meaning and ordering of its cursor.</p>
-<p><code class="docutils literal notranslate"><span class="pre">cancel()</span></code> is thread-safe and does not wait for a pending read. <code class="docutils literal notranslate"><span class="pre">close()</span></code> requests cancellation, waits for the current call’s lock, and releases the reader. Cancellation is checked again after a blocking read, before delivery. A synchronous provider must check cancellation between bounded I/O calls; an uninterruptible storage call can delay close.</p>
+<p><code class="docutils literal notranslate"><span class="pre">cancel()</span></code> is thread-safe and does not wait for a pending read. <code class="docutils literal notranslate"><span class="pre">close()</span></code> requests cancellation, waits for the current call’s lock, and releases the reader. Cancellation is checked again after a blocking read, before delivery. A synchronous provider must check cancellation between bounded I/O calls, because an uninterruptible storage call can delay close.</p>
 <p><code class="docutils literal notranslate"><span class="pre">source.watch_async(path,</span> <span class="pre">request=WatchRequest(...),</span> <span class="pre">deadline=None)</span></code> returns an
 <code class="docutils literal notranslate"><span class="pre">AsyncSourceWatcher</span></code> with the same batches, positions, schema and end reasons. It
 supports <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">for</span></code>, <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">with</span></code>, <code class="docutils literal notranslate"><span class="pre">cancel()</span></code> and <code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">aclose()</span></code>. <code class="docutils literal notranslate"><span class="pre">deadline</span></code> is
 an absolute time from <code class="docutils literal notranslate"><span class="pre">asyncio.get_running_loop().time()</span></code>, covering opening, reads
 and time between requests. Expiration raises <code class="docutils literal notranslate"><span class="pre">TimeoutError</span></code>. Explicit cancellation
-ends with <code class="docutils literal notranslate"><span class="pre">CANCELLED</span></code>; cancelling the awaiting Python task raises
+ends with <code class="docutils literal notranslate"><span class="pre">CANCELLED</span></code>, while canceling the awaiting Python task raises
 <code class="docutils literal notranslate"><span class="pre">asyncio.CancelledError</span></code>. Neither advances the last delivered position.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">async</span> <span class="k">with</span> <span class="k">await</span> <span class="n">source</span><span class="o">.</span><span class="n">watch_async</span><span class="p">(</span><span class="s2">"orders"</span><span class="p">,</span> <span class="n">request</span><span class="o">=</span><span class="n">WatchRequest</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="n">saved</span><span class="p">))</span> <span class="k">as</span> <span class="n">watcher</span><span class="p">:</span>
     <span class="k">async</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">watcher</span><span class="p">:</span>
@@ -654,10 +654,10 @@ ends with <code class="docutils literal notranslate"><span class="pre">CANCELLED
 </pre></div>
 </div>
 <p>Async watches request one batch at a time, with no prefetch. Concurrent <code class="docutils literal notranslate"><span class="pre">anext</span></code>
-calls fail. Cancellation stops delivery promptly; <code class="docutils literal notranslate"><span class="pre">aclose()</span></code> waits for provider
-cleanup, including outstanding blocking calls. Dropping a watcher initiates
-cleanup without waiting. A cancelled close can be awaited again to finish cleanup.
-The batch byte limit excludes provider allocations and batches retained by callers.</p>
+calls fail. Cancellation stops delivery promptly, and <code class="docutils literal notranslate"><span class="pre">aclose()</span></code> waits for provider
+cleanup, including outstanding blocking calls. Dropping a watcher starts
+cleanup without waiting for it. A canceled close can be awaited again to finish cleanup.
+The batch byte limit does not count provider allocations and batches retained by callers.</p>
 <p>Manifest sources use <a class="reference internal" href="manifest-tables.html"><span class="std std-doc">path notifications</span></a> when the filesystem
 supports them. Local and memory filesystems provide these events. Without events,
 the watcher checks the next generation at the requested interval.
@@ -666,7 +666,7 @@ Array/event cursor mapping is not included.</p>
 <section id="provider-implementation">
 <h2>Provider implementation<a class="headerlink" href="#provider-implementation" title="Link to this heading">¶</a></h2>
 <p>Rust <code class="docutils literal notranslate"><span class="pre">DataSource::watch</span></code> returns <code class="docutils literal notranslate"><span class="pre">WatchStream</span></code>. Its <code class="docutils literal notranslate"><span class="pre">WatchReader</span></code> emits <code class="docutils literal notranslate"><span class="pre">WatchEvent::Batch(SourceWatchBatch)</span></code> or <code class="docutils literal notranslate"><span class="pre">WatchEvent::End(WatchEnd)</span></code> and implements <code class="docutils literal notranslate"><span class="pre">close</span></code>. <code class="docutils literal notranslate"><span class="pre">WatchStream::new</span></code> receives the projected schema, initial position, request and cancellation token. A resumed reader must initially report exactly the requested position. <code class="docutils literal notranslate"><span class="pre">ManifestDataSource</span></code> implements this contract using an existing <code class="docutils literal notranslate"><span class="pre">ManifestReader</span></code>.</p>
-<p>Python providers override <code class="docutils literal notranslate"><span class="pre">watch(path,</span> <span class="pre">*,</span> <span class="pre">request=None)</span></code> and return an object with the iterator methods and properties above. <code class="docutils literal notranslate"><span class="pre">position</span></code> is a <code class="docutils literal notranslate"><span class="pre">SourcePosition</span></code>, and each item is a <code class="docutils literal notranslate"><span class="pre">SourceWatchBatch</span></code>. Exhaustion must set an explicit <code class="docutils literal notranslate"><span class="pre">WatchEnd</span></code>. <code class="docutils literal notranslate"><span class="pre">cancel()</span></code> must be safe to call concurrently with <code class="docutils literal notranslate"><span class="pre">__next__</span></code>; <code class="docutils literal notranslate"><span class="pre">close()</span></code> must be idempotent. The Rust adapter forwards cancellation without acquiring the pending read’s lock and closes invalid or failed providers.</p>
+<p>Python providers override <code class="docutils literal notranslate"><span class="pre">watch(path,</span> <span class="pre">*,</span> <span class="pre">request=None)</span></code> and return an object with the iterator methods and properties above. <code class="docutils literal notranslate"><span class="pre">position</span></code> is a <code class="docutils literal notranslate"><span class="pre">SourcePosition</span></code>, and each item is a <code class="docutils literal notranslate"><span class="pre">SourceWatchBatch</span></code>. Exhaustion must set an explicit <code class="docutils literal notranslate"><span class="pre">WatchEnd</span></code>. <code class="docutils literal notranslate"><span class="pre">cancel()</span></code> must be safe to call concurrently with <code class="docutils literal notranslate"><span class="pre">__next__</span></code>, and <code class="docutils literal notranslate"><span class="pre">close()</span></code> must be idempotent. The Rust adapter forwards cancellation without acquiring the pending read’s lock and closes invalid or failed providers.</p>
 <p>Rust providers can override <code class="docutils literal notranslate"><span class="pre">DataSource::watch_async</span></code> and return
 <code class="docutils literal notranslate"><span class="pre">AsyncWatchStream::new(schema,</span> <span class="pre">reader,</span> <span class="pre">position,</span> <span class="pre">request,</span> <span class="pre">deadline,</span> <span class="pre">cancellation)</span></code>.
 <code class="docutils literal notranslate"><span class="pre">AsyncWatchReader</span></code> returns the same <code class="docutils literal notranslate"><span class="pre">WatchEvent</span></code> values through futures and has an
@@ -728,11 +728,11 @@ a nonnegative duration from submission, including time between batch requests.</
 handles use the existing state, take, cancel, subscribe, drain and notification
 <a class="reference internal" href="data-registry-c-abi.html#asynchronous-source-scans"><span class="std std-ref">protocol</span></a>. Taking a next result
 returns <code class="docutils literal notranslate"><span class="pre">{&quot;position&quot;:</span> <span class="pre">...}</span></code> with one owned Arrow batch, or <code class="docutils literal notranslate"><span class="pre">{&quot;end&quot;:</span> <span class="pre">...}</span></code>. Consumers
-persist only positions from batches they have processed. Taking a close result
-confirms provider cleanup has completed. Releasing the last watch reference
+should persist only the positions of processed batches. Taking a close result
+confirms that provider cleanup has completed. Releasing the last watch reference
 requests cancellation. Releasing an operation reference does not cancel it.</p>
 <p>Foreign executors can schedule work through notification callbacks. Native exports
-use the fsspec-rs managed dispatcher. Neither C ABI layout nor version changes.</p>
+use the fsspec-rs managed dispatcher. The C ABI layout and version are unchanged.</p>
 </section>
 </section>
 

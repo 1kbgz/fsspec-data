@@ -590,8 +590,8 @@ entry point to its <code class="docutils literal notranslate"><span class="pre">
 <p>Use <code class="docutils literal notranslate"><span class="pre">CodecRegistry()</span></code> for isolated Python registrations. In Rust, implement
 <code class="docutils literal notranslate"><span class="pre">Codec</span></code>, return <code class="docutils literal notranslate"><span class="pre">DataFormat::new(&quot;orc&quot;)?</span></code> from the appropriate constructor, and
 register the implementation with <code class="docutils literal notranslate"><span class="pre">register_codec(codec,</span> <span class="pre">false)</span></code>. A local
-<code class="docutils literal notranslate"><span class="pre">CodecRegistry::with_builtins()</span></code> provides an independent registry with built-ins;
-<code class="docutils literal notranslate"><span class="pre">CodecRegistry::new()</span></code> starts empty.</p>
+<code class="docutils literal notranslate"><span class="pre">CodecRegistry::with_builtins()</span></code> provides an independent registry with built-ins,
+while <code class="docutils literal notranslate"><span class="pre">CodecRegistry::new()</span></code> starts empty.</p>
 <p>For a native extension with its own linked copy of fsspec-data, install the host’s
 shared registry before registering the codec, as described in
 <a class="reference internal" href="how-to-register-data-backends.html"><span class="std std-doc">How to register data backends</span></a>.</p>

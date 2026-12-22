@@ -1,15 +1,15 @@
 # Source watch reference
 
-`DataSource.watch` reads existing and subsequent table batches with resumable positions. Nodes advertise the `watch` facet separately from `table`. Providers without it return a facet-not-supported error. Scans retain their existing finite, pinned behavior.
+`DataSource.watch` reads existing and subsequent table batches with resumable positions. Nodes advertise the `watch` facet separately from `table`. Providers without the facet return a facet-not-supported error. Scans retain their existing finite, pinned behavior.
 
 ## Positions and requests
 
-`SourcePosition` contains `source`, `path`, `generation` and a provider-owned JSON `cursor`. Source identity is a stable, non-secret identifier for the configured source. Positions contain no credentials and do not authorize access. Providers validate the generation and cursor on resume; a consumer must not substitute a row count for an opaque cursor.
+`SourcePosition` contains `source`, `path`, `generation` and a provider-owned JSON `cursor`. Source identity is a stable, non-secret identifier for the configured source. Positions contain no credentials and do not authorize access. Providers validate the generation and cursor on resume. A consumer must not substitute a row count for an opaque cursor.
 
 In Python, pass `poll_interval` and `idle_timeout` in seconds, as for
 `ManifestTable.watch`. Positive fractions round up to the next whole millisecond.
-The legacy `*_ms` arguments and saved JSON use milliseconds. Supply one unit per
-interval. An idle timeout of zero checks for available work and ends immediately
+The legacy `*_ms` arguments and saved JSON use milliseconds. Give each interval in
+only one unit. An idle timeout of zero checks for available work and ends immediately
 when idle.
 
 The stored fields shared by Python, Rust and the C JSON protocol are:
@@ -17,13 +17,13 @@ The stored fields shared by Python, Rust and the C JSON protocol are:
 | Field              | Default | Meaning                                                      |
 | ------------------ | ------- | ------------------------------------------------------------ |
 | `start`            | None    | Saved `SourcePosition`, or provider-defined initial position |
-| `columns`          | None    | Projected column names in order; duplicates are allowed      |
+| `columns`          | None    | Projected column names in order. Duplicates are allowed      |
 | `batch_size`       | 1024    | Maximum rows per returned batch                              |
 | `max_batch_bytes`  | 64 MiB  | Maximum Arrow memory referenced by a returned batch          |
 | `poll_interval_ms` | 100     | Positive polling interval in milliseconds                    |
 | `idle_timeout_ms`  | None    | End after this many milliseconds without a returned batch    |
 
-The byte limit is a returned-batch bound, not a process-memory cap. Provider reads and decoder allocations may exceed it. There is no prefetch queue in the common watch stream. Providers must honor limits before delivery.
+The byte limit applies to each returned batch and does not cap process memory. Provider reads and decoder allocations may exceed it. There is no prefetch queue in the common watch stream. Providers must honor limits before delivery.
 
 ## Python
 
@@ -42,9 +42,9 @@ with source.watch("orders", request=WatchRequest(idle_timeout=1.0)) as watcher:
     reason = watcher.end_reason
 ```
 
-`SourcePosition.from_json(text)` restores a position. A registered source factory can return `(table.as_source("orders"), "orders")`; Rust and C consumers use that registration too.
+`SourcePosition.from_json(text)` restores a position. A registered source factory can return `(table.as_source("orders"), "orders")`, and Rust and C consumers can use the same registration.
 
-Manifest watches start with the latest published snapshot, then inspect successor generations in order. A resume starts at the saved generation. The cursor retains the manifest checksum, namespace, table instance and row progress. Appends preserve the table instance. Replacement or deletion ends the watch instead of switching tables.
+Manifest watches start with the latest published snapshot, then inspect successor generations in order. A resume starts at the saved generation. The cursor records the manifest checksum, namespace, table instance and row progress. Appends keep the same table instance, while replacement or deletion ends the watch instead of switching tables.
 
 ## End reasons and cleanup
 
@@ -57,14 +57,14 @@ Manifest watches start with the latest published snapshot, then inspect successo
 
 Errors terminate the stream and preserve its last delivered position. The common native stream rejects changed source/path identity, repeated positions, schema changes and oversized batches before updating that position. Provider code validates the meaning and ordering of its cursor.
 
-`cancel()` is thread-safe and does not wait for a pending read. `close()` requests cancellation, waits for the current call's lock, and releases the reader. Cancellation is checked again after a blocking read, before delivery. A synchronous provider must check cancellation between bounded I/O calls; an uninterruptible storage call can delay close.
+`cancel()` is thread-safe and does not wait for a pending read. `close()` requests cancellation, waits for the current call's lock, and releases the reader. Cancellation is checked again after a blocking read, before delivery. A synchronous provider must check cancellation between bounded I/O calls, because an uninterruptible storage call can delay close.
 
 `source.watch_async(path, request=WatchRequest(...), deadline=None)` returns an
 `AsyncSourceWatcher` with the same batches, positions, schema and end reasons. It
 supports `async for`, `async with`, `cancel()` and `await aclose()`. `deadline` is
 an absolute time from `asyncio.get_running_loop().time()`, covering opening, reads
 and time between requests. Expiration raises `TimeoutError`. Explicit cancellation
-ends with `CANCELLED`; cancelling the awaiting Python task raises
+ends with `CANCELLED`, while canceling the awaiting Python task raises
 `asyncio.CancelledError`. Neither advances the last delivered position.
 
 ```python
@@ -75,10 +75,10 @@ async with await source.watch_async("orders", request=WatchRequest(start=saved))
 ```
 
 Async watches request one batch at a time, with no prefetch. Concurrent `anext`
-calls fail. Cancellation stops delivery promptly; `aclose()` waits for provider
-cleanup, including outstanding blocking calls. Dropping a watcher initiates
-cleanup without waiting. A cancelled close can be awaited again to finish cleanup.
-The batch byte limit excludes provider allocations and batches retained by callers.
+calls fail. Cancellation stops delivery promptly, and `aclose()` waits for provider
+cleanup, including outstanding blocking calls. Dropping a watcher starts
+cleanup without waiting for it. A canceled close can be awaited again to finish cleanup.
+The batch byte limit does not count provider allocations and batches retained by callers.
 
 Manifest sources use [path notifications](manifest-tables.md) when the filesystem
 supports them. Local and memory filesystems provide these events. Without events,
@@ -89,7 +89,7 @@ Array/event cursor mapping is not included.
 
 Rust `DataSource::watch` returns `WatchStream`. Its `WatchReader` emits `WatchEvent::Batch(SourceWatchBatch)` or `WatchEvent::End(WatchEnd)` and implements `close`. `WatchStream::new` receives the projected schema, initial position, request and cancellation token. A resumed reader must initially report exactly the requested position. `ManifestDataSource` implements this contract using an existing `ManifestReader`.
 
-Python providers override `watch(path, *, request=None)` and return an object with the iterator methods and properties above. `position` is a `SourcePosition`, and each item is a `SourceWatchBatch`. Exhaustion must set an explicit `WatchEnd`. `cancel()` must be safe to call concurrently with `__next__`; `close()` must be idempotent. The Rust adapter forwards cancellation without acquiring the pending read's lock and closes invalid or failed providers.
+Python providers override `watch(path, *, request=None)` and return an object with the iterator methods and properties above. `position` is a `SourcePosition`, and each item is a `SourceWatchBatch`. Exhaustion must set an explicit `WatchEnd`. `cancel()` must be safe to call concurrently with `__next__`, and `close()` must be idempotent. The Rust adapter forwards cancellation without acquiring the pending read's lock and closes invalid or failed providers.
 
 Rust providers can override `DataSource::watch_async` and return
 `AsyncWatchStream::new(schema, reader, position, request, deadline, cancellation)`.
@@ -133,9 +133,9 @@ Async watch handles accept `ASYNC_NEXT` (101) and `ASYNC_CLOSE` (102). Their ope
 handles use the existing state, take, cancel, subscribe, drain and notification
 [protocol](data-registry-c-abi.md#asynchronous-source-scans). Taking a next result
 returns `{"position": ...}` with one owned Arrow batch, or `{"end": ...}`. Consumers
-persist only positions from batches they have processed. Taking a close result
-confirms provider cleanup has completed. Releasing the last watch reference
+should persist only the positions of processed batches. Taking a close result
+confirms that provider cleanup has completed. Releasing the last watch reference
 requests cancellation. Releasing an operation reference does not cancel it.
 
 Foreign executors can schedule work through notification callbacks. Native exports
-use the fsspec-rs managed dispatcher. Neither C ABI layout nor version changes.
+use the fsspec-rs managed dispatcher. The C ABI layout and version are unchanged.

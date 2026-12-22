@@ -575,7 +575,7 @@
 <span class="p">)</span>
 </pre></div>
 </div>
-<p>Use the converter API rather than <code class="docutils literal notranslate"><span class="pre">DataViewFileSystem.open()</span></code> for Zarr because a Zarr hierarchy
+<p>Use the converter API for Zarr instead of <code class="docutils literal notranslate"><span class="pre">DataViewFileSystem.open()</span></code>, because a Zarr hierarchy
 contains multiple metadata and chunk objects.</p>
 </section>
 <section id="register-a-converter-through-an-entry-point">
@@ -603,8 +603,8 @@ contains multiple metadata and chunk objects.</p>
 <span class="n">geotiff-xarray</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"my_package.converters:GEOTIFF_TO_XARRAY"</span>
 </pre></div>
 </div>
-<p>Installed entry points are discovered on the first lookup without an explicit route. Keep optional heavy
-imports inside the converter handler so loading its descriptor remains inexpensive. Route
+<p>Installed entry points are loaded the first time a lookup requests a route that is not registered explicitly. Keep optional heavy
+imports inside the converter handler so loading its descriptor stays cheap. Route
 names are case-insensitive. Duplicate source-target routes raise an error instead of selecting
 one by installation order.</p>
 <p>Call <code class="docutils literal notranslate"><span class="pre">DEFAULT_CONVERTERS.register(converter)</span></code> instead when registration is local to one

@@ -23,9 +23,9 @@ with view.open("orders.parquet", "wb") as file:
 receipt = file.receipt
 ```
 
-Clean exit publishes the replacement without marking the table complete. An exception in
-this direct context discards unpublished input. Use `view.open`, not the generic
-`fsspec.open` wrapper, when you need exception-driven abort; that wrapper closes files without
+A clean exit from the context publishes the replacement without marking the table complete. An exception in
+this direct context discards unpublished input. When an exception should abort the write, use `view.open`
+instead of the generic `fsspec.open` wrapper, because that wrapper closes files without
 forwarding the exception. Avoid schema-converted views for writes.
 
 To append CSV rows with a retry identity, supply the starting row position and a stable key:
@@ -37,9 +37,9 @@ with view.open("orders.csv", "ab", expected_position=1, key="orders-upload-42") 
 ```
 
 If retrying this append after reopening, reuse the same bytes, key, starting position, format,
-and view `batch_size`. Reusing a key with changed data conflicts. For a new independent append,
+and view `batch_size`. Reusing a key with changed data fails with a conflict. For a new independent append,
 use a new key and its expected position, or omit both to use the new writer's position and a
-generated key. After successful publication, view/source caches refresh automatically.
+generated key. After successful publication, the view and source caches refresh automatically.
 
 Set per-upload limits or backend writer options through `open`:
 
@@ -66,7 +66,7 @@ except OSError as error:
 
 The original error also exposes `write_handle` and `recovery_token` when publication fails.
 After a process restart, use the backend's standalone recovery API with the saved token.
-Replacement uploads recover through this token, not by opening another `wb` handle.
+Recover replacement uploads through this token instead of opening another `wb` handle.
 See [encoded table writes](api.md#encoded-table-writes) for supported modes, limits, and
 cleanup errors after publication.
 
@@ -86,11 +86,11 @@ for format, value in [("arrow", 14), ("jsonl", 15), ("avro", 16)]:
 ```
 
 JSONL writes reject fields outside the destination schema, including nested fields. Remove
-unwanted fields explicitly before encoding. Use `.jsonl` for newline-delimited records;
-`.json` renderings contain arrays and remain read-only. For append retries, retain the exact
-encoded bytes instead of encoding them again: container metadata, such as Avro sync markers,
+unwanted fields explicitly before encoding. Use `.jsonl` for newline-delimited records.
+`.json` renderings contain arrays and are read-only. For append retries, keep the exact
+encoded bytes instead of encoding them again, because container metadata, such as Avro sync markers,
 can change between encodings and produce a different upload identity.
 
-Kafka bindings must use the message-value schema; Kafka envelope columns
-such as offset and timestamp are not sink fields. Kafka's current sink supports append,
-not replacement.
+Kafka bindings must use the message-value schema. Kafka envelope columns
+such as offset and timestamp are not sink fields. The current Kafka sink supports append
+but not replacement.

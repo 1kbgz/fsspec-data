@@ -583,12 +583,12 @@ For manifest tables the opener is the bound <code class="docutils literal notran
     <span class="k">assert</span> <span class="nb">next</span><span class="p">(</span><span class="n">pinned</span><span class="o">.</span><span class="n">scan</span><span class="p">(</span><span class="s2">"2026-01-01"</span><span class="p">))</span><span class="o">.</span><span class="n">to_pydict</span><span class="p">()</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"price"</span><span class="p">:</span> <span class="p">[</span><span class="mi">100</span><span class="p">]}</span>
 </pre></div>
 </div>
-<p>Put your preferred member first. The first complete candidate wins. If all
-candidates are incomplete, the first candidate wins. A date pin selects its
+<p>Put your preferred member first, because the union selects the first complete
+candidate, or the first candidate if none is complete. A date pin selects its
 member regardless of completeness and uses an exclusive end date. Pins require
 <code class="docutils literal notranslate"><span class="pre">YYYY-MM-DD</span></code> partition names and disjoint ranges.</p>
 <p>Listing the union uses the supplied catalog keys and opens no snapshots. The
-first successful resolution of each partition selects its generation. Subsequent
+first successful resolution of each partition selects its generation, and later
 scans of that partition use the same snapshot. To see new members, partitions
 or publications, construct a new union with updated catalogs. Different
 partitions can resolve at different times. To reopen a specific saved manifest
@@ -597,12 +597,12 @@ for that catalog entry.</p>
 <p>Read <code class="docutils literal notranslate"><span class="pre">stream.resolution</span></code> in Python or decode the JSON under
 <code class="docutils literal notranslate"><span class="pre">fsspec_data.partition_resolution</span></code> in Arrow schema metadata. Both identify the
 partition, member, generation, completeness and selection reason. The annotation
-is present on empty results and projected batches. The union reserves this
-metadata key. Use non-secret member labels.</p>
+is also present on empty results and projected batches. The union reserves this
+metadata key. Because member labels appear in it, do not use secrets as labels.</p>
 <p>A missing partition on its pinned member raises <code class="docutils literal notranslate"><span class="pre">FileNotFoundError</span></code>. If an
 opener needed to select a member fails, the partition read raises that error.
-If a selected member fails during a scan, the caller receives the failure.
-Other partitions can still be read. Register a configured union with the
+If a selected member fails during a scan, the caller receives the failure,
+but other partitions can still be read. Register a configured union with the
 <a class="reference internal" href="how-to-register-data-backends.html"><span class="std std-doc">shared data-source registry</span></a> to read it
 from a Rust extension.</p>
 <section id="discover-daily-manifests-and-scan-a-date-range">
@@ -639,7 +639,8 @@ columns. Offsets and limits apply across dates after filtering.</p>
 filter the selected snapshots. By default the first published day in the window supplies the
 Arrow schema. Pass the stored columns’ schema with <code class="docutils literal notranslate"><span class="pre">schema=</span></code> to skip that
 lookup and read empty intervals with the same types. Stored schemas
-must agree and leave the three origin column names available.</p>
+must match each other and must not contain columns named <code class="docutils literal notranslate"><span class="pre">_partition</span></code>, <code class="docutils literal notranslate"><span class="pre">_member</span></code> or
+<code class="docutils literal notranslate"><span class="pre">_generation</span></code>.</p>
 </section>
 </section>
 

@@ -550,77 +550,78 @@
   <section class="tex2jax_ignore mathjax_ignore" id="codec-registry">
 <h1>Codec registry<a class="headerlink" href="#codec-registry" title="Link to this heading">¶</a></h1>
 <p><code class="docutils literal notranslate"><span class="pre">DEFAULT_REGISTRY</span></code> contains the built-in Arrow IPC, Parquet, CSV, JSONL and Avro
-codecs. <code class="docutils literal notranslate"><span class="pre">register_codec</span></code> registers on that process default. The C registry handle
+codecs. <code class="docutils literal notranslate"><span class="pre">register_codec</span></code> registers codecs in that process default. The C registry handle
 shares registrations across native extensions. Rust implementations do not require
-Python; Python callbacks require their interpreter to remain available.</p>
+Python, but Python callbacks require their interpreter to remain available.</p>
 <section id="names-and-descriptors">
 <h2>Names and descriptors<a class="headerlink" href="#names-and-descriptors" title="Link to this heading">¶</a></h2>
 <p>Names normalize to lowercase after trimming whitespace and use the same ASCII
 name syntax as data protocols. The five built-in <code class="docutils literal notranslate"><span class="pre">DataFormat</span></code> constants remain
-available. Rust also supports <code class="docutils literal notranslate"><span class="pre">DataFormat::new(name)</span></code> and a <code class="docutils literal notranslate"><span class="pre">Named</span></code> variant;
-<code class="docutils literal notranslate"><span class="pre">DataFormat</span></code> is no longer <code class="docutils literal notranslate"><span class="pre">Copy</span></code>. Python <code class="docutils literal notranslate"><span class="pre">DataFormat(name)</span></code> accepts additional
+available. Rust also supports <code class="docutils literal notranslate"><span class="pre">DataFormat::new(name)</span></code> and a <code class="docutils literal notranslate"><span class="pre">Named</span></code> variant,
+so <code class="docutils literal notranslate"><span class="pre">DataFormat</span></code> is no longer <code class="docutils literal notranslate"><span class="pre">Copy</span></code>. Python <code class="docutils literal notranslate"><span class="pre">DataFormat(name)</span></code> accepts additional
 names. Constructing a name does not register a codec.</p>
 <p>Each descriptor contains <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">suffixes</span></code>, <code class="docutils literal notranslate"><span class="pre">media_type</span></code> and <code class="docutils literal notranslate"><span class="pre">capabilities</span></code>.
-Suffixes omit the leading dot and may be compound, such as <code class="docutils literal notranslate"><span class="pre">csv.gz</span></code>. Longest
-matching suffix wins. Explicit registrations override built-in suffixes; two
-explicit codecs cannot claim the same suffix. Replacement removes the previous
-registration’s suffixes. A compound suffix advertises a codec implementation;
-it does not add compression automatically.</p>
+Suffixes omit the leading dot and may be compound, such as <code class="docutils literal notranslate"><span class="pre">csv.gz</span></code>. When several
+suffixes match, the longest one is used. Explicit registrations override built-in
+suffixes, but two explicit codecs cannot claim the same suffix. Replacement removes the previous
+registration’s suffixes. A compound suffix selects a codec implementation but
+does not add compression automatically.</p>
 <p>Capabilities are <code class="docutils literal notranslate"><span class="pre">encode</span></code>, <code class="docutils literal notranslate"><span class="pre">decode</span></code>, <code class="docutils literal notranslate"><span class="pre">streaming</span></code>, <code class="docutils literal notranslate"><span class="pre">needs_schema</span></code>, <code class="docutils literal notranslate"><span class="pre">infers_schema</span></code>,
 <code class="docutils literal notranslate"><span class="pre">column_selection</span></code> and <code class="docutils literal notranslate"><span class="pre">row_selection</span></code>. The last four default to false. Sources
 infer a schema only when decoding requires one. Views accept encoders for table
 renderings and decoders for table writes. A format with no decoder does not give
-a file a table facet. Native built-in selection optimizations remain available;
-foreign and Python bridges may apply projection and row skipping after decoding.</p>
+a file a table facet. Native built-in codecs keep their selection optimizations,
+while foreign and Python bridges may apply projection and row skipping after decoding.</p>
 <p><code class="docutils literal notranslate"><span class="pre">get(name)</span></code> returns an implementation handle. Existing handles and staged table
-writers retain that implementation after replacement. New lookups use the new
-registration. Descriptors can be listed without importing entry points.</p>
+writers keep that implementation after the codec is replaced, while new lookups use
+the new registration. Descriptors can be listed without importing entry points.</p>
 </section>
 <section id="registration-and-discovery">
 <h2>Registration and discovery<a class="headerlink" href="#registration-and-discovery" title="Link to this heading">¶</a></h2>
 <p>Python registration accepts a name, an implementation, suffixes, capabilities,
 an optional media type and <code class="docutils literal notranslate"><span class="pre">replace=False</span></code>. Rust registration accepts a <code class="docutils literal notranslate"><span class="pre">Codec</span></code>
-implementation and a replace flag; the trait supplies its descriptor. Built-ins
+implementation and a replace flag, and the trait supplies the descriptor. Built-ins
 use the same registration validation as external implementations.</p>
-<p>Precedence is explicit registration, package entry points, then built-ins.
+<p>Explicit registrations take precedence over package entry points, which take
+precedence over built-ins.
 Duplicate explicit names require <code class="docutils literal notranslate"><span class="pre">replace=True</span></code>. Entry points use the group
-<code class="docutils literal notranslate"><span class="pre">fsspec_data.codecs</span></code>, with the format name as entry-point name. An entry point
+<code class="docutils literal notranslate"><span class="pre">fsspec_data.codecs</span></code>, with the format name as the entry-point name. An entry point
 exports a codec object with <code class="docutils literal notranslate"><span class="pre">suffixes</span></code>, <code class="docutils literal notranslate"><span class="pre">media_type</span></code> and <code class="docutils literal notranslate"><span class="pre">capabilities</span></code> attributes.
 Named lookup imports only the matching entry point. Suffix lookup imports the
-codec entry points to obtain their suffix metadata; discovery errors propagate.
+codec entry points to read their suffix metadata, and discovery errors propagate.
 Duplicate entry-point names fail lookup. Imports and callbacks run outside Rust
 registry locks. Entry-point discovery is cached per Python registry.</p>
 <p>Python <code class="docutils literal notranslate"><span class="pre">CodecRegistry()</span></code> is independent and includes built-ins. Setting
 <code class="docutils literal notranslate"><span class="pre">discover_entry_points=False</span></code> disables its discovery. Rust <code class="docutils literal notranslate"><span class="pre">CodecRegistry::new()</span></code>
-is empty; <code class="docutils literal notranslate"><span class="pre">with_builtins()</span></code> includes built-ins. The default Rust registry uses a
-shared C handle when installed; independent registries do not forward to it.</p>
+is empty, and <code class="docutils literal notranslate"><span class="pre">with_builtins()</span></code> includes built-ins. When a shared C handle is
+installed, the default Rust registry uses it. Independent registries do not forward to it.</p>
 </section>
 <section id="python-callback-contract">
 <h2>Python callback contract<a class="headerlink" href="#python-callback-contract" title="Link to this heading">¶</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">iter_batches(data,</span> <span class="pre">*,</span> <span class="pre">schema,</span> <span class="pre">batch_size,</span> <span class="pre">row_limit,</span> <span class="pre">byte_limit)</span></code> returns an
 iterator with a PyArrow <code class="docutils literal notranslate"><span class="pre">schema</span></code> attribute and <code class="docutils literal notranslate"><span class="pre">RecordBatch</span></code> values. <code class="docutils literal notranslate"><span class="pre">data</span></code> is
-a binary, seekable input. The bridge enforces output batch and row limits;
-allocations inside a codec are outside those limits.</p></li>
+a binary, seekable input. The bridge enforces output batch and row limits,
+but those limits do not cover allocations inside a codec.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">encode_batches_to(batches,</span> <span class="pre">output,</span> <span class="pre">*,</span> <span class="pre">schema)</span></code> writes encoded bytes to a binary
 output. An incremental native writer stages incoming batches as Arrow IPC in a
 temporary file, then invokes this callback at finish. A borrowed native output
-may also require a temporary encoded file. Staging avoids retaining all batches
-in memory; it does not impose a disk quota or bound the callback’s allocations.
+may also require a temporary encoded file. Staging avoids holding all batches
+in memory, but it does not impose a disk quota or limit the callback’s allocations.
 Retained output objects reject writes after the callback returns.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">infer_schema(sample,</span> <span class="pre">*,</span> <span class="pre">max_records,</span> <span class="pre">truncated)</span></code> returns a PyArrow schema when
 <code class="docutils literal notranslate"><span class="pre">infers_schema</span></code> is declared. A truncated sample may end inside a record.</p></li>
 </ul>
 <p>Schema metadata, empty-column row counts and ownership cross extension boundaries
 through Arrow C data/stream interfaces. Cancellation is checked between synchronous
-batch callbacks; it cannot interrupt a callback in progress. Encoders and decoders
-must validate their own file syntax. Built-in strict table-write checks remain in
-place; custom decoders are followed by exact destination-schema validation.</p>
+batch callbacks, so it cannot interrupt a callback in progress. Encoders and decoders
+must validate their own file syntax. Built-in table writes keep their strict
+checks, and output from custom decoders is validated against the exact destination schema.</p>
 </section>
 <section id="encoding-options">
 <h2>Encoding options<a class="headerlink" href="#encoding-options" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">Encoding(format,</span> <span class="pre">options)</span></code> identifies a codec and its JSON-serializable options.
-Python copies the options; its <code class="docutils literal notranslate"><span class="pre">options</span></code> property returns a fresh copy.
+Python copies the options, and the <code class="docutils literal notranslate"><span class="pre">options</span></code> property returns a fresh copy.
 <code class="docutils literal notranslate"><span class="pre">registry.get(Encoding(&quot;csv&quot;,</span> <span class="pre">{&quot;delimiter&quot;:</span> <span class="pre">&quot;\t&quot;}))</span></code> and
 <code class="docutils literal notranslate"><span class="pre">registry.get(&quot;csv&quot;,</span> <span class="pre">options={&quot;delimiter&quot;:</span> <span class="pre">&quot;\t&quot;})</span></code> select independent configured
 handles. Rust exposes <code class="docutils literal notranslate"><span class="pre">Encoding</span></code>, <code class="docutils literal notranslate"><span class="pre">CodecOptions</span></code>, and <code class="docutils literal notranslate"><span class="pre">get_with_options</span></code>.
@@ -628,21 +629,21 @@ handles. Rust exposes <code class="docutils literal notranslate"><span class="pr
 <p>CSV supports <code class="docutils literal notranslate"><span class="pre">delimiter</span></code> (one ASCII byte excluding quote, newline, carriage return,
 and NUL) and <code class="docutils literal notranslate"><span class="pre">compression</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;gzip&quot;</span></code>). Unknown options and unsupported
 compression values fail before I/O. Other built-ins reject nonempty options.
-Gzip inference may reject an incomplete compressed sample; an explicit schema or
-larger sample is required in that case. Compression does not impose a bound on
-codec allocations or decompressed input.</p>
+Schema inference may reject an incomplete gzip-compressed sample. In that case,
+pass an explicit schema or a larger sample. Compression does not limit codec
+allocations or the size of decompressed input.</p>
 <p>The built-in names <code class="docutils literal notranslate"><span class="pre">tsv</span></code>, <code class="docutils literal notranslate"><span class="pre">csv.gz</span></code>, and <code class="docutils literal notranslate"><span class="pre">tsv.gz</span></code> select CSV with corresponding
 options. <code class="docutils literal notranslate"><span class="pre">register_encoding(name,</span> <span class="pre">encoding,</span> <span class="pre">suffixes=...,</span> <span class="pre">replace=False)</span></code> registers
 a configured snapshot under another name. Names and suffixes follow normal codec
 registration rules. Replacing the source codec does not change an existing named
-encoding; replacing that encoding affects new lookups. <code class="docutils literal notranslate"><span class="pre">split_path(path)</span></code> returns
+encoding, but replacing the named encoding affects new lookups. <code class="docutils literal notranslate"><span class="pre">split_path(path)</span></code> returns
 the filename stem and registered name, removing the entire matched suffix.</p>
 <p>A Python implementation can define <code class="docutils literal notranslate"><span class="pre">configure(options)</span></code> returning a new codec
 object with the same callback contract. Rust implements <code class="docutils literal notranslate"><span class="pre">Codec::configure</span></code> and
-reports its configuration through <code class="docutils literal notranslate"><span class="pre">Codec::options</span></code>. Unsupported options must fail;
-configuration must not mutate the registered implementation. Configured handles
-cross the C interface and retain their options. Encoded table retries include
-configuration in their identity; unconfigured encodings preserve existing keys.</p>
+reports its configuration through <code class="docutils literal notranslate"><span class="pre">Codec::options</span></code>. Unsupported options must fail,
+and configuration must not mutate the registered implementation. Configured handles
+keep their options when passed across the C interface. Encoded table retries include
+the configuration in their identity, while unconfigured encodings produce the same keys as before.</p>
 </section>
 </section>
 

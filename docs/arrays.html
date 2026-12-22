@@ -579,7 +579,7 @@ the same methods. Existing sources inherit an unsupported-facet error.
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">{&quot;kind&quot;:</span> <span class="pre">&quot;all&quot;}</span></code></p></td>
-<td><p>All indices; also the default for omitted dimensions</p></td>
+<td><p>All indices. Also the default for omitted dimensions</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">{&quot;kind&quot;:</span> <span class="pre">&quot;range&quot;,</span> <span class="pre">&quot;start&quot;:</span> <span class="pre">0,</span> <span class="pre">&quot;stop&quot;:</span> <span class="pre">10,</span> <span class="pre">&quot;step&quot;:</span> <span class="pre">2}</span></code></p></td>
 <td><p>Half-open range with a positive step</p></td>
@@ -593,15 +593,15 @@ the same methods. Existing sources inherit an unsupported-facet error.
 </tbody>
 </table>
 <p>Selection preserves rank. A single selected index produces a dimension of size
-one. Unknown dimensions, negative indices, out-of-bounds indices, zero/negative
+one. Unknown dimensions, negative indices, out-of-bounds indices, zero or negative
 steps, missing labels, and ambiguous duplicate coordinate labels are errors.
 Python also accepts slices, integers, and lists of indices. Coordinate values
 use exact JSON scalar equality, without implicit string or numeric coercion.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ArrayReadOptions</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">max_elements=16777216</span></code> and <code class="docutils literal notranslate"><span class="pre">max_bytes=67108864</span></code>.
 Both must be positive. Limits apply to the selected output, counting boolean
 values as one byte. Zarr additionally checks each encoded read and decoded chunk
-against the byte limit. Coordinate reads have the same byte limit and the default
-element limit. Metadata reads also use the byte limit. These limits do not bound
+against the byte limit. Coordinate reads use the same byte limit and the default
+element limit, and metadata reads also use the byte limit. These limits do not bound
 process memory: selection bookkeeping, Arrow buffers, metadata, and codec
 allocations can require additional memory. These limits apply to both synchronous
 and asynchronous reads.</p>
@@ -611,7 +611,7 @@ and asynchronous reads.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ZarrDataSource(source,</span> <span class="pre">root=&quot;&quot;)</span></code> reads a Zarr hierarchy through another source’s
 seekable raw files. <code class="docutils literal notranslate"><span class="pre">FileDataSource</span></code> supplies those files from an fsspec backend.
 The Rust constructor takes <code class="docutils literal notranslate"><span class="pre">Arc&lt;dyn</span> <span class="pre">DataSource&gt;</span></code> and a root path. Array paths are
-relative to this root; <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> selects the root array or group. Dot path components
+relative to this root, and <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> selects the root array or group. Dot path components
 and backslashes are rejected.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">fsspec</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileDataSource</span><span class="p">,</span> <span class="n">ZarrDataSource</span>
@@ -623,7 +623,7 @@ and backslashes are rejected.</p>
 <span class="n">values</span> <span class="o">=</span> <span class="n">block</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
 </pre></div>
 </div>
-<p>The native implementation uses <code class="docutils literal notranslate"><span class="pre">zarrs</span></code>; the Python <code class="docutils literal notranslate"><span class="pre">zarr</span></code> package is not required
+<p>The native implementation uses <code class="docutils literal notranslate"><span class="pre">zarrs</span></code>, so the Python <code class="docutils literal notranslate"><span class="pre">zarr</span></code> package is not required
 at runtime. It supports regular chunk grids in Zarr v3 and v3-compatible Zarr v2
 metadata. Enabled codecs include bytes, Blosc, gzip, Zstandard, transpose, CRC32C,
 and indexed sharding. Unsupported codecs and data types return errors.</p>
@@ -649,7 +649,7 @@ filters on a table scan do not become array selections. For versioned local writ
 <p><code class="docutils literal notranslate"><span class="pre">await</span> <span class="pre">source.read_array_async(path,</span> <span class="pre">selection,</span> <span class="pre">max_elements=...,</span> <span class="pre">max_bytes=...,</span> <span class="pre">deadline=...)</span></code>
 returns an <code class="docutils literal notranslate"><span class="pre">ArrayBlock</span></code> with the same shape, order and limits as <code class="docutils literal notranslate"><span class="pre">read_array</span></code>.
 The optional deadline uses the caller’s asyncio loop clock. Expiration raises
-<code class="docutils literal notranslate"><span class="pre">TimeoutError</span></code>. Cancelling the awaiting task discards its result.</p>
+<code class="docutils literal notranslate"><span class="pre">TimeoutError</span></code>. Canceling the awaiting task discards its result.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">block</span> <span class="o">=</span> <span class="k">await</span> <span class="n">source</span><span class="o">.</span><span class="n">read_array_async</span><span class="p">(</span><span class="s2">"measurements"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"date"</span><span class="p">:</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="s2">"field"</span><span class="p">:</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">)})</span>
 </pre></div>
 </div>
@@ -671,7 +671,7 @@ NumPy is an optional dependency, available through <code class="docutils literal
 <code class="docutils literal notranslate"><span class="pre">arrow.fixed_shape_tensor</span></code> extension. Its storage is a <code class="docutils literal notranslate"><span class="pre">FixedSizeList</span></code> of the
 array’s values, with shape and dimension names in extension metadata. Schema
 metadata preserves coordinates. <code class="docutils literal notranslate"><span class="pre">from_tensor</span></code> rejects null tensors and nonidentity
-permutations; transposed tensors must first be made row-major.</p>
+permutations, so transposed tensors must first be made row-major.</p>
 <p><code class="docutils literal notranslate"><span class="pre">to_table</span></code> provides a wide tabular view: leading dimensions become rows and the
 last dimension becomes columns named <code class="docutils literal notranslate"><span class="pre">__array_0</span></code>, <code class="docutils literal notranslate"><span class="pre">__array_1</span></code>, … . Scalars have
 one row and one column. Zero-width arrays use an empty <code class="docutils literal notranslate"><span class="pre">__array_empty</span></code> byte
@@ -682,7 +682,7 @@ the array. Projection or filtering can invalidate this round trip.</p>
 pivots coordinate columns into a dense array. Each axis retains the coordinate
 order of first appearance. The input must contain a complete Cartesian grid
 with exactly one row per coordinate tuple. Missing or duplicate tuples are
-errors; no aggregation or fill is performed.</p>
+errors, because no aggregation or fill is performed.</p>
 <p>The <a class="reference internal" href="data-registry-c-abi.html#array-operations"><span class="std std-ref">data registry C ABI</span></a> transports the
 same array description and Arrow tensor representation between providers.</p>
 </section>

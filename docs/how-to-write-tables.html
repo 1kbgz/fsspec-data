@@ -575,8 +575,8 @@
 <p>Use <code class="docutils literal notranslate"><span class="pre">ManifestTable</span></code> to publish Parquet batches and reopen a saved version. Install
 <code class="docutils literal notranslate"><span class="pre">fsspec-data</span></code> and use a new local directory for this example. For S3, replace the path
 with <code class="docutils literal notranslate"><span class="pre">s3://bucket/prefix</span></code> and pass <code class="docutils literal notranslate"><span class="pre">storage_options</span></code> to the constructor. The store must
-provide atomic create-if-absent and consistent reads; deployment certification remains
-separate from this API.</p>
+provide atomic create-if-absent and consistent reads. Certifying a deployment is a
+separate step from using this API.</p>
 <section id="publish-batches">
 <h2>Publish batches<a class="headerlink" href="#publish-batches" title="Link to this heading">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
@@ -593,10 +593,10 @@ separate from this API.</p>
 <span class="k">assert</span> <span class="ow">not</span> <span class="n">saved</span><span class="o">.</span><span class="n">complete</span>
 </pre></div>
 </div>
-<p>A clean context exit commits the data and closes the writer. An exception aborts its
-unpublished work. Earlier commits remain visible. Use a stable request key when retrying
-a batch, with its original expected position; the writer acknowledges an identical retry
-without appending it twice.</p>
+<p>A clean context exit commits the data and closes the writer. If the block raises an
+exception, the writer aborts its unpublished work, but earlier commits remain visible.
+When retrying a batch, reuse its request key and original expected position. The writer
+acknowledges an identical retry without appending the batch twice.</p>
 </section>
 <section id="append-and-finish">
 <h2>Append and finish<a class="headerlink" href="#append-and-finish" title="Link to this heading">¶</a></h2>
@@ -617,9 +617,10 @@ without appending it twice.</p>
 reordered columns with matching types, use <code class="docutils literal notranslate"><span class="pre">schema_policy=&quot;projection&quot;</span></code>. A failed
 conversion leaves the position and retry key available for a corrected batch.</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">commit()</span></code> for intermediate checkpoints and <code class="docutils literal notranslate"><span class="pre">finish()</span></code> when the table is complete.
-Checkpoint <code class="docutils literal notranslate"><span class="pre">PublicationReceipt.progress</span></code> after success. <code class="docutils literal notranslate"><span class="pre">writer.position</span></code> also includes
-unpublished rows and is not a durable checkpoint. A complete table rejects appends;
-<code class="docutils literal notranslate"><span class="pre">mode=&quot;replace&quot;</span></code> starts new table contents while retaining old saved versions.</p>
+After a successful publication, save <code class="docutils literal notranslate"><span class="pre">PublicationReceipt.progress</span></code> as your checkpoint.
+<code class="docutils literal notranslate"><span class="pre">writer.position</span></code> also counts unpublished rows, so it is not a durable checkpoint. A
+complete table rejects appends. <code class="docutils literal notranslate"><span class="pre">mode=&quot;replace&quot;</span></code> starts new table contents and keeps the
+old saved versions.</p>
 </section>
 <section id="read-a-saved-version">
 <h2>Read a saved version<a class="headerlink" href="#read-a-saved-version" title="Link to this heading">¶</a></h2>
@@ -633,15 +634,16 @@ unpublished rows and is not a durable checkpoint. A complete table rejects appen
 <span class="k">assert</span> <span class="nb">sum</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">num_rows</span> <span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">latest</span><span class="o">.</span><span class="n">scan</span><span class="p">())</span> <span class="o">==</span> <span class="mi">3</span>
 </pre></div>
 </div>
-<p>Snapshots remain pinned after subsequent publications. Scans read only listed parts,
-one at a time, verifying their checksums before decoding. Set <code class="docutils literal notranslate"><span class="pre">max_part_bytes</span></code> when
-constructing the table to cap encoded part reads. Use <code class="docutils literal notranslate"><span class="pre">batch_size</span></code>, <code class="docutils literal notranslate"><span class="pre">row_limit</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">byte_limit</span></code> to bound scan output; decoder allocations are not a process memory cap.
-Cancel a scan with <code class="docutils literal notranslate"><span class="pre">stream.cancel()</span></code> if stopping early.</p>
+<p>A snapshot stays pinned to its version when later publications arrive. A scan reads
+only the parts listed in the manifest, one at a time, and verifies each checksum before
+decoding. Set <code class="docutils literal notranslate"><span class="pre">max_part_bytes</span></code> when constructing the table to cap encoded part reads.
+Use <code class="docutils literal notranslate"><span class="pre">batch_size</span></code>, <code class="docutils literal notranslate"><span class="pre">row_limit</span></code>, and <code class="docutils literal notranslate"><span class="pre">byte_limit</span></code> to bound scan output. These options do
+not cap memory allocated by the decoder. To stop early, cancel the scan with
+<code class="docutils literal notranslate"><span class="pre">stream.cancel()</span></code>.</p>
 </section>
 <section id="watch-appended-rows-and-save-a-checkpoint">
 <h2>Watch appended rows and save a checkpoint<a class="headerlink" href="#watch-appended-rows-and-save-a-checkpoint" title="Link to this heading">¶</a></h2>
-<p>Read existing rows and wait for subsequent commits with <code class="docutils literal notranslate"><span class="pre">watch()</span></code>. Save each position
+<p>Read existing rows and wait for later commits with <code class="docutils literal notranslate"><span class="pre">watch()</span></code>. Save each position
 after processing its batch:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">WatchEnd</span><span class="p">,</span> <span class="n">WatchPosition</span>
@@ -659,16 +661,16 @@ after processing its batch:</p>
     <span class="nb">print</span><span class="p">(</span><span class="s2">"Table replaced; start a new watch when ready to read the replacement."</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>Reopen the same table and pass the saved position to resume after a restart. Make your
-processing and checkpoint storage durable together if duplicate side effects are unacceptable.
+<p>Reopen the same table and pass the saved position to resume after a restart. If duplicate
+side effects are unacceptable, make processing and checkpoint storage durable together.
 For an incomplete table, use an idle timeout or call <code class="docutils literal notranslate"><span class="pre">watcher.cancel()</span></code> from another thread
-to stop waiting. See <a class="reference internal" href="manifest-tables.html#tablewatcher"><span class="std std-ref">watch reference</span></a> for end reasons and limits.</p>
+to stop waiting. See the <a class="reference internal" href="manifest-tables.html#tablewatcher"><span class="std std-ref">watch reference</span></a> for end reasons and limits.</p>
 </section>
 <section id="recover-an-uncertain-publication">
 <h2>Recover an uncertain publication<a class="headerlink" href="#recover-an-uncertain-publication" title="Link to this heading">¶</a></h2>
 <p>Persist the current recovery token before each <code class="docutils literal notranslate"><span class="pre">commit()</span></code> or <code class="docutils literal notranslate"><span class="pre">finish()</span></code>. The token changes
-after successful publication. Store it with the table URL and the configuration needed to
-reopen that source; it does not contain credentials.</p>
+after successful publication. The token does not contain credentials, so store it with the
+table URL and the configuration needed to reopen that source.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecoveryToken</span>
 
@@ -684,21 +686,21 @@ reopen that source; it does not contain credentials.</p>
 <span class="n">receipt</span> <span class="o">=</span> <span class="n">ManifestTable</span><span class="p">(</span><span class="s2">"recoverable-events"</span><span class="p">)</span><span class="o">.</span><span class="n">recover</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>If observation reports <code class="docutils literal notranslate"><span class="pre">error.kind</span> <span class="pre">==</span> <span class="pre">&quot;unknown_outcome&quot;</span></code>, the request may still complete.
-Use <code class="docutils literal notranslate"><span class="pre">table.recover(token,</span> <span class="pre">retry=True)</span></code> to resubmit the exact saved candidate. Pass the original
-<code class="docutils literal notranslate"><span class="pre">SinkOptions</span></code> as <code class="docutils literal notranslate"><span class="pre">options=</span></code> if changing default limits. With a live writer, use
+<p>If <code class="docutils literal notranslate"><span class="pre">recover(token)</span></code> reports <code class="docutils literal notranslate"><span class="pre">error.kind</span> <span class="pre">==</span> <span class="pre">&quot;unknown_outcome&quot;</span></code>, the request may still complete.
+Use <code class="docutils literal notranslate"><span class="pre">table.recover(token,</span> <span class="pre">retry=True)</span></code> to resubmit the exact saved candidate. If you changed the
+default limits, pass the original <code class="docutils literal notranslate"><span class="pre">SinkOptions</span></code> as <code class="docutils literal notranslate"><span class="pre">options=</span></code>. With a live writer, use
 <code class="docutils literal notranslate"><span class="pre">writer.resolve(retry=True)</span></code> so its in-memory state also advances. Retrying recovery does
-not append rows again. A competing winner raises <code class="docutils literal notranslate"><span class="pre">conflict</span></code>.</p>
+not append rows again. If a competing writer published first, recovery raises <code class="docutils literal notranslate"><span class="pre">conflict</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">finish()</span></code> may return a successful receipt with <code class="docutils literal notranslate"><span class="pre">marker_error</span></code> when the manifest was published
-but <code class="docutils literal notranslate"><span class="pre">_SUCCESS</span></code> could not be written. The table is complete; <code class="docutils literal notranslate"><span class="pre">table.recover(receipt.recovery)</span></code>
-retries marker repair. See <a class="reference internal" href="manifest-tables.html"><span class="std std-doc">manifest table reference</span></a> for limits,
+but <code class="docutils literal notranslate"><span class="pre">_SUCCESS</span></code> could not be written. The table is still complete, and <code class="docutils literal notranslate"><span class="pre">table.recover(receipt.recovery)</span></code>
+retries the marker repair. See <a class="reference internal" href="manifest-tables.html"><span class="std std-doc">manifest table reference</span></a> for limits,
 error attributes, and recovery behavior.</p>
 </section>
 <section id="delete-a-table-and-keep-its-saved-versions">
 <h2>Delete a table and keep its saved versions<a class="headerlink" href="#delete-a-table-and-keep-its-saved-versions" title="Link to this heading">¶</a></h2>
 <p>For an existing table at <code class="docutils literal notranslate"><span class="pre">archived-events</span></code>, pass the generation you intend to retire.
-A successful deletion publishes a
-tombstone. Readers looking up the current table receive <code class="docutils literal notranslate"><span class="pre">FileNotFoundError</span></code>.
+A successful deletion publishes a tombstone, after which readers looking up the current
+table receive <code class="docutils literal notranslate"><span class="pre">FileNotFoundError</span></code>.
 Readers pinned to an earlier generation can finish their scans.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">archive</span> <span class="o">=</span> <span class="n">ManifestTable</span><span class="p">(</span><span class="s2">"archived-events"</span><span class="p">)</span>
 <span class="n">to_retire</span> <span class="o">=</span> <span class="n">archive</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span>
@@ -715,8 +717,8 @@ zero and continues the generation sequence.</p>
 </section>
 <section id="remove-files-left-by-failed-writes">
 <h2>Remove files left by failed writes<a class="headerlink" href="#remove-files-left-by-failed-writes" title="Link to this heading">¶</a></h2>
-<p>Create one collector and keep it between scheduled sweeps. Choose a retention interval
-for failed-write files; this example uses one day:</p>
+<p>Create one collector and keep it between scheduled sweeps. Choose how long to keep
+failed-write files before deleting them. This example uses one day:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">collector</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">orphan_collector</span><span class="p">(</span><span class="n">retention_seconds</span><span class="o">=</span><span class="mi">24</span> <span class="o">*</span> <span class="mi">60</span> <span class="o">*</span> <span class="mi">60</span><span class="p">)</span>
 <span class="n">report</span> <span class="o">=</span> <span class="n">collector</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">pending</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">eligible</span><span class="p">)</span>
@@ -727,16 +729,16 @@ for failed-write files; this example uses one day:</p>
 <span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">deleted</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>The first sweep starts retention for each observed orphan. Dry runs track retention but
-delete nothing. Recreating the collector restarts that clock. Keep using the same table
+<p>The first sweep starts the retention clock for each orphan found. Dry runs track
+retention but delete nothing, and recreating the collector restarts the clock. Keep using the same table
 path and storage configuration, and reserve its namespace for table writers.</p>
 <p>Only files targeting an already published generation can be removed. If a failed writer
 was targeting the next generation, its files wait until another writer publishes that
 generation. Cleanup never publishes a generation itself. Saved versions, their parts,
 and winning recovery descriptors remain available, including versions before replacement.</p>
 <p>If validation or listing fails, correct the reported error and repeat the sweep. A deletion
-failure can leave some eligible files removed; repeating the sweep is safe and restarts
-retention for the remaining files. See <a class="reference internal" href="manifest-tables.html#orphancollector"><span class="std std-ref">cleanup limits</span></a>
+failure can remove some eligible files and leave others. Repeating the sweep is safe and
+restarts retention for the remaining files. See <a class="reference internal" href="manifest-tables.html#orphancollector"><span class="std std-ref">cleanup limits</span></a>
 when a table exceeds the default history or entry budget.</p>
 </section>
 <section id="check-publication-and-cleanup-on-a-deployment">
@@ -752,17 +754,17 @@ pytest<span class="w"> </span>fsspec_data/tests/test_cleanup.py<span class="w"> 
 server. For an NFS mount, set the URL to an absolute mounted directory and omit S3 options.
 The test creates a unique table directory, checks two competing writers, replaces the table,
 collects the losing writer’s files, reopens a saved version, and checks recovery. Published
-test tables remain under the prefix; remove that disposable prefix when finished.</p>
+test tables stay under the prefix, so remove the prefix when finished.</p>
 <p>Record the client and server versions, endpoint configuration, and mount options with the
-results. Also test interrupted requests and server restarts on the intended deployment;
-passing these client checks does not establish power-loss durability or cross-host NFS
+results. Also test interrupted requests and server restarts on the intended deployment,
+because passing these client checks does not establish power-loss durability or cross-host NFS
 visibility. Local or simulated results do not certify another store.</p>
 </section>
 <section id="accept-a-sink-in-a-batch-producer">
 <h2>Accept a sink in a batch producer<a class="headerlink" href="#accept-a-sink-in-a-batch-producer" title="Link to this heading">¶</a></h2>
 <p>Annotate the destination with <code class="docutils literal notranslate"><span class="pre">DataSink</span></code> when its configuration is supplied by a caller.
-Pass its writer to producer code through <code class="docutils literal notranslate"><span class="pre">DataWriter</span></code>. Keep recovery handling with the caller
-that knows the backend’s token type:</p>
+Pass its writer to producer code through <code class="docutils literal notranslate"><span class="pre">DataWriter</span></code>. Leave recovery handling to the caller,
+which knows the backend’s token type:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSink</span><span class="p">,</span> <span class="n">DataWriter</span><span class="p">,</span> <span class="n">ManifestTable</span><span class="p">,</span> <span class="n">SinkOptions</span><span class="p">,</span> <span class="n">TableWriter</span>
@@ -822,9 +824,10 @@ Run this code inside an async function or a notebook with top-level <code class=
         <span class="nb">print</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">to_pydict</span><span class="p">())</span>
 </pre></div>
 </div>
-<p>The offset and limit count matching rows across parts. Use the same request with
-<code class="docutils literal notranslate"><span class="pre">snapshot.scan(request=request)</span></code> for synchronous reads. Keep the snapshot when comparing <code class="docutils literal notranslate"><span class="pre">stream.identity</span></code> between scans. Local snapshots on one
-<code class="docutils literal notranslate"><span class="pre">ManifestTable</span></code> also compare consistently across sync and async scans. Each async S3
+<p>The offset and limit count only matching rows, across all parts. Use the same request
+with <code class="docutils literal notranslate"><span class="pre">snapshot.scan(request=request)</span></code> for synchronous reads. To compare <code class="docutils literal notranslate"><span class="pre">stream.identity</span></code>
+between scans, run them from the same snapshot. Local snapshots on one <code class="docutils literal notranslate"><span class="pre">ManifestTable</span></code>
+also compare consistently across sync and async scans. Each async S3
 snapshot has a separate client and source identity.
 Part checksums are verified even when a filter excludes all rows in a fetched part.</p>
 <p>To consume later publications, use <code class="docutils literal notranslate"><span class="pre">watch_async</span></code>. Save a position after processing
@@ -841,10 +844,10 @@ its batch, and supply it as <code class="docutils literal notranslate"><span cla
 <span class="nb">print</span><span class="p">(</span><span class="n">watcher</span><span class="o">.</span><span class="n">end_reason</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>Inspect <code class="docutils literal notranslate"><span class="pre">end_reason</span></code> before restarting a watch. If it is <code class="docutils literal notranslate"><span class="pre">WatchEnd.REPLACED</span></code>, explicitly
-choose whether to read the replacement table without the old position. A deadline raises
-<code class="docutils literal notranslate"><span class="pre">TimeoutError</span></code>; task cancellation raises <code class="docutils literal notranslate"><span class="pre">asyncio.CancelledError</span></code>. Resume either from the
-last position saved after successful processing. Use an async context manager or await
+<p>Inspect <code class="docutils literal notranslate"><span class="pre">end_reason</span></code> before restarting a watch. If it is <code class="docutils literal notranslate"><span class="pre">WatchEnd.REPLACED</span></code>, the old position
+does not apply, so decide whether to start a new watch on the replacement table. A deadline
+raises <code class="docutils literal notranslate"><span class="pre">TimeoutError</span></code>, and task cancellation raises <code class="docutils literal notranslate"><span class="pre">asyncio.CancelledError</span></code>. In either
+case, resume from the last position saved after successful processing. Use an async context manager or await
 <code class="docutils literal notranslate"><span class="pre">aclose()</span></code> when stopping early so outstanding reads finish cleanup.</p>
 <p>Set <code class="docutils literal notranslate"><span class="pre">max_part_bytes</span></code> on the table to bound encoded parts and <code class="docutils literal notranslate"><span class="pre">max_batch_bytes</span></code> on the
 scan/watch to reject large decoded batches. See the <a class="reference internal" href="manifest-tables.html#asynchronous-reads"><span class="std std-ref">async reference</span></a>
@@ -877,9 +880,9 @@ the previous generation visible. If another writer publishes first, inspect its
 generation before retrying. For an unknown publication outcome, pass the error’s
 <code class="docutils literal notranslate"><span class="pre">recovery_token</span></code> to <code class="docutils literal notranslate"><span class="pre">table.recover</span></code>.</p>
 <p>Old generations keep their original parts, so compaction preserves pinned reads
-and uses additional storage. The replacement starts a new table identity. Take new watch
-checkpoints for the replacement. Producer retry keys from the old table belong
-to its original identity.</p>
+and uses additional storage. The replacement has a new table identity, so take new watch
+checkpoints for it. Producer retry keys from the old table apply only to the old
+identity.</p>
 </section>
 </section>
 

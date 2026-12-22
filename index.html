@@ -556,7 +556,7 @@
 <a class="reference external" href="https://pypi.python.org/pypi/fsspec-data"><img alt="PyPI" src="https://img.shields.io/pypi/v/fsspec-data.svg" /></a></p>
 <section id="start-here">
 <h2>Start here<a class="headerlink" href="#start-here" title="Link to this heading">¶</a></h2>
-<p>Open a source by URL and scan its Arrow record batches. A <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> selects columns, filters rows and skips matching rows.</p>
+<p>Open a source by URL and scan its Arrow record batches. A <code class="docutils literal notranslate"><span class="pre">ScanRequest</span></code> selects columns, filters rows, and can skip a number of the rows that match the filter.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span><span class="p">,</span> <span class="n">open_source</span>
 
 <span class="n">source</span><span class="p">,</span> <span class="n">path</span> <span class="o">=</span> <span class="n">open_source</span><span class="p">(</span><span class="s2">"file:///data/orders.parquet"</span><span class="p">)</span>
@@ -564,38 +564,35 @@
     <span class="nb">print</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">column</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
 </pre></div>
 </div>
-<p>Use <code class="docutils literal notranslate"><span class="pre">open_sink(url).open_writer(schema)</span></code> for positioned writes to a configured destination.
-Use <code class="docutils literal notranslate"><span class="pre">source.watch(path)</span></code> on a source with the watch facet to read new batches and save a resume position.
-The <a class="reference internal" href="docs/how-to-write-tables.html"><span class="std std-doc">table writer guide</span></a> and <a class="reference internal" href="docs/source-watches.html"><span class="std std-doc">watch reference</span></a> cover publication and recovery.</p>
+<p>For positioned table writes to a configured destination, use <code class="docutils literal notranslate"><span class="pre">open_sink(url).open_writer(schema)</span></code>.
+On a source with the watch facet, <code class="docutils literal notranslate"><span class="pre">source.watch(path)</span></code> reads new batches and saves a position from which to resume.
+Publication and recovery are covered in the <a class="reference internal" href="docs/how-to-write-tables.html"><span class="std std-doc">table writer guide</span></a> and the <a class="reference internal" href="docs/source-watches.html"><span class="std std-doc">watch reference</span></a>.</p>
 <p><a class="reference internal" href="docs/tutorial.html"><span class="std std-doc">Convert CSV identifiers to Parquet</span></a> walks through schema mapping and encoded output.</p>
 </section>
 <section id="how-to-guides">
 <h2>How-to guides<a class="headerlink" href="#how-to-guides" title="Link to this heading">¶</a></h2>
-<p>For application work, <a class="reference internal" href="docs/how-to-integrate.html"><span class="std std-doc">connect a batch producer or consumer</span></a>,
-<a class="reference internal" href="docs/how-to-chain-filesystems.html"><span class="std std-doc">convert a file through an fsspec chain</span></a>, or
-<a class="reference internal" href="docs/how-to-resolve-schemas.html"><span class="std std-doc">resolve schemas from files and registries</span></a>.
-<a class="reference internal" href="docs/how-to-write-tables.html"><span class="std std-doc">Write and read saved table versions</span></a> covers manifest-published
-Parquet tables, positioned writes, and recovery.
-<a class="reference internal" href="docs/how-to-read-partition-unions.html"><span class="std std-doc">Read partitions from live and archived tables</span></a> covers member selection and pinned reads.
-<a class="reference internal" href="docs/how-to-bind-sinks.html"><span class="std std-doc">Use a sink through a data view</span></a> connects configured table writers
-to logical source paths while preserving their backend options and receipts.
-<a class="reference internal" href="docs/how-to-use-native-views.html"><span class="std std-doc">Use data views from Rust</span></a> covers native rendering, registration, and sink writes.
-<a class="reference internal" href="docs/how-to-write-view-files.html"><span class="std std-doc">Write table files through a data view</span></a> covers file handles,
-append retries, and publication recovery.
-<a class="reference internal" href="docs/how-to-convert-resources.html"><span class="std std-doc">Convert Xarray and Zarr resources</span></a> covers native
-resource routes and converter registration.</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="docs/how-to-integrate.html"><span class="std std-doc">Connect a batch producer or consumer</span></a></p></li>
+<li><p><a class="reference internal" href="docs/how-to-chain-filesystems.html"><span class="std std-doc">Convert a file through an fsspec chain</span></a></p></li>
+<li><p><a class="reference internal" href="docs/how-to-resolve-schemas.html"><span class="std std-doc">Resolve schemas from files and registries</span></a></p></li>
+<li><p><a class="reference internal" href="docs/how-to-write-tables.html"><span class="std std-doc">Write and read saved table versions</span></a>: manifest-published Parquet tables, positioned writes, and recovery</p></li>
+<li><p><a class="reference internal" href="docs/how-to-read-partition-unions.html"><span class="std std-doc">Read partitions from live and archived tables</span></a>: member selection and pinned reads</p></li>
+<li><p><a class="reference internal" href="docs/how-to-bind-sinks.html"><span class="std std-doc">Use a sink through a data view</span></a>: connect configured table writers to logical source paths, keeping their backend options and receipts</p></li>
+<li><p><a class="reference internal" href="docs/how-to-use-native-views.html"><span class="std std-doc">Use data views from Rust</span></a>: native rendering, registration, and sink writes</p></li>
+<li><p><a class="reference internal" href="docs/how-to-write-view-files.html"><span class="std std-doc">Write table files through a data view</span></a>: file handles, append retries, and publication recovery</p></li>
+<li><p><a class="reference internal" href="docs/how-to-convert-resources.html"><span class="std std-doc">Convert Xarray and Zarr resources</span></a>: native resource routes and converter registration</p></li>
+</ul>
 </section>
 <section id="reference-and-explanation">
 <h2>Reference and explanation<a class="headerlink" href="#reference-and-explanation" title="Link to this heading">¶</a></h2>
-<p><a class="reference internal" href="docs/arrays.html"><span class="std std-doc">Array reference</span></a> describes native Zarr sources, dimension selection,
-and Arrow tensor and NumPy conversion.</p>
-<p>The <a class="reference internal" href="docs/api.html"><span class="std std-doc">interchange API reference</span></a> covers codecs, policies, limits, and
-planning. <a class="reference internal" href="docs/resources.html"><span class="std std-doc">Schema and converter reference</span></a> describes resolution
-and resource routes. Read <a class="reference internal" href="docs/explanation.html"><span class="std std-doc">Interchange design</span></a> for the
-boundaries between schemas, data, and consumers.
-For backend and plugin authors, the <a class="reference internal" href="docs/extensions.html"><span class="std std-doc">extension reference</span></a> lists
-registries, package entry points and provider hooks. The <a class="reference internal" href="docs/data-registry-c-abi.html"><span class="std std-doc">data registry C ABI</span></a>
-specifies handle ownership and Arrow interchange.</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="docs/arrays.html"><span class="std std-doc">Array reference</span></a>: native Zarr sources, dimension selection, and conversion to Arrow tensors and NumPy</p></li>
+<li><p><a class="reference internal" href="docs/api.html"><span class="std std-doc">Interchange API reference</span></a>: codecs, policies, limits, and planning</p></li>
+<li><p><a class="reference internal" href="docs/resources.html"><span class="std std-doc">Schema and converter reference</span></a>: schema resolution and resource routes</p></li>
+<li><p><a class="reference internal" href="docs/explanation.html"><span class="std std-doc">Interchange design</span></a>: the boundaries between schemas, data, and consumers</p></li>
+<li><p><a class="reference internal" href="docs/extensions.html"><span class="std std-doc">Extension reference</span></a>: registries, package entry points, and provider hooks for backend and plugin authors</p></li>
+<li><p><a class="reference internal" href="docs/data-registry-c-abi.html"><span class="std std-doc">Data registry C ABI</span></a>: handle ownership and Arrow interchange</p></li>
+</ul>
 </section>
 </section>
 
