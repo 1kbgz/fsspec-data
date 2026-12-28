@@ -44,11 +44,14 @@ def test_registry_precedence_and_replacement(monkeypatch):
         assert registry.storage_options_type("file-rs") is None
 
 
-def test_only_sources_fall_back_to_filesystems():
+def test_only_sources_fall_back_to_filesystems(monkeypatch):
     sources = DataSourceRegistry(discover_entry_points=False)
     sinks = DataSinkRegistry(discover_entry_points=False)
-    assert sources.storage_options_type("file-rs") is LocalFileSystem.storage_options_type
-    assert sources.storage_options_type("local-rs") is LocalFileSystem.storage_options_type
+    monkeypatch.setattr(LocalFileSystem, "storage_options_type", None, raising=False)
+    assert sources.storage_options_type("file-rs") is None
+    monkeypatch.setattr(LocalFileSystem, "storage_options_type", ExampleOptions, raising=False)
+    assert sources.storage_options_type("file-rs") is ExampleOptions
+    assert sources.storage_options_type("local-rs") is ExampleOptions
     assert sinks.storage_options_type("file-rs") is None
     assert sources.storage_options_type("unregistered-backend") is None
 
