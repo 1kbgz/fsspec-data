@@ -2,11 +2,48 @@
 
 import ctypes
 import json
+import subprocess
+import sys
 from uuid import uuid4
 
 import pyarrow as pa
 
-from fsspec_data import DataSource, Facet, Node, ScanRequest, open_source, register_source
+from fsspec_data import DEFAULT_SINKS, DEFAULT_SOURCES, DataSource, Facet, Node, ScanRequest, open_source, register_source
+
+
+def test_storage_options_discovery_across_native_factories(extension, legacy_extension):
+    assert DEFAULT_SOURCES.storage_options_type("options-fixture") is None
+    assert DEFAULT_SOURCES.storage_options_schema(" OPTIONS-FIXTURE ") == {
+        "type": "object",
+        "properties": {"token": {"type": "string", "writeOnly": True}},
+    }
+    assert DEFAULT_SINKS.storage_options_schema("options-fixture") == {
+        "type": "object",
+        "properties": {"layout": {"type": "object"}},
+    }
+    assert DEFAULT_SOURCES.storage_options_schema("legacy-rust-fixture") is None
+    assert extension.fixture_replace(b"options-fixture") == 0
+    assert DEFAULT_SOURCES.storage_options_schema("options-fixture") is None
+    assert DEFAULT_SINKS.storage_options_schema("options-fixture") is not None
+
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import ctypes
+import sys
+
+new, old = map(ctypes.CDLL, sys.argv[1:])
+old.legacy_registry.restype = ctypes.c_void_p
+new.fixture_storage_options.argtypes = [ctypes.c_void_p]
+assert new.fixture_storage_options(old.legacy_registry()) == 0
+""",
+            extension._name,
+            legacy_extension._name,
+        ],
+        check=True,
+    )
 
 
 def test_rust_only_provider_visible_to_python(extension):

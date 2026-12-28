@@ -6,12 +6,32 @@ import asyncio
 import math
 from collections.abc import Mapping, Sequence
 from contextlib import suppress
+from dataclasses import field
 from types import TracebackType
 from typing import Self
 
+from ._storage_options import Options, options_model, require_type, validate_native_options
 from .async_scan import AsyncDecodedBatchStream, _open_scan, _rust, _s3_options
 from .describe import DataSource
 from .scan import ScanRequest, _normalize_request
+
+
+@options_model
+class S3ParquetSourceOptions(Options):
+    """Select a bucket and configure the retained S3 client and range cache."""
+
+    bucket: str
+    storage_options: Mapping[str, str | bool | int | float] | None = field(default=None, repr=False)
+    cache_bytes: int = 64 * 1024 * 1024
+
+    def __post_init__(self):
+        require_type("bucket", self.bucket, str)
+        if not self.bucket or "/" in self.bucket:
+            raise ValueError("expected one nonempty bucket name")
+        validate_native_options(self.storage_options)
+        require_type("cache_bytes", self.cache_bytes, int)
+        if self.cache_bytes < 0:
+            raise ValueError("cache_bytes must be nonnegative")
 
 
 class S3ParquetSource(DataSource):
@@ -22,6 +42,8 @@ class S3ParquetSource(DataSource):
     effective authorization; requests within this source retain its initial client.
     ``cache_bytes`` bounds pending and retained shared ranges; zero disables the cache.
     """
+
+    storage_options_type = S3ParquetSourceOptions
 
     def __init__(
         self, bucket: str, *, storage_options: Mapping[str, str | bool | int | float] | None = None, cache_bytes: int = 64 * 1024 * 1024

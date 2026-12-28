@@ -12,6 +12,13 @@ use std::{
     sync::Arc,
 };
 
+#[no_mangle]
+pub extern "C" fn legacy_registry() -> *const Handle {
+    static REGISTRY: std::sync::LazyLock<Handle> =
+        std::sync::LazyLock::new(fsspec_data::registry_abi::export_registry);
+    &*REGISTRY
+}
+
 struct Rows(RecordBatch);
 impl DataSource for Rows {
     fn describe(&self, path: &str) -> Result<Node> {

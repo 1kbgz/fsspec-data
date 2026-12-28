@@ -94,6 +94,17 @@ converters and renderers. It checks explicit registrations without discovery.
 For schema providers and converters, `"builtin": true` registers a fallback that
 explicit entries and discovered providers can override.
 
+To discover a factory's connection schema, call `SOURCES` with
+`{"capabilities":true}`. If the owner returns `{"storage_options_schema":1}`,
+call `STORAGE_OPTIONS_SCHEMA` (124) with `[kind, protocol]`. The response is a
+JSON Schema string or `null`. The query follows factory lookup precedence,
+including lazy discovery. A legacy owner returns the usual source protocol list.
+
+A factory can publish its schema by adding
+`"storage_options_schema":{"version":1,"schema":"..."}` to
+`REGISTER_SOURCE` or `REGISTER_SINK`. `schema` is a JSON-encoded string.
+Legacy owners ignore the extra registration field.
+
 | Handle         | Operation                          | JSON arguments        | Success output                                        |
 | -------------- | ---------------------------------- | --------------------- | ----------------------------------------------------- |
 | Registry       | `REGISTER_SOURCE`, `REGISTER_SINK` | `protocol`, `replace` | Null. The registry retains the borrowed factory child |

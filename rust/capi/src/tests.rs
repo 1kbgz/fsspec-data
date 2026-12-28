@@ -5,6 +5,24 @@ use fsspec as _;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 
+struct Connected;
+impl DataSourceFactory for Connected {
+    fn open(&self, _: &str, _: &BTreeMap<String, String>) -> Result<OpenedSource> {
+        panic!("metadata lookup must not open a source")
+    }
+    fn storage_options_schema(&self) -> Option<&str> {
+        Some(r#"{"title":"HostSource","type":"object"}"#)
+    }
+}
+impl DataSinkFactory for Connected {
+    fn open(&self, _: &str, _: &BTreeMap<String, String>) -> Result<RegisteredSink> {
+        panic!("metadata lookup must not open a sink")
+    }
+    fn storage_options_schema(&self) -> Option<&str> {
+        Some(r#"{"title":"HostSink","type":"object"}"#)
+    }
+}
+
 struct Export(&'static str);
 impl Converter for Export {
     fn source_type(&self) -> &str {
@@ -41,8 +59,10 @@ fn linked_registry_preserves_factories_and_discovers_fallbacks() -> Result<()> {
     };
     register_source("original", source, false)?;
     register_sink("original", sink, false)?;
-    assert_eq!(abi::protocols("source")?, ["original"]);
-    assert_eq!(abi::protocols("sink")?, ["original"]);
+    register_source("connected", Connected, false)?;
+    register_sink("connected", Connected, false)?;
+    assert_eq!(abi::protocols("source")?, ["connected", "original"]);
+    assert_eq!(abi::protocols("sink")?, ["connected", "original"]);
     assert!(abi::local_source_factory("original")?.is_some());
     assert!(abi::local_sink_factory("original")?.is_some());
     assert!(abi::protocols("unknown").is_err());
@@ -79,6 +99,12 @@ fn linked_registry_preserves_factories_and_discovers_fallbacks() -> Result<()> {
     assert!(fsspec_data_sys::use_shared_registry().is_err());
     abi::set_discovery(loader)?;
 
+    assert!(abi::storage_options_schema("source", " CONNECTED ")?
+        .unwrap()
+        .contains("HostSource"));
+    assert!(abi::storage_options_schema("sink", "connected")?
+        .unwrap()
+        .contains("HostSink"));
     assert!(abi::local_source_factory("missing")?.is_none());
     assert!(abi::local_sink_factory("missing")?.is_none());
     assert!(abi::local_source_factory("original")?.is_some());
@@ -87,8 +113,8 @@ fn linked_registry_preserves_factories_and_discovers_fallbacks() -> Result<()> {
     register_sink("original", sink, true)?;
     assert!(abi::local_source_factory("original")?.is_some());
     assert!(abi::local_sink_factory("original")?.is_some());
-    assert_eq!(abi::protocols("source")?, ["original"]);
-    assert_eq!(abi::protocols("sink")?, ["original"]);
+    assert_eq!(abi::protocols("source")?, ["connected", "original"]);
+    assert_eq!(abi::protocols("sink")?, ["connected", "original"]);
 
     let converter: Arc<dyn Converter> = Arc::new(Export("dataset"));
     DEFAULT_SCHEMA_RESOLVERS.register_builtin_provider("custom", provider.clone())?;

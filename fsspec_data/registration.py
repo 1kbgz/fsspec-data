@@ -10,6 +10,7 @@ import threading
 from collections.abc import Callable, Mapping
 from typing import Any, ClassVar
 
+from fsspec import get_filesystem_class
 from fsspec.core import url_to_fs
 
 from .describe import DataSource, FileDataSource, Node
@@ -114,10 +115,44 @@ class _FactoryRegistry:
             raise TypeError("options must be a mapping")
         return dict(options or {})
 
+    def storage_options_type(self, protocol: str) -> type | None:
+        """Discover the selected factory's Python option model without opening it."""
+        protocol = _protocol(protocol)
+        factory = self._load(protocol)
+        if factory is not None:
+            lookup = getattr(factory, "storage_options_type_for_protocol", None)
+            if lookup is not None:
+                return lookup(protocol)
+            return getattr(factory, "storage_options_type", None)
+        if self._shared and protocol in _rust.data_protocols(self._kind):
+            return None
+        return self._fallback_storage_options_type(protocol)
+
+    def _fallback_storage_options_type(self, protocol: str) -> type | None:
+        return None
+
+    def storage_options_schema(self, protocol: str) -> dict | bool | None:
+        """Discover a schema advertised by the shared native registry."""
+        protocol = _protocol(protocol)
+        if not self._shared:
+            return None
+        lookup = getattr(_rust, "data_storage_options_schema", None)
+        schema = lookup(self._kind, protocol) if lookup is not None else None
+        return json.loads(schema) if schema is not None else None
+
 
 class DataSourceRegistry(_FactoryRegistry):
     entry_point_group = SOURCE_ENTRY_POINT_GROUP
     _kind = "source"
+
+    def _fallback_storage_options_type(self, protocol: str) -> type | None:
+        try:
+            filesystem = get_filesystem_class(protocol)
+        except ValueError as exc:
+            if str(exc) != f"Protocol not known: {protocol}":
+                raise
+            return None
+        return getattr(filesystem, "storage_options_type", None)
 
     def open(self, url: str, *, options: Mapping[str, Any] | None = None) -> tuple[DataSource, str]:
         protocol = _url_protocol(url)

@@ -467,3 +467,45 @@ fn async_array_drain_waits_for_blocking_provider() -> Result<()> {
     );
     Ok(())
 }
+#[test]
+fn connection_schema_discovery_uses_the_selected_factory() -> Result<()> {
+    struct Metadata;
+    impl DataSourceFactory for Metadata {
+        fn open(&self, _: &str, _: &FsOptions) -> Result<OpenedSource> {
+            panic!("metadata lookup must not open the source")
+        }
+        fn storage_options_schema(&self) -> Option<&str> {
+            Some(r#"{"type":"object","properties":{"token":{"type":"string","writeOnly":true}}}"#)
+        }
+    }
+    impl DataSinkFactory for Metadata {
+        fn open(&self, _: &str, _: &FsOptions) -> Result<RegisteredSink> {
+            panic!("metadata lookup must not open the sink")
+        }
+        fn storage_options_schema(&self) -> Option<&str> {
+            Some(r#"{"type":"object","properties":{"layout":{"type":"object"}}}"#)
+        }
+    }
+    let sources = DataSourceRegistry::new();
+    sources.set_discovery(Arc::new(|_| Ok(())));
+    sources.register("custom", Metadata, false)?;
+    assert!(sources
+        .storage_options_schema("CUSTOM")?
+        .unwrap()
+        .contains("writeOnly"));
+    assert!(sources.storage_options_schema("missing")?.is_none());
+    sources.register(
+        "custom",
+        |_: &str, _: &FsOptions| -> Result<OpenedSource> { unreachable!() },
+        true,
+    )?;
+    assert!(sources.storage_options_schema("custom")?.is_none());
+    let sinks = DataSinkRegistry::new();
+    sinks.register("custom", Metadata, false)?;
+    assert!(sinks
+        .storage_options_schema("custom")?
+        .unwrap()
+        .contains("layout"));
+    assert!(sinks.storage_options_schema("file")?.is_none());
+    Ok(())
+}

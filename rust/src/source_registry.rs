@@ -14,6 +14,11 @@ pub type OpenedSource = (Arc<dyn DataSource>, String);
 pub trait DataSourceFactory: Send + Sync + std::any::Any {
     /// Resolve the complete URL without discarding authority or connection options.
     fn open(&self, url: &str, options: &FsOptions) -> Result<OpenedSource>;
+
+    /// JSON Schema for connection options before conversion to string-valued `FsOptions`.
+    fn storage_options_schema(&self) -> Option<&str> {
+        None
+    }
 }
 
 impl<F> DataSourceFactory for F
@@ -106,14 +111,20 @@ impl DataSourceRegistry {
         open_resolved(self.resolve_factory(url)?, url, options)
     }
 
+    /// Inspect the selected source factory, including lazy registrations.
+    pub fn storage_options_schema(&self, protocol: &str) -> Result<Option<String>> {
+        Ok(self
+            .discover_factory(protocol)?
+            .and_then(|factory| factory.storage_options_schema().map(str::to_owned)))
+    }
+
     pub(crate) fn resolve_factory(&self, url: &str) -> Result<Option<Arc<dyn DataSourceFactory>>> {
-        let protocol = protocol_from_url(url)?;
-        let mut factory = self
-            .factories
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .get(&protocol)
-            .cloned();
+        self.discover_factory(&protocol_from_url(url)?)
+    }
+
+    fn discover_factory(&self, protocol: &str) -> Result<Option<Arc<dyn DataSourceFactory>>> {
+        let protocol = normalize_protocol(protocol)?;
+        let mut factory = self.factory(&protocol)?;
         if factory.is_none() {
             let discover = self
                 .discover
@@ -122,12 +133,7 @@ impl DataSourceRegistry {
                 .clone();
             if let Some(discover) = discover {
                 discover(&protocol)?;
-                factory = self
-                    .factories
-                    .read()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .get(&protocol)
-                    .cloned();
+                factory = self.factory(&protocol)?;
             }
         }
         Ok(factory)

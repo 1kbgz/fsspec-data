@@ -203,6 +203,11 @@ where
 
 pub trait DataSinkFactory: Send + Sync + std::any::Any {
     fn open(&self, url: &str, options: &FsOptions) -> Result<RegisteredSink>;
+
+    /// JSON Schema for connection options, independent of writer options and data schema.
+    fn storage_options_schema(&self) -> Option<&str> {
+        None
+    }
 }
 impl<F> DataSinkFactory for F
 where
@@ -281,12 +286,23 @@ impl DataSinkRegistry {
     }
     pub fn open(&self, url: &str, options: &FsOptions) -> Result<RegisteredSink> {
         let protocol = protocol_from_url(url)?;
-        if !self
-            .factories
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .contains_key(&protocol)
-        {
+        let factory = self.discover_factory(&protocol)?.ok_or_else(|| {
+            FsError::NotSupported(format!("no data sink registered for {protocol:?}"))
+        })?;
+        factory.open(url, options)
+    }
+
+    /// Inspect the selected sink factory, including lazy registrations.
+    pub fn storage_options_schema(&self, protocol: &str) -> Result<Option<String>> {
+        Ok(self
+            .discover_factory(protocol)?
+            .and_then(|factory| factory.storage_options_schema().map(str::to_owned)))
+    }
+
+    fn discover_factory(&self, protocol: &str) -> Result<Option<Arc<dyn DataSinkFactory>>> {
+        let protocol = normalize_protocol(protocol)?;
+        let mut factory = self.factory(&protocol)?;
+        if factory.is_none() {
             let discover = self
                 .discover
                 .read()
@@ -294,18 +310,10 @@ impl DataSinkRegistry {
                 .clone();
             if let Some(discover) = discover {
                 discover(&protocol)?;
+                factory = self.factory(&protocol)?;
             }
         }
-        let factory = self
-            .factories
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .get(&protocol)
-            .cloned()
-            .ok_or_else(|| {
-                FsError::NotSupported(format!("no data sink registered for {protocol:?}"))
-            })?;
-        factory.open(url, options)
+        Ok(factory)
     }
 }
 

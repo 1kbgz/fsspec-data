@@ -10,15 +10,18 @@ import shutil
 import tempfile
 import threading
 from bisect import bisect_left
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from functools import wraps
 from pathlib import Path
+from sys import maxsize
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
 import pyarrow as pa
 from fsspec.implementations.local import LocalFileSystem
 
+from ._storage_options import Options, optional_type, options_model, require_type, validate_native_options
 from ._zarr_objects import PinnedZarrFiles, upload_stage
 from .arrays import ArrayBlock, ArrayInfo, ZarrDataSource
 from .describe import DataSource, Facet, FileDataSource, Node
@@ -28,6 +31,93 @@ from .tables import ManifestTable, SinkOptions
 _LAYOUT = b"fsspec_data.growing_zarr.v1"
 _DIGEST_BYTES = hashlib.sha256().digest_size
 _OFFSET_BYTES = 4  # Arrow binary offsets are int32.
+
+
+def _is_s3_root(root, storage_options):
+    if root.startswith("s3://"):
+        parts = urlsplit(root)
+        if not parts.netloc or parts.query or parts.fragment:
+            raise ValueError("expected an S3 bucket and optional prefix")
+        return True
+    if "://" in root or storage_options:
+        raise ValueError("expected a local path or s3:// URL")
+    return False
+
+
+@options_model
+class GrowingZarrOptions(Options):
+    """Select a local directory or an S3 URL with its native storage options."""
+
+    root: str | os.PathLike[str]
+    storage_options: Mapping[str, str | bool | int | float] | None = field(default=None, repr=False)
+
+    def __post_init__(self):
+        require_type("root", self.root, (str, os.PathLike))
+        validate_native_options(self.storage_options)
+        _is_s3_root(os.fspath(self.root), self.storage_options)
+
+
+@options_model
+class LocalGrowingZarrSourceOptions(Options):
+    """The local source takes its directory from the URL."""
+
+
+@options_model
+class S3GrowingZarrSourceOptions(Options):
+    """Native S3 connection fields. The URL supplies the bucket and prefix."""
+
+    key: str | None = field(default=None, repr=False, metadata={"json_schema_extra": {"writeOnly": True}})
+    secret: str | None = field(default=None, repr=False, metadata={"json_schema_extra": {"writeOnly": True}})
+    token: str | None = field(default=None, repr=False, metadata={"json_schema_extra": {"writeOnly": True}})
+    profile: str | None = None
+    endpoint_url: str | None = None
+    region: str | None = None
+    anon: bool = False
+    virtual_hosted_style_request: bool = False
+    connect_timeout: float | None = None
+    request_timeout: float | None = None
+    max_retries: int | None = None
+    conditional_multipart: bool | None = None
+
+    def __post_init__(self):
+        for name in ("key", "secret", "token", "profile", "endpoint_url", "region"):
+            optional_type(name, getattr(self, name), str)
+        require_type("anon", self.anon, bool)
+        require_type("virtual_hosted_style_request", self.virtual_hosted_style_request, bool)
+        optional_type("conditional_multipart", self.conditional_multipart, bool)
+        optional_type("max_retries", self.max_retries, int)
+        if self.max_retries is not None and not 0 <= self.max_retries <= 2 * maxsize + 1:
+            raise ValueError("max_retries must fit in usize")
+        for name in ("connect_timeout", "request_timeout"):
+            value = getattr(self, name)
+            if value is not None and (isinstance(value, bool) or not isinstance(value, (float, int)) or not 0.5e-9 <= value < 2**64):
+                raise ValueError(f"{name} must be representable as a positive duration")
+        credentials = any(value is not None for value in (self.key, self.secret, self.token))
+        if self.profile is not None and (not self.profile.strip() or self.anon or credentials):
+            raise ValueError("profile must be nonempty and cannot be combined with anonymous or static credentials")
+        if not self.anon and credentials and (self.key is None or self.secret is None):
+            raise ValueError("S3 credentials require both key and secret")
+
+
+@options_model
+class LocalGrowingZarrSinkOptions(Options):
+    """Use an explicit array layout or infer it from an existing publication."""
+
+    layout: Mapping[str, object] | str | None = None
+
+    def __post_init__(self):
+        optional_type("layout", self.layout, (Mapping, str))
+
+
+@options_model
+class S3GrowingZarrSinkOptions(S3GrowingZarrSourceOptions):
+    """S3 connection fields and an optional layout for a growing Zarr sink."""
+
+    layout: Mapping[str, object] | str | None = None
+
+    def __post_init__(self):
+        super().__post_init__()
+        optional_type("layout", self.layout, (Mapping, str))
 
 
 def _schema(info):
@@ -104,18 +194,15 @@ def _chunk_indices(rows, chunk):
 class GrowingZarr(DataSource):
     """Local or S3 Zarr generations published by a create-if-absent manifest."""
 
+    storage_options_type = GrowingZarrOptions
+
     def __init__(self, root, *, storage_options=None):
         root = os.fspath(root)
-        self._s3 = root.startswith("s3://")
+        self._s3 = _is_s3_root(root, storage_options)
         if self._s3:
-            parts = urlsplit(root)
-            if not parts.netloc or parts.query or parts.fragment:
-                raise ValueError("expected an S3 bucket and optional prefix")
             self.root = root.rstrip("/")
             journal = self.root + "/journal"
         else:
-            if "://" in root or storage_options:
-                raise ValueError("expected a local path or s3:// URL")
             self.root = Path(root).resolve()
             journal = self.root / "journal"
         self._journal = ManifestTable(journal, storage_options=storage_options)
@@ -309,15 +396,29 @@ def source_from_url(url, options):
     return _dataset_from_url(url), "value"
 
 
+def _source_options_type(protocol):
+    return {"growing-zarr": LocalGrowingZarrSourceOptions, "growing-zarr+s3": S3GrowingZarrSourceOptions}.get(protocol)
+
+
+source_from_url.storage_options_type_for_protocol = _source_options_type
+
+
 def sink_from_url(url, options):
     remote = url.startswith("growing-zarr+s3://")
     if not remote and options.keys() - {"layout"}:
         raise ValueError("growing-zarr sinks accept only the layout option")
     dataset = _dataset_from_url(url, {k: v for k, v in options.items() if k != "layout"})
-    if "layout" not in options:
+    layout = options.get("layout")
+    if layout is None:
         return dataset.sink(dataset.snapshot().layout)
-    layout = options["layout"]
     return dataset.sink(ArrayInfo(**(json.loads(layout) if isinstance(layout, str) else layout)))
+
+
+def _sink_options_type(protocol):
+    return {"growing-zarr": LocalGrowingZarrSinkOptions, "growing-zarr+s3": S3GrowingZarrSinkOptions}.get(protocol)
+
+
+sink_from_url.storage_options_type_for_protocol = _sink_options_type
 
 
 def _coordinate_bytes(values):
