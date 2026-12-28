@@ -12,7 +12,7 @@ from fsspec import AbstractFileSystem, filesystem
 from fsspec.core import url_to_fs
 from fsspec.implementations.chained import ChainedFileSystem
 
-from ._storage_options import Options, optional_type, options_model, require_type
+from ._storage_options import Live, Options, optional_type, options_model, require_type
 from .describe import DataSource, Facet, FileDataSource, Node
 from .interchange import DEFAULT_REGISTRY, SchemaPolicy, plan_schema
 from .renderers import DEFAULT_VIEW_RENDERERS, ViewRendererRegistry
@@ -35,6 +35,8 @@ _FORMS = {
     "schema": {"json"},
     "index": {"json"},
 }
+
+_ViewSchemaInput = Live[pa.Schema] | SchemaRef | str | Mapping[str, Any] | Sequence[Mapping[str, Any]] | None
 
 
 def _valid_form(facet, form, renderers):
@@ -70,12 +72,12 @@ class DataViewFileSystemOptions(Options):
     fo: str | PathLike[str] = ""
     target_protocol: str | None = None
     target_options: Mapping[str, Any] | None = field(default=None, repr=False)
-    fs: AbstractFileSystem | None = field(default=None, repr=False)
-    source: DataSource | None = field(default=None, repr=False)
+    fs: Live[AbstractFileSystem] | None = field(default=None, repr=False)
+    source: Live[DataSource] | None = field(default=None, repr=False)
     mapping: Mapping[str, Sequence[str]] | None = None
-    renderers: ViewRendererRegistry | None = None
-    provided_schema: SchemaInput = field(default=None, repr=False)
-    requested_schema: SchemaInput = field(default=None, repr=False)
+    renderers: Live[ViewRendererRegistry] | None = None
+    provided_schema: _ViewSchemaInput = field(default=None, repr=False)
+    requested_schema: _ViewSchemaInput = field(default=None, repr=False)
     schema_policy: SchemaPolicy | str = SchemaPolicy.EXACT
     renames: Mapping[str, str] | None = None
     defaults: Mapping[str, Any] | None = None
@@ -106,6 +108,7 @@ class DataViewFileSystemOptions(Options):
         if self.mapping is not None:
             for forms in self.mapping.values():
                 _require_strings("mapping forms", forms)
+            _validate_mapping(self.mapping, DEFAULT_VIEW_RENDERERS if self.renderers is None else self.renderers)
         for name in ("provided_schema", "requested_schema"):
             optional_type(name, getattr(self, name), (pa.Schema, SchemaRef, str, Mapping, Sequence))
         if self.drop is not None:
@@ -169,29 +172,8 @@ class DataViewFileSystem(ChainedFileSystem):
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
-        renderers = DEFAULT_VIEW_RENDERERS if renderers is None else renderers
-        if isinstance(mapping, Mapping):
-            mapping = _validate_mapping(mapping, renderers)
-        DataViewFileSystemOptions(
-            fo=fo,
-            target_protocol=target_protocol,
-            target_options=target_options,
-            fs=fs,
-            source=source,
-            mapping=mapping,
-            renderers=renderers,
-            provided_schema=provided_schema,
-            requested_schema=requested_schema,
-            schema_policy=schema_policy,
-            renames=renames,
-            defaults=defaults,
-            drop=drop,
-            casts=casts,
-            batch_size=batch_size,
-            row_limit=row_limit,
-            byte_limit=byte_limit,
-            spool_max_size=spool_max_size,
-        )
+        if sum(value is not None for value in (fs, target_protocol, source)) > 1:
+            raise ValueError("provide only one of fs, target_protocol, and source")
         if source is None:
             if fs is None:
                 if target_protocol is None:
@@ -203,8 +185,8 @@ class DataViewFileSystem(ChainedFileSystem):
         self.fs = fs
         self.source = source
         self.root = fo
-        self.renderers = renderers
-        self.mapping = _validate_mapping(DEFAULT_MAPPING, renderers) if mapping is None else mapping
+        self.renderers = DEFAULT_VIEW_RENDERERS if renderers is None else renderers
+        self.mapping = _validate_mapping(DEFAULT_MAPPING if mapping is None else mapping, self.renderers)
         self.provided_schema = normalize_schema(provided_schema)
         self.requested_schema = normalize_schema(requested_schema)
         self.schema_policy = SchemaPolicy(schema_policy)

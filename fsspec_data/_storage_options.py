@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import dataclass_transform
+from typing import Annotated, TypeVar, dataclass_transform
 
 try:
     import pydantic
@@ -12,6 +12,15 @@ except ModuleNotFoundError as exc:
     pydantic = None
 
 _PYDANTIC_V2 = pydantic is not None and pydantic.VERSION.startswith("2.")
+_T = TypeVar("_T")
+
+if _PYDANTIC_V2:
+    from pydantic import WithJsonSchema
+
+    # A live handle is valid in Python but has no JSON representation.
+    Live = Annotated[_T, WithJsonSchema({"not": {}, "description": "Supply a live Python object."})]
+else:
+    Live = Annotated[_T, "Supply a live Python object."]
 
 
 @dataclass_transform(frozen_default=True, kw_only_default=True, field_specifiers=(field,))

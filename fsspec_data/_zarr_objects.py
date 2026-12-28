@@ -11,7 +11,7 @@ from pathlib import PurePosixPath
 
 from fsspec import AbstractFileSystem
 
-from ._storage_options import Options, options_model, require_type
+from ._storage_options import Live, Options, options_model, require_type
 
 _INDEX_LIMIT = 8 * 1024 * 1024
 _PAGE_TARGET = 256 * 1024
@@ -21,7 +21,7 @@ _PAGE_TARGET = 256 * 1024
 class PinnedZarrFilesOptions(Options):
     """Identify a published Zarr generation using an existing native handle."""
 
-    native: object = field(repr=False)
+    native: Live[object] = field(repr=False)
     generation: int
     publication: str
 

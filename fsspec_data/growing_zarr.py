@@ -33,6 +33,17 @@ _DIGEST_BYTES = hashlib.sha256().digest_size
 _OFFSET_BYTES = 4  # Arrow binary offsets are int32.
 
 
+def _is_s3_root(root, storage_options):
+    if root.startswith("s3://"):
+        parts = urlsplit(root)
+        if not parts.netloc or parts.query or parts.fragment:
+            raise ValueError("expected an S3 bucket and optional prefix")
+        return True
+    if "://" in root or storage_options:
+        raise ValueError("expected a local path or s3:// URL")
+    return False
+
+
 @options_model
 class GrowingZarrOptions(Options):
     """Select a local directory or an S3 URL with its native storage options."""
@@ -43,8 +54,7 @@ class GrowingZarrOptions(Options):
     def __post_init__(self):
         require_type("root", self.root, (str, os.PathLike))
         validate_native_options(self.storage_options)
-        if not os.fspath(self.root).startswith("s3://") and self.storage_options:
-            raise ValueError("local growing Zarr takes no storage options")
+        _is_s3_root(os.fspath(self.root), self.storage_options)
 
 
 @options_model
@@ -188,16 +198,11 @@ class GrowingZarr(DataSource):
 
     def __init__(self, root, *, storage_options=None):
         root = os.fspath(root)
-        self._s3 = root.startswith("s3://")
+        self._s3 = _is_s3_root(root, storage_options)
         if self._s3:
-            parts = urlsplit(root)
-            if not parts.netloc or parts.query or parts.fragment:
-                raise ValueError("expected an S3 bucket and optional prefix")
             self.root = root.rstrip("/")
             journal = self.root + "/journal"
         else:
-            if "://" in root or storage_options:
-                raise ValueError("expected a local path or s3:// URL")
             self.root = Path(root).resolve()
             journal = self.root / "journal"
         self._journal = ManifestTable(journal, storage_options=storage_options)
@@ -403,9 +408,9 @@ def sink_from_url(url, options):
     if not remote and options.keys() - {"layout"}:
         raise ValueError("growing-zarr sinks accept only the layout option")
     dataset = _dataset_from_url(url, {k: v for k, v in options.items() if k != "layout"})
-    if "layout" not in options:
+    layout = options.get("layout")
+    if layout is None:
         return dataset.sink(dataset.snapshot().layout)
-    layout = options["layout"]
     return dataset.sink(ArrayInfo(**(json.loads(layout) if isinstance(layout, str) else layout)))
 
 

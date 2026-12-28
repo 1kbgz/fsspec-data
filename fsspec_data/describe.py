@@ -17,7 +17,7 @@ from typing import Any, BinaryIO, ClassVar
 import pyarrow as pa
 from fsspec import AbstractFileSystem
 
-from ._storage_options import Options, options_model, require_type
+from ._storage_options import Live, Options, options_model, require_type
 from .async_scan import AsyncDecodedBatchStream, scan_parquet_async
 from .interchange import DEFAULT_REGISTRY, DataFormat, DecodedBatchStream, _rust
 from .scan import ScanRequest, _normalize_request
@@ -251,7 +251,7 @@ class DataSource:
 class FileDataSourceOptions(Options):
     """Wrap an existing filesystem. Sample size limits schema inference."""
 
-    fs: AbstractFileSystem = field(repr=False)
+    fs: Live[AbstractFileSystem] = field(repr=False)
     sample_size: int = 1024 * 1024
 
     def __post_init__(self):

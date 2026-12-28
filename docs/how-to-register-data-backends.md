@@ -29,6 +29,44 @@ The Kafka sink uses a logical topic URL, without a partition, window, or encodin
 suffix. Its data and metadata topics must satisfy the Kafka sink's existing setup
 requirements. Source URLs retain the filesystem's partition and window syntax.
 
+## Inspect connection options before opening
+
+Ask the source or sink registry for the model for a protocol. Lookup can import
+an entry point but does not open the connection. `None` means the selected
+provider has no Python model. An empty dataclass means it takes no connection
+options.
+
+```python
+from dataclasses import fields
+
+from fsspec_data import DEFAULT_SINKS, DEFAULT_SOURCES
+
+source_model = DEFAULT_SOURCES.storage_options_type("growing-zarr")
+if source_model is not None:
+    assert fields(source_model) == ()
+
+options = {"anon": True, "region": "us-east-1"}
+sink_model = DEFAULT_SINKS.storage_options_type("growing-zarr+s3")
+if sink_model is not None:
+    assert "layout" in {field.name for field in fields(sink_model)}
+    sink_model(**options)
+```
+
+Pass the original `options` dictionary to `open_sink` or `open_source`. Omit
+settings you want the provider to choose. Omit `layout` or pass `None` from
+Python to read it from an existing publication. The S3 model uses
+Python booleans and numbers. Native S3 factories also accept their existing
+string forms, such as `"true"` for `anon` and `"0"` for `max_retries`.
+
+With Pydantic v2 installed, `TypeAdapter(model).json_schema()` returns JSON
+Schema for a model. Fields such as an already-open filesystem still require a
+Python object. Without Pydantic, the dataclasses validate options in Python.
+
+Explicit registrations take precedence over entry points, including when an
+explicit factory supplies no model. `replace=True` makes the replacement's
+metadata visible. Only an unregistered source falls back to the filesystem
+class's option model.
+
 ## Register Python factories
 
 A source factory receives the complete URL and a connection-options dictionary. It
@@ -56,6 +94,11 @@ register_sink("records", sink_factory)
 Use `replace=True` to replace an existing registration. For an isolated registry,
 construct `DataSourceRegistry()` or `DataSinkRegistry()` and call its `register` and
 `open` methods. Set `discover_entry_points=False` to disable package discovery.
+
+To publish a model, set `factory.storage_options_type` to its dataclass. If the
+same factory serves protocols with different options, set
+`factory.storage_options_type_for_protocol` to a callable that takes a protocol
+and returns the corresponding dataclass or `None`.
 
 ## Publish package entry points
 
@@ -104,6 +147,54 @@ callback converts a JSON document to the backend's typed writer options before
 opening a writer. Batch and publication receipts must implement `Serialize`.
 `RegisteredWriter::recovery_token()` returns a serialization result, while backend
 APIs keep their original token types.
+
+## Inspect a Rust factory's connection options
+
+Implement `storage_options_schema` on a factory to publish a JSON Schema.
+`DataSourceRegistry::storage_options_schema` and
+`DataSinkRegistry::storage_options_schema` return `Ok(None)` when no schema is
+available. Discovery follows registry precedence and does not call `open`.
+
+```rust
+use std::sync::Arc;
+use fsspec_data::{DataSource, DataSourceFactory, DataSourceRegistry, FileDataSource, OpenedSource};
+use fsspec_rs::{FsOptions, MemoryFs};
+
+fn open_records(_url: &str, _options: &FsOptions) -> fsspec_data::Result<OpenedSource> {
+    let source = FileDataSource::new(Arc::new(MemoryFs::new()));
+    Ok((Arc::new(source) as Arc<dyn DataSource>, "rows.csv".into()))
+}
+
+struct Records;
+
+impl DataSourceFactory for Records {
+    fn open(&self, url: &str, options: &FsOptions) -> fsspec_data::Result<OpenedSource> {
+        open_records(url, options)
+    }
+
+    fn storage_options_schema(&self) -> Option<&str> {
+        Some(r#"{"type":"object","additionalProperties":false}"#)
+    }
+}
+
+fn main() -> fsspec_data::Result<()> {
+    let registry = DataSourceRegistry::new();
+    registry.register("records", Records, false)?;
+    assert!(registry.storage_options_schema("records")?.is_some());
+
+    registry.register("records", open_records, true)?;
+    assert!(registry.storage_options_schema("records")?.is_none());
+    Ok(())
+}
+```
+
+To inspect the process-default or installed shared registry from Rust, call
+`fsspec_data::registry_abi::storage_options_schema("source", protocol)` or pass
+`"sink"` for a sink. In Python, `DEFAULT_SOURCES.storage_options_schema(protocol)`
+and `DEFAULT_SINKS.storage_options_schema(protocol)` return the decoded native
+schema or `None`. Older registry owners and providers may have no schema to
+return. The schema describes the typed connection settings. `FsOptions` still
+passes connection values as strings.
 
 ## Share registrations from an extension module
 

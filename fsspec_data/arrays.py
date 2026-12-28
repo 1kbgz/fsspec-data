@@ -9,7 +9,7 @@ from typing import Any
 
 import pyarrow as pa
 
-from ._storage_options import Options, options_model, require_type
+from ._storage_options import Live, Options, options_model, require_type
 from .describe import DataSource
 from .interchange import _rust
 from .registration import _NativeSource
@@ -139,7 +139,7 @@ class ArrayBlock:
 class ZarrDataSourceOptions(Options):
     """Wrap an existing source and an optional root within it."""
 
-    source: DataSource = field(repr=False)
+    source: Live[DataSource] = field(repr=False)
     root: str = ""
 
     def __post_init__(self):

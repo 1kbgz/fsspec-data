@@ -3,6 +3,7 @@ from dataclasses import dataclass, fields
 from importlib.metadata import EntryPoint
 
 import fsspec
+import pyarrow as pa
 import pytest
 from fsspec_rs import LocalFileSystem
 
@@ -18,6 +19,7 @@ from fsspec_data import (
     ZarrDataSource,
 )
 from fsspec_data._zarr_objects import PinnedZarrFiles
+from fsspec_data.growing_zarr import GrowingZarr
 
 
 @dataclass
@@ -62,6 +64,35 @@ def test_builtin_source_models_keep_connection_objects():
     assert "private-value" not in repr(options)
 
 
+def test_pydantic_option_schemas_support_live_objects():
+    pydantic = pytest.importorskip("pydantic", minversion="2")
+    classes = (
+        DataViewFileSystem,
+        FileDataSource,
+        GrowingZarr,
+        PinnedZarrFiles,
+        S3ParquetSource,
+        ZarrDataSource,
+    )
+    for cls in classes:
+        model = cls.storage_options_type
+        schema = pydantic.TypeAdapter(model).json_schema()
+        assert set(schema["properties"]) == {item.name for item in fields(model)}
+    for registry in (DEFAULT_SOURCES, DEFAULT_SINKS):
+        for protocol in ("growing-zarr", "growing-zarr+s3"):
+            model = registry.storage_options_type(protocol)
+            schema = pydantic.TypeAdapter(model).json_schema()
+            assert set(schema["properties"]) == {item.name for item in fields(model)}
+    model = fsspec.get_filesystem_class("dataview").storage_options_type
+    fs = fsspec.filesystem("memory")
+    arrow_schema = pa.schema([("value", pa.int64())])
+    options = model(fs=fs, provided_schema=arrow_schema)
+    assert options.fs is fs
+    assert options.provided_schema is arrow_schema
+    with pytest.raises(pydantic.ValidationError):
+        model(fs={"protocol": "memory"})
+
+
 def test_view_options_keep_nested_values_and_live_source(tmp_path):
     fs = fsspec.filesystem("memory")
     nested = {"token": object()}
@@ -100,6 +131,23 @@ def test_pinned_zarr_options_do_not_convert_live_handle():
         model(native=handle, generation=True, publication="saved")
 
 
+def test_view_model_validates_mapping_forms():
+    model = DataViewFileSystem.storage_options_type
+    with pytest.raises(ValueError, match="unknown facet"):
+        model(mapping={"invalid": ["raw"]})
+    with pytest.raises(ValueError, match="unknown forms"):
+        model(mapping={"metadata": ["invalid"]})
+    assert model(mapping={"table": ("raw",)}).mapping == {"table": ("raw",)}
+
+
+def test_view_constructor_accepts_legacy_iterables():
+    drop = {"unneeded"}
+    fs = fsspec.filesystem("memory")
+    view = DataViewFileSystem(fs=fs, mapping={"table": {"raw"}}, drop=drop)
+    assert view.mapping == {"table": ["raw"]}
+    assert view.drop is drop
+
+
 def test_growing_zarr_models_follow_protocol_and_kind():
     assert fields(DEFAULT_SOURCES.storage_options_type("growing-zarr")) == ()
     local = DEFAULT_SINKS.storage_options_type("growing-zarr")
@@ -125,9 +173,26 @@ def test_growing_zarr_factory_keeps_native_wire_options_and_layout(tmp_path):
     layout = {"dimensions": ["time"], "shape": [0], "chunk_shape": [2], "dtype": "int64"}
     local = DEFAULT_SINKS.open(f"growing-zarr://{tmp_path}", options={"layout": layout})
     assert local.layout.dtype == "int64"
-    options = {"anon": "true", "region": "us-east-1", "endpoint_url": "http://localhost:1"}
+    options = {"anon": "1", "max_retries": "0", "connect_timeout": 0.5, "region": "us-east-1", "endpoint_url": "http://localhost:1"}
     remote = DEFAULT_SINKS.open("growing-zarr+s3://bucket/prefix", options={**options, "layout": layout})
     assert remote.layout == local.layout
     source, path = DEFAULT_SOURCES.open("growing-zarr+s3://bucket/prefix", options=options)
     assert source.root == "s3://bucket/prefix"
     assert path == "value"
+
+
+def test_sink_null_layout_infers_publication(tmp_path):
+    layout = {"dimensions": ["time"], "shape": [0], "chunk_shape": [2], "dtype": "int64"}
+    url = f"growing-zarr://{tmp_path}"
+    sink = DEFAULT_SINKS.open(url, options={"layout": layout})
+    with sink.open_writer() as writer:
+        writer.finish()
+    inferred = DEFAULT_SINKS.open(url, options={"layout": None})
+    assert inferred.layout == sink.layout
+
+
+@pytest.mark.parametrize("root", ["https://example.test/store", "s3://", "s3://bucket/prefix?query"])
+def test_growing_zarr_root_model_rejects_unsupported_urls(root):
+    for constructor in (GrowingZarr.storage_options_type, GrowingZarr):
+        with pytest.raises(ValueError):
+            constructor(root=root)
