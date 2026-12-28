@@ -59,16 +59,22 @@ pub(super) fn open_sink(
         response.handle,
     ))))
 }
-pub(super) struct ForeignSourceFactory(pub Handle);
+pub(super) struct ForeignSourceFactory(pub Handle, pub Option<String>);
 impl DataSourceFactory for ForeignSourceFactory {
     fn open(&self, url: &str, options: &FsOptions) -> Result<OpenedSource> {
         open_source(&self.0, CREATE, url, options)
     }
+    fn storage_options_schema(&self) -> Option<&str> {
+        self.1.as_deref()
+    }
 }
-pub(super) struct ForeignSinkFactory(pub Handle);
+pub(super) struct ForeignSinkFactory(pub Handle, pub Option<String>);
 impl DataSinkFactory for ForeignSinkFactory {
     fn open(&self, url: &str, options: &FsOptions) -> Result<RegisteredSink> {
         open_sink(&self.0, CREATE, url, options)
+    }
+    fn storage_options_schema(&self) -> Option<&str> {
+        self.1.as_deref()
     }
 }
 struct ForeignSource {

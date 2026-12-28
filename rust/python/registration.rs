@@ -705,6 +705,15 @@ fn data_protocols(kind: &str) -> PyResult<Vec<String>> {
     registry_abi::protocols(kind).map_err(py_error)
 }
 #[pyfunction]
+fn data_storage_options_schema(
+    py: Python<'_>,
+    kind: &str,
+    protocol: &str,
+) -> PyResult<Option<String>> {
+    py.detach(|| registry_abi::storage_options_schema(kind, protocol))
+        .map_err(py_error)
+}
+#[pyfunction]
 fn open_registered_source(
     py: Python<'_>,
     url: String,
@@ -1139,6 +1148,7 @@ pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(register_data_factory, m)?)?;
     m.add_function(wrap_pyfunction!(wrap_data_source, m)?)?;
     m.add_function(wrap_pyfunction!(data_protocols, m)?)?;
+    m.add_function(wrap_pyfunction!(data_storage_options_schema, m)?)?;
     m.add_function(wrap_pyfunction!(python_data_factory, m)?)?;
     m.add_function(wrap_pyfunction!(open_registered_source, m)?)?;
     m.add_function(wrap_pyfunction!(open_registered_sink, m)?)?;

@@ -231,16 +231,17 @@ fn run(
                     .ok_or_else(|| invalid("missing replace flag"))?;
                 let child = child.ok_or_else(|| invalid("missing factory handle"))?;
                 let child = unsafe { child.retain_foreign()? };
+                let schema = discovery::advertised_schema(&args)?;
                 if op == REGISTER_SOURCE {
                     DEFAULT_SOURCES.register(
                         protocol,
-                        adapters::ForeignSourceFactory(child),
+                        adapters::ForeignSourceFactory(child, schema),
                         replace,
                     )?;
                 } else {
                     DEFAULT_SINKS.register(
                         protocol,
-                        adapters::ForeignSinkFactory(child),
+                        adapters::ForeignSinkFactory(child, schema),
                         replace,
                     )?;
                 }
@@ -268,8 +269,17 @@ fn run(
                     )
                 }
             }
+            SOURCES if args["capabilities"].as_bool() == Some(true) => {
+                Response::value(json!({"storage_options_schema": 1}))
+            }
             SOURCES => Response::value(json!(DEFAULT_SOURCES.protocols())),
             SINKS => Response::value(json!(DEFAULT_SINKS.protocols())),
+            STORAGE_OPTIONS_SCHEMA => {
+                let [kind, protocol]: [String; 2] = serde_json::from_value(args)?;
+                Response::value(json!(discovery::storage_options_schema_local(
+                    &kind, &protocol
+                )?))
+            }
             _ => Err(invalid("unsupported registry operation")),
         },
         Object::SourceFactory(factory) if op == CREATE => {

@@ -8,15 +8,16 @@ facets as files; the backend never knows which forms are requested.
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from inspect import signature
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, ClassVar
 
 import pyarrow as pa
 from fsspec import AbstractFileSystem
 
+from ._storage_options import Options, options_model, require_type
 from .async_scan import AsyncDecodedBatchStream, scan_parquet_async
 from .interchange import DEFAULT_REGISTRY, DataFormat, DecodedBatchStream, _rust
 from .scan import ScanRequest, _normalize_request
@@ -68,6 +69,8 @@ class Node:
 class DataSource:
     """A backend that describes its nodes. Methods for facets a backend never offers keep
     their defaults, which raise ``FacetNotSupportedError``."""
+
+    storage_options_type: ClassVar[type | None] = None
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
@@ -244,11 +247,25 @@ class DataSource:
         raise FacetNotSupportedError(path, Facet.METADATA)
 
 
+@options_model
+class FileDataSourceOptions(Options):
+    """Wrap an existing filesystem. Sample size limits schema inference."""
+
+    fs: AbstractFileSystem = field(repr=False)
+    sample_size: int = 1024 * 1024
+
+    def __post_init__(self):
+        require_type("fs", self.fs, AbstractFileSystem)
+        require_type("sample_size", self.sample_size, int)
+
+
 class FileDataSource(DataSource):
     """Describes any fsspec filesystem: directories are containers, and files with a
     recognized data suffix (``.csv``, ``.parquet``, ...) are tables whose raw bytes are their
     native encoding. Every node has metadata from its file information. CSV and JSONL
     schemas are inferred from the first ``sample_size`` bytes."""
+
+    storage_options_type = FileDataSourceOptions
 
     def __init__(self, fs: AbstractFileSystem, sample_size: int = 1024 * 1024) -> None:
         self.fs = fs

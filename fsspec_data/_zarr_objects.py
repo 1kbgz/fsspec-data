@@ -5,22 +5,40 @@ import io
 import json
 import re
 from bisect import bisect_left
+from dataclasses import field
 from functools import lru_cache, partial
 from pathlib import PurePosixPath
 
 from fsspec import AbstractFileSystem
 
+from ._storage_options import Options, options_model, require_type
+
 _INDEX_LIMIT = 8 * 1024 * 1024
 _PAGE_TARGET = 256 * 1024
+
+
+@options_model
+class PinnedZarrFilesOptions(Options):
+    """Identify a published Zarr generation using an existing native handle."""
+
+    native: object = field(repr=False)
+    generation: int
+    publication: str
+
+    def __post_init__(self):
+        require_type("generation", self.generation, int)
+        require_type("publication", self.publication, str)
 
 
 class PinnedZarrFiles(AbstractFileSystem):
     """Resolve logical Zarr keys against a single published index."""
 
     cachable = False
+    storage_options_type = PinnedZarrFilesOptions
 
     def __init__(self, native, generation, publication):
         super().__init__()
+        PinnedZarrFilesOptions(native=native, generation=generation, publication=publication)
         self.native = native
         owner = f"{generation:020}/{publication}"
         self.index_path = f"parts/{owner}/zarr/index"

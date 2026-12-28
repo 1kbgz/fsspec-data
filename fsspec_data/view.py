@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 import tempfile
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from os import PathLike
 from typing import Any, Self
 
 import pyarrow as pa
@@ -11,10 +12,11 @@ from fsspec import AbstractFileSystem, filesystem
 from fsspec.core import url_to_fs
 from fsspec.implementations.chained import ChainedFileSystem
 
+from ._storage_options import Options, optional_type, options_model, require_type
 from .describe import DataSource, Facet, FileDataSource, Node
 from .interchange import DEFAULT_REGISTRY, SchemaPolicy, plan_schema
 from .renderers import DEFAULT_VIEW_RENDERERS, ViewRendererRegistry
-from .schema import SchemaInput, SchemaProvenance, normalize_schema, resolve_schema
+from .schema import SchemaInput, SchemaProvenance, SchemaRef, normalize_schema, resolve_schema
 from .sink import DataSink, DataWriter
 from .view_write import EncodedTableFile
 
@@ -61,6 +63,68 @@ class ViewEntry:
     url: str | None = None
 
 
+@options_model
+class DataViewFileSystemOptions(Options):
+    """Select a source and configure its view."""
+
+    fo: str | PathLike[str] = ""
+    target_protocol: str | None = None
+    target_options: Mapping[str, Any] | None = field(default=None, repr=False)
+    fs: AbstractFileSystem | None = field(default=None, repr=False)
+    source: DataSource | None = field(default=None, repr=False)
+    mapping: Mapping[str, Sequence[str]] | None = None
+    renderers: ViewRendererRegistry | None = None
+    provided_schema: SchemaInput = field(default=None, repr=False)
+    requested_schema: SchemaInput = field(default=None, repr=False)
+    schema_policy: SchemaPolicy | str = SchemaPolicy.EXACT
+    renames: Mapping[str, str] | None = None
+    defaults: Mapping[str, Any] | None = None
+    drop: Sequence[str] | None = None
+    casts: Mapping[str, str] | None = None
+    batch_size: int = 1024
+    row_limit: int | None = None
+    byte_limit: int | None = None
+    spool_max_size: int = 8 * 1024 * 1024
+
+    def __post_init__(self):
+        if sum(value is not None for value in (self.fs, self.target_protocol, self.source)) > 1:
+            raise ValueError("provide only one of fs, target_protocol, and source")
+        require_type("fo", self.fo, (str, PathLike))
+        optional_type("target_protocol", self.target_protocol, str)
+        optional_type("fs", self.fs, AbstractFileSystem)
+        optional_type("source", self.source, DataSource)
+        optional_type("renderers", self.renderers, ViewRendererRegistry)
+        for name in ("target_options", "mapping", "renames", "defaults", "casts"):
+            value = getattr(self, name)
+            optional_type(name, value, Mapping)
+            if value is not None and any(not isinstance(key, str) for key in value):
+                raise TypeError(f"{name} keys must be strings")
+        for name in ("renames", "casts"):
+            value = getattr(self, name)
+            if value is not None and any(not isinstance(item, str) for item in value.values()):
+                raise TypeError(f"{name} values must be strings")
+        if self.mapping is not None:
+            for forms in self.mapping.values():
+                _require_strings("mapping forms", forms)
+        for name in ("provided_schema", "requested_schema"):
+            optional_type(name, getattr(self, name), (pa.Schema, SchemaRef, str, Mapping, Sequence))
+        if self.drop is not None:
+            _require_strings("drop", self.drop)
+        for name in ("batch_size", "spool_max_size"):
+            require_type(name, getattr(self, name), int)
+        for name in ("row_limit", "byte_limit"):
+            optional_type(name, getattr(self, name), int)
+        try:
+            SchemaPolicy(self.schema_policy)
+        except ValueError:
+            raise ValueError("invalid schema_policy") from None
+
+
+def _require_strings(name, value):
+    if isinstance(value, str) or not isinstance(value, Sequence) or any(not isinstance(item, str) for item in value):
+        raise TypeError(f"{name} must be a sequence of strings")
+
+
 class DataViewFileSystem(ChainedFileSystem):
     """View of a data source, rendering each node's facets as files.
 
@@ -80,10 +144,11 @@ class DataViewFileSystem(ChainedFileSystem):
 
     protocol = "dataview"
     cachable = False
+    storage_options_type = DataViewFileSystemOptions
 
     def __init__(
         self,
-        fo: str = "",
+        fo: str | PathLike[str] = "",
         target_protocol: str | None = None,
         target_options: dict[str, Any] | None = None,
         fs: AbstractFileSystem | None = None,
@@ -104,8 +169,29 @@ class DataViewFileSystem(ChainedFileSystem):
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
-        if sum(value is not None for value in (fs, target_protocol, source)) > 1:
-            raise ValueError("provide only one of fs, target_protocol, and source")
+        renderers = DEFAULT_VIEW_RENDERERS if renderers is None else renderers
+        if isinstance(mapping, Mapping):
+            mapping = _validate_mapping(mapping, renderers)
+        DataViewFileSystemOptions(
+            fo=fo,
+            target_protocol=target_protocol,
+            target_options=target_options,
+            fs=fs,
+            source=source,
+            mapping=mapping,
+            renderers=renderers,
+            provided_schema=provided_schema,
+            requested_schema=requested_schema,
+            schema_policy=schema_policy,
+            renames=renames,
+            defaults=defaults,
+            drop=drop,
+            casts=casts,
+            batch_size=batch_size,
+            row_limit=row_limit,
+            byte_limit=byte_limit,
+            spool_max_size=spool_max_size,
+        )
         if source is None:
             if fs is None:
                 if target_protocol is None:
@@ -117,8 +203,8 @@ class DataViewFileSystem(ChainedFileSystem):
         self.fs = fs
         self.source = source
         self.root = fo
-        self.renderers = DEFAULT_VIEW_RENDERERS if renderers is None else renderers
-        self.mapping = _validate_mapping(DEFAULT_MAPPING if mapping is None else mapping, self.renderers)
+        self.renderers = renderers
+        self.mapping = _validate_mapping(DEFAULT_MAPPING, renderers) if mapping is None else mapping
         self.provided_schema = normalize_schema(provided_schema)
         self.requested_schema = normalize_schema(requested_schema)
         self.schema_policy = SchemaPolicy(schema_policy)

@@ -63,6 +63,9 @@ enum fsspec_data_operation {
     FSSPEC_DATA_IS_REGISTERED = 122,
     /* Query [kind, protocol] without discovery. Returns an optional factory handle. */
     FSSPEC_DATA_GET_FACTORY = 123,
+    /* Query [kind, protocol] after SOURCES with {"capabilities":true} advertises
+     * "storage_options_schema":1. Returns a JSON Schema string or null. */
+    FSSPEC_DATA_STORAGE_OPTIONS_SCHEMA = 124,
     /* Optional "watch":1 source capability. Cancel must not acquire the next-call lock. */
     FSSPEC_DATA_WATCH = 29,
     FSSPEC_DATA_WATCH_NEXT = 110,
@@ -80,6 +83,8 @@ enum fsspec_data_operation {
     FSSPEC_DATA_ASYNC_SUBSCRIBE = 106,
     FSSPEC_DATA_ASYNC_DRAIN = 107,
     FSSPEC_DATA_ASYNC_READY = 108,
+    /* Registrations may include "storage_options_schema":{"version":1,"schema":"..."}.
+     * Older registries ignore this field. The schema describes connection options. */
     FSSPEC_DATA_REGISTER_SOURCE = 1,
     FSSPEC_DATA_REGISTER_SINK = 2,
     FSSPEC_DATA_OPEN_SOURCE = 3,

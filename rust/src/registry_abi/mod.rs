@@ -18,7 +18,7 @@ mod scans;
 mod tests;
 mod watches;
 
-pub use discovery::{protocols, registered, set_discovery, Discovery};
+pub use discovery::{protocols, registered, set_discovery, storage_options_schema, Discovery};
 
 use crate::{DataSinkFactory, DataSourceFactory, OpenedSource, RegisteredSink, Result};
 use arrow::{
@@ -40,6 +40,7 @@ pub mod operation {
     pub const DISCOVER: u32 = 121;
     pub const IS_REGISTERED: u32 = 122;
     pub const GET_FACTORY: u32 = 123;
+    pub const STORAGE_OPTIONS_SCHEMA: u32 = 124;
     pub const WATCH: u32 = 29;
     pub const WATCH_ASYNC: u32 = 113;
     pub const WATCH_NEXT: u32 = 110;
@@ -434,9 +435,11 @@ pub(crate) fn shared_register_source(
     replace: bool,
 ) -> Option<Result<()>> {
     SHARED.get().map(|r| {
+        let args =
+            discovery::factory_registration(protocol, replace, factory.storage_options_schema());
         r.call(
             operation::REGISTER_SOURCE,
-            json!({"protocol":protocol,"replace":replace}),
+            args,
             Some(&dispatch::export(dispatch::Object::SourceFactory(factory))),
             None,
             None,
@@ -450,9 +453,11 @@ pub(crate) fn shared_register_sink(
     replace: bool,
 ) -> Option<Result<()>> {
     SHARED.get().map(|r| {
+        let args =
+            discovery::factory_registration(protocol, replace, factory.storage_options_schema());
         r.call(
             operation::REGISTER_SINK,
-            json!({"protocol":protocol,"replace":replace}),
+            args,
             Some(&dispatch::export(dispatch::Object::SinkFactory(factory))),
             None,
             None,

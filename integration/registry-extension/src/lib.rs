@@ -10,12 +10,56 @@ use std::{
     sync::Arc,
 };
 
+struct OptionsFixture;
+
+impl DataSourceFactory for OptionsFixture {
+    fn open(&self, _: &str, _: &FsOptions) -> Result<OpenedSource> {
+        panic!("metadata lookup must not open the source")
+    }
+    fn storage_options_schema(&self) -> Option<&str> {
+        Some(r#"{"type":"object","properties":{"token":{"type":"string","writeOnly":true}}}"#)
+    }
+}
+
+impl DataSinkFactory for OptionsFixture {
+    fn open(&self, _: &str, _: &FsOptions) -> Result<RegisteredSink> {
+        panic!("metadata lookup must not open the sink")
+    }
+    fn storage_options_schema(&self) -> Option<&str> {
+        Some(r#"{"type":"object","properties":{"layout":{"type":"object"}}}"#)
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn fixture_storage_options(registry: *const Handle) -> i32 {
+    // No schema query is supported by a legacy owner, even after registration.
+    let result = (|| {
+        install_shared_registry(&*registry)?;
+        register_source("options-fixture", OptionsFixture, false)?;
+        register_sink("options-fixture", OptionsFixture, false)?;
+        Ok::<_, InterchangeError>(
+            registry_abi::storage_options_schema("source", "options-fixture")?.is_none()
+                && registry_abi::storage_options_schema("sink", "options-fixture")?.is_none(),
+        )
+    })();
+    match result {
+        Ok(true) => 0,
+        Ok(false) => 1,
+        Err(error) => {
+            eprintln!("{error}");
+            -1
+        }
+    }
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn fixture_register(registry: *const Handle) -> i32 {
     let result = (|| {
         assert!(DEFAULT_SOURCES.protocols().is_empty());
         install_shared_registry(&*registry)?;
         register_codec(FixtureCodec, false)?;
+        register_source("options-fixture", OptionsFixture, false)?;
+        register_sink("options-fixture", OptionsFixture, false)?;
         register_source(
             "watch-fixture",
             |_: &str, _: &FsOptions| {

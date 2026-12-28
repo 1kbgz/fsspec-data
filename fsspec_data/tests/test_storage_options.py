@@ -1,0 +1,133 @@
+import pickle
+from dataclasses import dataclass, fields
+from importlib.metadata import EntryPoint
+
+import fsspec
+import pytest
+from fsspec_rs import LocalFileSystem
+
+from fsspec_data import (
+    DEFAULT_SINKS,
+    DEFAULT_SOURCES,
+    DataSinkRegistry,
+    DataSource,
+    DataSourceRegistry,
+    DataViewFileSystem,
+    FileDataSource,
+    S3ParquetSource,
+    ZarrDataSource,
+)
+from fsspec_data._zarr_objects import PinnedZarrFiles
+
+
+@dataclass
+class ExampleOptions:
+    name: str
+
+
+def test_registry_precedence_and_replacement(monkeypatch):
+    def unopened(url, options):
+        pytest.fail("discovery opened a connection")
+
+    def entry_points(*, group):
+        return [EntryPoint("file-rs", f"{__name__}:ExampleOptions", group)]
+
+    monkeypatch.setattr("importlib.metadata.entry_points", entry_points)
+    for registry in (DataSourceRegistry(), DataSinkRegistry()):
+        assert registry.storage_options_type(" FILE-RS ") is None
+        unopened.storage_options_type = ExampleOptions
+        registry.register("file-rs", unopened, replace=True)
+        assert registry.storage_options_type("file-rs") is ExampleOptions
+        registry.register("file-rs", lambda *_: pytest.fail("factory invoked"), replace=True)
+        assert registry.storage_options_type("file-rs") is None
+
+
+def test_only_sources_fall_back_to_filesystems():
+    sources = DataSourceRegistry(discover_entry_points=False)
+    sinks = DataSinkRegistry(discover_entry_points=False)
+    assert sources.storage_options_type("file-rs") is LocalFileSystem.storage_options_type
+    assert sources.storage_options_type("local-rs") is LocalFileSystem.storage_options_type
+    assert sinks.storage_options_type("file-rs") is None
+    assert sources.storage_options_type("unregistered-backend") is None
+
+
+def test_builtin_source_models_keep_connection_objects():
+    fs = fsspec.filesystem("memory")
+    assert FileDataSource.storage_options_type(fs=fs).fs is fs
+    source = FileDataSource(fs)
+    assert ZarrDataSource.storage_options_type(source=source).source is source
+    with pytest.raises((TypeError, ValueError)):
+        S3ParquetSource.storage_options_type(bucket="bucket", cache_bytes=True)
+    options = S3ParquetSource.storage_options_type(bucket="bucket", storage_options={"secret": "private-value"})
+    assert "private-value" not in repr(options)
+
+
+def test_view_options_keep_nested_values_and_live_source(tmp_path):
+    fs = fsspec.filesystem("memory")
+    nested = {"token": object()}
+    model = DataViewFileSystem.storage_options_type
+    assert model(target_options=nested).target_options["token"] is nested["token"]
+    assert "token" not in repr(model(target_options=nested))
+
+    source = DataSource()
+    assert model(source=source).source is source
+    view = DataViewFileSystem(source=source, max_paths=7)
+    assert view.source is source
+    assert view.storage_options == {"source": source, "max_paths": 7}
+    assert view.dircache.max_paths == 7
+    assert DataViewFileSystem(fo=tmp_path, fs=fs).fs is fs
+    cached = DataViewFileSystem(target_protocol="file-rs", target_options={"auto_mkdir": True})
+    assert cached.fs.auto_mkdir
+    for restored in (pickle.loads(pickle.dumps(cached)), fsspec.AbstractFileSystem.from_json(cached.to_json())):
+        assert restored.fs.auto_mkdir
+        assert restored.storage_options == cached.storage_options
+    for invalid in ("5", None, True):
+        with pytest.raises((TypeError, ValueError)):
+            model(batch_size=invalid)
+    with pytest.raises((TypeError, ValueError)) as exc:
+        model(mapping={"table": "private-value"})
+    assert "private-value" not in str(exc.value)
+    with pytest.raises((TypeError, ValueError)):
+        model(fs=fs, source=source)
+
+
+def test_pinned_zarr_options_do_not_convert_live_handle():
+    handle = object()
+    model = PinnedZarrFiles.storage_options_type
+    assert [item.name for item in fields(model)] == ["native", "generation", "publication"]
+    assert model(native=handle, generation=0, publication="saved").native is handle
+    with pytest.raises((TypeError, ValueError)):
+        model(native=handle, generation=True, publication="saved")
+
+
+def test_growing_zarr_models_follow_protocol_and_kind():
+    assert fields(DEFAULT_SOURCES.storage_options_type("growing-zarr")) == ()
+    local = DEFAULT_SINKS.storage_options_type("growing-zarr")
+    source = DEFAULT_SOURCES.storage_options_type("growing-zarr+s3")
+    sink = DEFAULT_SINKS.storage_options_type("growing-zarr+s3")
+    assert [item.name for item in fields(local)] == ["layout"]
+    assert "bucket" not in {item.name for item in fields(source)}
+    assert "layout" not in {item.name for item in fields(source)}
+    assert {item.name for item in fields(sink)} == {item.name for item in fields(source)} | {"layout"}
+    options = sink(key="user", secret="private-value")
+    assert options.secret == "private-value"
+    assert "private-value" not in repr(options)
+    with pytest.raises((TypeError, ValueError)) as exc:
+        source(anon="false", secret="private-value")
+    assert "private-value" not in str(exc.value)
+    if hasattr(exc.value, "json"):
+        assert "private-value" not in exc.value.json()
+    with pytest.raises((TypeError, ValueError)):
+        local(layout=3)
+
+
+def test_growing_zarr_factory_keeps_native_wire_options_and_layout(tmp_path):
+    layout = {"dimensions": ["time"], "shape": [0], "chunk_shape": [2], "dtype": "int64"}
+    local = DEFAULT_SINKS.open(f"growing-zarr://{tmp_path}", options={"layout": layout})
+    assert local.layout.dtype == "int64"
+    options = {"anon": "true", "region": "us-east-1", "endpoint_url": "http://localhost:1"}
+    remote = DEFAULT_SINKS.open("growing-zarr+s3://bucket/prefix", options={**options, "layout": layout})
+    assert remote.layout == local.layout
+    source, path = DEFAULT_SOURCES.open("growing-zarr+s3://bucket/prefix", options=options)
+    assert source.root == "s3://bucket/prefix"
+    assert path == "value"

@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import pyarrow as pa
 
+from ._storage_options import Options, options_model, require_type
+from .describe import DataSource
 from .interchange import _rust
 from .registration import _NativeSource
 
@@ -133,8 +135,22 @@ class ArrayBlock:
         return cls._from_native(_rust.array_from_table(_batch(table), None if dimensions is None else list(dimensions), value))
 
 
+@options_model
+class ZarrDataSourceOptions(Options):
+    """Wrap an existing source and an optional root within it."""
+
+    source: DataSource = field(repr=False)
+    root: str = ""
+
+    def __post_init__(self):
+        require_type("source", self.source, DataSource)
+        require_type("root", self.root, str)
+
+
 class ZarrDataSource(_NativeSource):
     """Read Zarr v2/v3 arrays through an existing raw-file data source."""
+
+    storage_options_type = ZarrDataSourceOptions
 
     def __init__(self, source, root=""):
         native = source._source if isinstance(source, _NativeSource) else _rust.wrap_data_source(source)

@@ -75,3 +75,49 @@ pub fn protocols(kind: &str) -> Result<Vec<String>> {
         None => Ok(DEFAULT_SINKS.protocols()),
     }
 }
+
+/// Inspect the selected native factory through the installed registry.
+/// Legacy registries respond to `SOURCES` with a list and have no schema support.
+pub fn storage_options_schema(kind: &str, protocol: &str) -> Result<Option<String>> {
+    let protocol = crate::source_registry::normalize_protocol(protocol)?;
+    if !matches!(kind, "source" | "sink") {
+        return Err(invalid("invalid registry kind"));
+    }
+    if let Some(registry) = SHARED.get() {
+        let advertised = registry.json(SOURCES, json!({"capabilities": true}))?;
+        if advertised["storage_options_schema"].as_u64() != Some(1) {
+            return Ok(None);
+        }
+        return Ok(serde_json::from_value(
+            registry.json(STORAGE_OPTIONS_SCHEMA, json!([kind, protocol]))?,
+        )?);
+    }
+    storage_options_schema_local(kind, &protocol)
+}
+
+pub(super) fn storage_options_schema_local(kind: &str, protocol: &str) -> Result<Option<String>> {
+    match kind {
+        "source" => DEFAULT_SOURCES.storage_options_schema(protocol),
+        "sink" => DEFAULT_SINKS.storage_options_schema(protocol),
+        _ => Err(invalid("invalid registry kind")),
+    }
+}
+
+pub(super) fn factory_registration(protocol: &str, replace: bool, schema: Option<&str>) -> Value {
+    let mut args = json!({"protocol": protocol, "replace": replace});
+    if let Some(schema) = schema {
+        args["storage_options_schema"] = json!({"version": 1, "schema": schema});
+    }
+    args
+}
+
+pub(super) fn advertised_schema(args: &Value) -> Result<Option<String>> {
+    let capability = &args["storage_options_schema"];
+    if capability["version"].as_u64() != Some(1) {
+        return Ok(None);
+    }
+    let schema = capability["schema"]
+        .as_str()
+        .ok_or_else(|| invalid("missing storage options schema"))?;
+    Ok(Some(schema.to_owned()))
+}
