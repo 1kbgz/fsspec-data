@@ -54,6 +54,8 @@ def test_only_sources_fall_back_to_filesystems(monkeypatch):
     assert sources.storage_options_type("local-rs") is ExampleOptions
     assert sinks.storage_options_type("file-rs") is None
     assert sources.storage_options_type("unregistered-backend") is None
+    assert sources.storage_options_schema("file-rs") is None
+    assert DEFAULT_SINKS.storage_options_schema("unregistered-backend") is None
 
 
 def test_builtin_source_models_keep_connection_objects():
@@ -172,9 +174,34 @@ def test_growing_zarr_models_follow_protocol_and_kind():
         local(layout=3)
 
 
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"max_retries": -1},
+        {"connect_timeout": 0},
+        {"request_timeout": float("inf")},
+        {"profile": "default", "anon": True},
+        {"key": "missing-secret"},
+    ],
+)
+def test_growing_zarr_rejects_invalid_s3_options(options):
+    model = DEFAULT_SOURCES.storage_options_type("growing-zarr+s3")
+    with pytest.raises(ValueError):
+        model(**options)
+
+
+def test_s3_parquet_rejects_invalid_bucket_and_cache():
+    model = S3ParquetSource.storage_options_type
+    with pytest.raises(ValueError, match="bucket"):
+        model(bucket="bucket/prefix")
+    with pytest.raises(ValueError, match="cache_bytes"):
+        model(bucket="bucket", cache_bytes=-1)
+
+
 def test_growing_zarr_factory_keeps_native_wire_options_and_layout(tmp_path):
     layout = {"dimensions": ["time"], "shape": [0], "chunk_shape": [2], "dtype": "int64"}
-    local = DEFAULT_SINKS.open(f"growing-zarr://{tmp_path}", options={"layout": layout})
+    url = tmp_path.as_uri().replace("file:", "growing-zarr:", 1)
+    local = DEFAULT_SINKS.open(url, options={"layout": layout})
     assert local.layout.dtype == "int64"
     options = {"anon": "1", "max_retries": "0", "connect_timeout": 0.5, "region": "us-east-1", "endpoint_url": "http://localhost:1"}
     remote = DEFAULT_SINKS.open("growing-zarr+s3://bucket/prefix", options={**options, "layout": layout})
@@ -186,7 +213,7 @@ def test_growing_zarr_factory_keeps_native_wire_options_and_layout(tmp_path):
 
 def test_sink_null_layout_infers_publication(tmp_path):
     layout = {"dimensions": ["time"], "shape": [0], "chunk_shape": [2], "dtype": "int64"}
-    url = f"growing-zarr://{tmp_path}"
+    url = tmp_path.as_uri().replace("file:", "growing-zarr:", 1)
     sink = DEFAULT_SINKS.open(url, options={"layout": layout})
     with sink.open_writer() as writer:
         writer.finish()
