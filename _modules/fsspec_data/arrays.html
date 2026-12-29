@@ -572,6 +572,11 @@ window.runMermaid = runMermaid;</script>
       
 <ul class="fd-tree">
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data._storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/_version/index.html">
       <span class="fd-link-text">fsspec_data._version</span>
     </a>
@@ -850,6 +855,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_tables</span>
     </a>
@@ -953,11 +963,13 @@ window.runMermaid = runMermaid;</script>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">._storage_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">Live</span><span class="p">,</span> <span class="n">Options</span><span class="p">,</span> <span class="n">options_model</span><span class="p">,</span> <span class="n">require_type</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.describe</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSource</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.interchange</span><span class="w"> </span><span class="kn">import</span> <span class="n">_rust</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.registration</span><span class="w"> </span><span class="kn">import</span> <span class="n">_NativeSource</span>
 
@@ -1124,10 +1136,30 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<div class="viewcode-block" id="ZarrDataSourceOptions">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/arrays/index.html#fsspec_data.arrays.ZarrDataSourceOptions">[docs]</a>
+<span class="nd">@options_model</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ZarrDataSourceOptions</span><span class="p">(</span><span class="n">Options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Wrap an existing source and an optional root within it."""</span>
+
+    <span class="n">source</span><span class="p">:</span> <span class="n">Live</span><span class="p">[</span><span class="n">DataSource</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">root</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+
+<div class="viewcode-block" id="ZarrDataSourceOptions.__post_init__">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/arrays/index.html#fsspec_data.arrays.ZarrDataSourceOptions.__post_init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">require_type</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">DataSource</span><span class="p">)</span>
+        <span class="n">require_type</span><span class="p">(</span><span class="s2">"root"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span></div>
+</div>
+
+
+
 <div class="viewcode-block" id="ZarrDataSource">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/index.html#fsspec_data.arrays.ZarrDataSource">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">ZarrDataSource</span><span class="p">(</span><span class="n">_NativeSource</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Read Zarr v2/v3 arrays through an existing raw-file data source."""</span>
+
+    <span class="n">storage_options_type</span> <span class="o">=</span> <span class="n">ZarrDataSourceOptions</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">root</span><span class="o">=</span><span class="s2">""</span><span class="p">):</span>
         <span class="n">native</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">_source</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">_NativeSource</span><span class="p">)</span> <span class="k">else</span> <span class="n">_rust</span><span class="o">.</span><span class="n">wrap_data_source</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>

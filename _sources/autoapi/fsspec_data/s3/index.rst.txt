@@ -14,11 +14,37 @@ Classes
 
 .. autoapisummary::
 
+   fsspec_data.s3.S3ParquetSourceOptions
    fsspec_data.s3.S3ParquetSource
 
 
 Module Contents
 ---------------
+
+.. py:class:: S3ParquetSourceOptions
+
+   Bases: :py:obj:`fsspec_data._storage_options.Options`
+
+
+   Select a bucket and configure the retained S3 client and range cache.
+
+
+   .. py:attribute:: bucket
+      :type:  str
+
+
+   .. py:attribute:: storage_options
+      :type:  collections.abc.Mapping[str, str | bool | int | float] | None
+
+
+   .. py:attribute:: cache_bytes
+      :type:  int
+      :value: 67108864
+
+
+
+   .. py:method:: __post_init__()
+
 
 .. py:class:: S3ParquetSource(bucket: str, *, storage_options: collections.abc.Mapping[str, str | bool | int | float] | None = None, cache_bytes: int = 64 * 1024 * 1024)
 
@@ -31,6 +57,9 @@ Module Contents
    DataSource operations are unsupported. Recreate after changing configuration or
    effective authorization; requests within this source retain its initial client.
    ``cache_bytes`` bounds pending and retained shared ranges; zero disables the cache.
+
+
+   .. py:attribute:: storage_options_type
 
 
    .. py:attribute:: _bucket

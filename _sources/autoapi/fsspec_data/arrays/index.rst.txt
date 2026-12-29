@@ -16,6 +16,7 @@ Classes
 
    fsspec_data.arrays.ArrayInfo
    fsspec_data.arrays.ArrayBlock
+   fsspec_data.arrays.ZarrDataSourceOptions
    fsspec_data.arrays.ZarrDataSource
    fsspec_data.arrays._ArrayRead
 
@@ -122,12 +123,36 @@ Module Contents
 
 
 
+.. py:class:: ZarrDataSourceOptions
+
+   Bases: :py:obj:`fsspec_data._storage_options.Options`
+
+
+   Wrap an existing source and an optional root within it.
+
+
+   .. py:attribute:: source
+      :type:  fsspec_data._storage_options.Live[fsspec_data.describe.DataSource]
+
+
+   .. py:attribute:: root
+      :type:  str
+      :value: ''
+
+
+
+   .. py:method:: __post_init__()
+
+
 .. py:class:: ZarrDataSource(source, root='')
 
    Bases: :py:obj:`fsspec_data.registration._NativeSource`
 
 
    Read Zarr v2/v3 arrays through an existing raw-file data source.
+
+
+   .. py:attribute:: storage_options_type
 
 
 .. py:class:: _ArrayRead(source, path, selection, max_elements, max_bytes, timeout)

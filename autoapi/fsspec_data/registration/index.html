@@ -168,6 +168,11 @@
       
 <ul class="fd-tree">
   <li class="fd-tree-item">
+    <a class="fd-link" href="../_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data._storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../_version/index.html">
       <span class="fd-link-text">fsspec_data._version</span>
     </a>
@@ -446,6 +451,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_tables</span>
     </a>
@@ -593,6 +603,15 @@
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.registration._FactoryRegistry._options">_FactoryRegistry._options()</a>
   </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.registration._FactoryRegistry.storage_options_type">_FactoryRegistry.storage_options_type()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.registration._FactoryRegistry._fallback_storage_options_type">_FactoryRegistry._fallback_storage_options_type()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.registration._FactoryRegistry.storage_options_schema">_FactoryRegistry.storage_options_schema()</a>
+  </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.registration.DataSourceRegistry">DataSourceRegistry</a>
   </li>
@@ -601,6 +620,9 @@
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.registration.DataSourceRegistry._kind">DataSourceRegistry._kind</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.registration.DataSourceRegistry._fallback_storage_options_type">DataSourceRegistry._fallback_storage_options_type()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.registration.DataSourceRegistry.open">DataSourceRegistry.open()</a>
@@ -939,6 +961,23 @@
 <span class="sig-name descname"><span class="pre">_options</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/registration.html#_FactoryRegistry._options"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.registration._FactoryRegistry._options" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.registration._FactoryRegistry.storage_options_type">
+<span class="sig-name descname"><span class="pre">storage_options_type</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">type</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/registration.html#_FactoryRegistry.storage_options_type"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.registration._FactoryRegistry.storage_options_type" title="Link to this definition">¶</a></dt>
+<dd><p>Discover the selected factory’s Python option model without opening it.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.registration._FactoryRegistry._fallback_storage_options_type">
+<span class="sig-name descname"><span class="pre">_fallback_storage_options_type</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">type</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/registration.html#_FactoryRegistry._fallback_storage_options_type"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.registration._FactoryRegistry._fallback_storage_options_type" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.registration._FactoryRegistry.storage_options_schema">
+<span class="sig-name descname"><span class="pre">storage_options_schema</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">dict</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">bool</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/registration.html#_FactoryRegistry.storage_options_schema"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.registration._FactoryRegistry.storage_options_schema" title="Link to this definition">¶</a></dt>
+<dd><p>Discover a schema advertised by the shared native registry.</p>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -953,6 +992,11 @@
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.registration.DataSourceRegistry._kind">
 <span class="sig-name descname"><span class="pre">_kind</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'source'</span></em><a class="headerlink" href="#fsspec_data.registration.DataSourceRegistry._kind" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.registration.DataSourceRegistry._fallback_storage_options_type">
+<span class="sig-name descname"><span class="pre">_fallback_storage_options_type</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">type</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/fsspec_data/registration.html#DataSourceRegistry._fallback_storage_options_type"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.registration.DataSourceRegistry._fallback_storage_options_type" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -1314,6 +1358,15 @@ view does not show the same rows twice.</p>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.registration._FactoryRegistry._options">_FactoryRegistry._options()</a>
   </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.registration._FactoryRegistry.storage_options_type">_FactoryRegistry.storage_options_type()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.registration._FactoryRegistry._fallback_storage_options_type">_FactoryRegistry._fallback_storage_options_type()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.registration._FactoryRegistry.storage_options_schema">_FactoryRegistry.storage_options_schema()</a>
+  </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.registration.DataSourceRegistry">DataSourceRegistry</a>
   </li>
@@ -1322,6 +1375,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.registration.DataSourceRegistry._kind">DataSourceRegistry._kind</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.registration.DataSourceRegistry._fallback_storage_options_type">DataSourceRegistry._fallback_storage_options_type()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.registration.DataSourceRegistry.open">DataSourceRegistry.open()</a>

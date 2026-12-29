@@ -24,6 +24,11 @@ Classes
 
 .. autoapisummary::
 
+   fsspec_data.growing_zarr.GrowingZarrOptions
+   fsspec_data.growing_zarr.LocalGrowingZarrSourceOptions
+   fsspec_data.growing_zarr.S3GrowingZarrSourceOptions
+   fsspec_data.growing_zarr.LocalGrowingZarrSinkOptions
+   fsspec_data.growing_zarr.S3GrowingZarrSinkOptions
    fsspec_data.growing_zarr.ZarrSnapshot
    fsspec_data.growing_zarr.GrowingZarr
    fsspec_data.growing_zarr._ZarrWatch
@@ -36,13 +41,16 @@ Functions
 
 .. autoapisummary::
 
+   fsspec_data.growing_zarr._is_s3_root
    fsspec_data.growing_zarr._schema
    fsspec_data.growing_zarr._batch
    fsspec_data.growing_zarr._digests
    fsspec_data.growing_zarr._chunk_indices
    fsspec_data.growing_zarr._dataset_from_url
    fsspec_data.growing_zarr.source_from_url
+   fsspec_data.growing_zarr._source_options_type
    fsspec_data.growing_zarr.sink_from_url
+   fsspec_data.growing_zarr._sink_options_type
    fsspec_data.growing_zarr._coordinate_bytes
    fsspec_data.growing_zarr._serialized
 
@@ -60,6 +68,146 @@ Module Contents
 
 .. py:data:: _OFFSET_BYTES
    :value: 4
+
+
+.. py:function:: _is_s3_root(root, storage_options)
+
+.. py:class:: GrowingZarrOptions
+
+   Bases: :py:obj:`fsspec_data._storage_options.Options`
+
+
+   Select a local directory or an S3 URL with its native storage options.
+
+
+   .. py:attribute:: root
+      :type:  str | os.PathLike[str]
+
+
+   .. py:attribute:: storage_options
+      :type:  collections.abc.Mapping[str, str | bool | int | float] | None
+
+
+   .. py:method:: __post_init__()
+
+
+.. py:class:: LocalGrowingZarrSourceOptions
+
+   Bases: :py:obj:`fsspec_data._storage_options.Options`
+
+
+   The local source takes its directory from the URL.
+
+
+.. py:class:: S3GrowingZarrSourceOptions
+
+   Bases: :py:obj:`fsspec_data._storage_options.Options`
+
+
+   Native S3 connection fields. The URL supplies the bucket and prefix.
+
+
+   .. py:attribute:: key
+      :type:  str | None
+
+
+   .. py:attribute:: secret
+      :type:  str | None
+
+
+   .. py:attribute:: token
+      :type:  str | None
+
+
+   .. py:attribute:: profile
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: endpoint_url
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: region
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: anon
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: virtual_hosted_style_request
+      :type:  bool
+      :value: False
+
+
+
+   .. py:attribute:: connect_timeout
+      :type:  float | None
+      :value: None
+
+
+
+   .. py:attribute:: request_timeout
+      :type:  float | None
+      :value: None
+
+
+
+   .. py:attribute:: max_retries
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: conditional_multipart
+      :type:  bool | None
+      :value: None
+
+
+
+   .. py:method:: __post_init__()
+
+
+.. py:class:: LocalGrowingZarrSinkOptions
+
+   Bases: :py:obj:`fsspec_data._storage_options.Options`
+
+
+   Use an explicit array layout or infer it from an existing publication.
+
+
+   .. py:attribute:: layout
+      :type:  collections.abc.Mapping[str, object] | str | None
+      :value: None
+
+
+
+   .. py:method:: __post_init__()
+
+
+.. py:class:: S3GrowingZarrSinkOptions
+
+   Bases: :py:obj:`S3GrowingZarrSourceOptions`
+
+
+   S3 connection fields and an optional layout for a growing Zarr sink.
+
+
+   .. py:attribute:: layout
+      :type:  collections.abc.Mapping[str, object] | str | None
+      :value: None
+
+
+
+   .. py:method:: __post_init__()
 
 
 .. py:function:: _schema(info)
@@ -121,7 +269,12 @@ Module Contents
    Local or S3 Zarr generations published by a create-if-absent manifest.
 
 
+   .. py:attribute:: storage_options_type
+
+
    .. py:attribute:: _s3
+      :value: True
+
 
 
    .. py:attribute:: _journal
@@ -219,7 +372,11 @@ Module Contents
 
 .. py:function:: source_from_url(url, options)
 
+.. py:function:: _source_options_type(protocol)
+
 .. py:function:: sink_from_url(url, options)
+
+.. py:function:: _sink_options_type(protocol)
 
 .. py:function:: _coordinate_bytes(values)
 

@@ -168,6 +168,11 @@
       
 <ul class="fd-tree">
   <li class="fd-tree-item">
+    <a class="fd-link" href="../_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data._storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../_version/index.html">
       <span class="fd-link-text">fsspec_data._version</span>
     </a>
@@ -446,6 +451,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_tables</span>
     </a>
@@ -609,7 +619,22 @@
     <a href="#fsspec_data.arrays.ArrayBlock.from_table">ArrayBlock.from_table()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.arrays.ZarrDataSourceOptions">ZarrDataSourceOptions</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays.ZarrDataSourceOptions.source">ZarrDataSourceOptions.source</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays.ZarrDataSourceOptions.root">ZarrDataSourceOptions.root</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays.ZarrDataSourceOptions.__post_init__">ZarrDataSourceOptions.__post_init__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.arrays.ZarrDataSource">ZarrDataSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays.ZarrDataSource.storage_options_type">ZarrDataSource.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.arrays._ArrayRead">_ArrayRead</a>
@@ -674,10 +699,13 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.arrays.ArrayBlock" title="fsspec_data.arrays.ArrayBlock"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ArrayBlock</span></code></a></p></td>
 <td><p>One dense array; values are a flat Arrow array in row-major order.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.arrays.ZarrDataSource" title="fsspec_data.arrays.ZarrDataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ZarrDataSource</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.arrays.ZarrDataSourceOptions" title="fsspec_data.arrays.ZarrDataSourceOptions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ZarrDataSourceOptions</span></code></a></p></td>
+<td><p>Wrap an existing source and an optional root within it.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.arrays.ZarrDataSource" title="fsspec_data.arrays.ZarrDataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ZarrDataSource</span></code></a></p></td>
 <td><p>Read Zarr v2/v3 arrays through an existing raw-file data source.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.arrays._ArrayRead" title="fsspec_data.arrays._ArrayRead"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_ArrayRead</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.arrays._ArrayRead" title="fsspec_data.arrays._ArrayRead"><code class="xref py py-obj docutils literal notranslate"><span class="pre">_ArrayRead</span></code></a></p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -821,10 +849,37 @@
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.arrays.ZarrDataSourceOptions">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.arrays.</span></span><span class="sig-name descname"><span class="pre">ZarrDataSourceOptions</span></span><a class="reference internal" href="../../../_modules/fsspec_data/arrays.html#ZarrDataSourceOptions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.arrays.ZarrDataSourceOptions" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../_storage_options/index.html#fsspec_data._storage_options.Options" title="fsspec_data._storage_options.Options"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec_data._storage_options.Options</span></code></a></p>
+<p>Wrap an existing source and an optional root within it.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.arrays.ZarrDataSourceOptions.source">
+<span class="sig-name descname"><span class="pre">source</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">fsspec_data._storage_options.Live</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../describe/index.html#fsspec_data.describe.DataSource" title="fsspec_data.describe.DataSource"><span class="pre">fsspec_data.describe.DataSource</span></a><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data.arrays.ZarrDataSourceOptions.source" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.arrays.ZarrDataSourceOptions.root">
+<span class="sig-name descname"><span class="pre">root</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></em><a class="headerlink" href="#fsspec_data.arrays.ZarrDataSourceOptions.root" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.arrays.ZarrDataSourceOptions.__post_init__">
+<span class="sig-name descname"><span class="pre">__post_init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/arrays.html#ZarrDataSourceOptions.__post_init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.arrays.ZarrDataSourceOptions.__post_init__" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.arrays.ZarrDataSource">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.arrays.</span></span><span class="sig-name descname"><span class="pre">ZarrDataSource</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/arrays.html#ZarrDataSource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.arrays.ZarrDataSource" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../registration/index.html#fsspec_data.registration._NativeSource" title="fsspec_data.registration._NativeSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec_data.registration._NativeSource</span></code></a></p>
 <p>Read Zarr v2/v3 arrays through an existing raw-file data source.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.arrays.ZarrDataSource.storage_options_type">
+<span class="sig-name descname"><span class="pre">storage_options_type</span></span><a class="headerlink" href="#fsspec_data.arrays.ZarrDataSource.storage_options_type" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -992,7 +1047,22 @@
     <a href="#fsspec_data.arrays.ArrayBlock.from_table">ArrayBlock.from_table()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.arrays.ZarrDataSourceOptions">ZarrDataSourceOptions</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays.ZarrDataSourceOptions.source">ZarrDataSourceOptions.source</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays.ZarrDataSourceOptions.root">ZarrDataSourceOptions.root</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays.ZarrDataSourceOptions.__post_init__">ZarrDataSourceOptions.__post_init__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.arrays.ZarrDataSource">ZarrDataSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.arrays.ZarrDataSource.storage_options_type">ZarrDataSource.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.arrays._ArrayRead">_ArrayRead</a>

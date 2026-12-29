@@ -572,6 +572,11 @@ window.runMermaid = runMermaid;</script>
       
 <ul class="fd-tree">
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data._storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/_version/index.html">
       <span class="fd-link-text">fsspec_data._version</span>
     </a>
@@ -850,6 +855,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_tables</span>
     </a>
@@ -952,7 +962,8 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">os</span><span class="w"> </span><span class="kn">import</span> <span class="n">PathLike</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Self</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
@@ -960,10 +971,11 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">url_to_fs</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec.implementations.chained</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChainedFileSystem</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">._storage_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">Live</span><span class="p">,</span> <span class="n">Options</span><span class="p">,</span> <span class="n">optional_type</span><span class="p">,</span> <span class="n">options_model</span><span class="p">,</span> <span class="n">require_type</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.describe</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSource</span><span class="p">,</span> <span class="n">Facet</span><span class="p">,</span> <span class="n">FileDataSource</span><span class="p">,</span> <span class="n">Node</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.interchange</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_REGISTRY</span><span class="p">,</span> <span class="n">SchemaPolicy</span><span class="p">,</span> <span class="n">plan_schema</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.renderers</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_VIEW_RENDERERS</span><span class="p">,</span> <span class="n">ViewRendererRegistry</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">SchemaInput</span><span class="p">,</span> <span class="n">SchemaProvenance</span><span class="p">,</span> <span class="n">normalize_schema</span><span class="p">,</span> <span class="n">resolve_schema</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">SchemaInput</span><span class="p">,</span> <span class="n">SchemaProvenance</span><span class="p">,</span> <span class="n">SchemaRef</span><span class="p">,</span> <span class="n">normalize_schema</span><span class="p">,</span> <span class="n">resolve_schema</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.sink</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSink</span><span class="p">,</span> <span class="n">DataWriter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.view_write</span><span class="w"> </span><span class="kn">import</span> <span class="n">EncodedTableFile</span>
 
@@ -982,6 +994,8 @@ window.runMermaid = runMermaid;</script>
     <span class="s2">"schema"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"json"</span><span class="p">},</span>
     <span class="s2">"index"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"json"</span><span class="p">},</span>
 <span class="p">}</span>
+
+<span class="n">_ViewSchemaInput</span> <span class="o">=</span> <span class="n">Live</span><span class="p">[</span><span class="n">pa</span><span class="o">.</span><span class="n">Schema</span><span class="p">]</span> <span class="o">|</span> <span class="n">SchemaRef</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span>
 
 
 <div class="viewcode-block" id="_valid_form">
@@ -1016,6 +1030,78 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<div class="viewcode-block" id="DataViewFileSystemOptions">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/view/index.html#fsspec_data.DataViewFileSystemOptions">[docs]</a>
+<span class="nd">@options_model</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">DataViewFileSystemOptions</span><span class="p">(</span><span class="n">Options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Select a source and configure its view."""</span>
+
+    <span class="n">fo</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">""</span>
+    <span class="n">target_protocol</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">target_options</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">fs</span><span class="p">:</span> <span class="n">Live</span><span class="p">[</span><span class="n">AbstractFileSystem</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">source</span><span class="p">:</span> <span class="n">Live</span><span class="p">[</span><span class="n">DataSource</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">mapping</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">renderers</span><span class="p">:</span> <span class="n">Live</span><span class="p">[</span><span class="n">ViewRendererRegistry</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">provided_schema</span><span class="p">:</span> <span class="n">_ViewSchemaInput</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">requested_schema</span><span class="p">:</span> <span class="n">_ViewSchemaInput</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">schema_policy</span><span class="p">:</span> <span class="n">SchemaPolicy</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">SchemaPolicy</span><span class="o">.</span><span class="n">EXACT</span>
+    <span class="n">renames</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">defaults</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">drop</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">casts</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">batch_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1024</span>
+    <span class="n">row_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">byte_limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">spool_max_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">8</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span>
+
+<div class="viewcode-block" id="DataViewFileSystemOptions.__post_init__">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/view/index.html#fsspec_data.DataViewFileSystemOptions.__post_init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">target_protocol</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"provide only one of fs, target_protocol, and source"</span><span class="p">)</span>
+        <span class="n">require_type</span><span class="p">(</span><span class="s2">"fo"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">fo</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">PathLike</span><span class="p">))</span>
+        <span class="n">optional_type</span><span class="p">(</span><span class="s2">"target_protocol"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">target_protocol</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span>
+        <span class="n">optional_type</span><span class="p">(</span><span class="s2">"fs"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="n">AbstractFileSystem</span><span class="p">)</span>
+        <span class="n">optional_type</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="n">DataSource</span><span class="p">)</span>
+        <span class="n">optional_type</span><span class="p">(</span><span class="s2">"renderers"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">renderers</span><span class="p">,</span> <span class="n">ViewRendererRegistry</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"target_options"</span><span class="p">,</span> <span class="s2">"mapping"</span><span class="p">,</span> <span class="s2">"renames"</span><span class="p">,</span> <span class="s2">"defaults"</span><span class="p">,</span> <span class="s2">"casts"</span><span class="p">):</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+            <span class="n">optional_type</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">value</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> keys must be strings"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"renames"</span><span class="p">,</span> <span class="s2">"casts"</span><span class="p">):</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> values must be strings"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">mapping</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">for</span> <span class="n">forms</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">mapping</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+                <span class="n">_require_strings</span><span class="p">(</span><span class="s2">"mapping forms"</span><span class="p">,</span> <span class="n">forms</span><span class="p">)</span>
+            <span class="n">_validate_mapping</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">mapping</span><span class="p">,</span> <span class="n">DEFAULT_VIEW_RENDERERS</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">renderers</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">renderers</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"provided_schema"</span><span class="p">,</span> <span class="s2">"requested_schema"</span><span class="p">):</span>
+            <span class="n">optional_type</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">),</span> <span class="p">(</span><span class="n">pa</span><span class="o">.</span><span class="n">Schema</span><span class="p">,</span> <span class="n">SchemaRef</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">))</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">drop</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">_require_strings</span><span class="p">(</span><span class="s2">"drop"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">drop</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"batch_size"</span><span class="p">,</span> <span class="s2">"spool_max_size"</span><span class="p">):</span>
+            <span class="n">require_type</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">),</span> <span class="nb">int</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"row_limit"</span><span class="p">,</span> <span class="s2">"byte_limit"</span><span class="p">):</span>
+            <span class="n">optional_type</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">),</span> <span class="nb">int</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">SchemaPolicy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">schema_policy</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"invalid schema_policy"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="_require_strings">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/view/index.html#fsspec_data._require_strings">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_require_strings</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">value</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be a sequence of strings"</span><span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="DataViewFileSystem">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/view/index.html#fsspec_data.DataViewFileSystem">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">DataViewFileSystem</span><span class="p">(</span><span class="n">ChainedFileSystem</span><span class="p">):</span>
@@ -1037,10 +1123,11 @@ window.runMermaid = runMermaid;</script>
 
     <span class="n">protocol</span> <span class="o">=</span> <span class="s2">"dataview"</span>
     <span class="n">cachable</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">storage_options_type</span> <span class="o">=</span> <span class="n">DataViewFileSystemOptions</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">fo</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="n">fo</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
         <span class="n">target_protocol</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">target_options</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">fs</span><span class="p">:</span> <span class="n">AbstractFileSystem</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>

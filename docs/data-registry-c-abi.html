@@ -166,6 +166,11 @@
       
 <ul class="fd-tree">
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data._storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/_version/index.html">
       <span class="fd-link-text">fsspec_data._version</span>
     </a>
@@ -444,6 +449,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_tables</span>
     </a>
@@ -662,6 +672,15 @@ use an empty <code class="docutils literal notranslate"><span class="pre">key</s
 converters and renderers. It checks explicit registrations without discovery.
 For schema providers and converters, <code class="docutils literal notranslate"><span class="pre">&quot;builtin&quot;:</span> <span class="pre">true</span></code> registers a fallback that
 explicit entries and discovered providers can override.</p>
+<p>To discover a factory’s connection schema, call <code class="docutils literal notranslate"><span class="pre">SOURCES</span></code> with
+<code class="docutils literal notranslate"><span class="pre">{&quot;capabilities&quot;:true}</span></code>. If the owner returns <code class="docutils literal notranslate"><span class="pre">{&quot;storage_options_schema&quot;:1}</span></code>,
+call <code class="docutils literal notranslate"><span class="pre">STORAGE_OPTIONS_SCHEMA</span></code> (124) with <code class="docutils literal notranslate"><span class="pre">[kind,</span> <span class="pre">protocol]</span></code>. The response is a
+JSON Schema string or <code class="docutils literal notranslate"><span class="pre">null</span></code>. The query follows factory lookup precedence,
+including lazy discovery. A legacy owner returns the usual source protocol list.</p>
+<p>A factory can publish its schema by adding
+<code class="docutils literal notranslate"><span class="pre">&quot;storage_options_schema&quot;:{&quot;version&quot;:1,&quot;schema&quot;:&quot;...&quot;}</span></code> to
+<code class="docutils literal notranslate"><span class="pre">REGISTER_SOURCE</span></code> or <code class="docutils literal notranslate"><span class="pre">REGISTER_SINK</span></code>. <code class="docutils literal notranslate"><span class="pre">schema</span></code> is a JSON-encoded string.
+Legacy owners ignore the extra registration field.</p>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Handle</p></th>

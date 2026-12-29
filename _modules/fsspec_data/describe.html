@@ -572,6 +572,11 @@ window.runMermaid = runMermaid;</script>
       
 <ul class="fd-tree">
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data._storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/_version/index.html">
       <span class="fd-link-text">fsspec_data._version</span>
     </a>
@@ -850,6 +855,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_tables</span>
     </a>
@@ -957,15 +967,16 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Sequence</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">inspect</span><span class="w"> </span><span class="kn">import</span> <span class="n">signature</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">BinaryIO</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">BinaryIO</span><span class="p">,</span> <span class="n">ClassVar</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec</span><span class="w"> </span><span class="kn">import</span> <span class="n">AbstractFileSystem</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">._storage_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">Live</span><span class="p">,</span> <span class="n">Options</span><span class="p">,</span> <span class="n">options_model</span><span class="p">,</span> <span class="n">require_type</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.async_scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncDecodedBatchStream</span><span class="p">,</span> <span class="n">scan_parquet_async</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.interchange</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_REGISTRY</span><span class="p">,</span> <span class="n">DataFormat</span><span class="p">,</span> <span class="n">DecodedBatchStream</span><span class="p">,</span> <span class="n">_rust</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.scan</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScanRequest</span><span class="p">,</span> <span class="n">_normalize_request</span>
@@ -1031,6 +1042,8 @@ window.runMermaid = runMermaid;</script>
 <span class="k">class</span><span class="w"> </span><span class="nc">DataSource</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""A backend that describes its nodes. Methods for facets a backend never offers keep</span>
 <span class="sd">    their defaults, which raise ``FacetNotSupportedError``."""</span>
+
+    <span class="n">storage_options_type</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="nb">type</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 
 <div class="viewcode-block" id="DataSource.__init_subclass__">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/index.html#fsspec_data.describe.DataSource.__init_subclass__">[docs]</a>
@@ -1262,6 +1275,24 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<div class="viewcode-block" id="FileDataSourceOptions">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/describe/index.html#fsspec_data.describe.FileDataSourceOptions">[docs]</a>
+<span class="nd">@options_model</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">FileDataSourceOptions</span><span class="p">(</span><span class="n">Options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Wrap an existing filesystem. Sample size limits schema inference."""</span>
+
+    <span class="n">fs</span><span class="p">:</span> <span class="n">Live</span><span class="p">[</span><span class="n">AbstractFileSystem</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">sample_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span>
+
+<div class="viewcode-block" id="FileDataSourceOptions.__post_init__">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/describe/index.html#fsspec_data.describe.FileDataSourceOptions.__post_init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">require_type</span><span class="p">(</span><span class="s2">"fs"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">fs</span><span class="p">,</span> <span class="n">AbstractFileSystem</span><span class="p">)</span>
+        <span class="n">require_type</span><span class="p">(</span><span class="s2">"sample_size"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">sample_size</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span></div>
+</div>
+
+
+
 <div class="viewcode-block" id="FileDataSource">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/index.html#fsspec_data.describe.FileDataSource">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">FileDataSource</span><span class="p">(</span><span class="n">DataSource</span><span class="p">):</span>
@@ -1269,6 +1300,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    recognized data suffix (``.csv``, ``.parquet``, ...) are tables whose raw bytes are their</span>
 <span class="sd">    native encoding. Every node has metadata from its file information. CSV and JSONL</span>
 <span class="sd">    schemas are inferred from the first ``sample_size`` bytes."""</span>
+
+    <span class="n">storage_options_type</span> <span class="o">=</span> <span class="n">FileDataSourceOptions</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fs</span><span class="p">:</span> <span class="n">AbstractFileSystem</span><span class="p">,</span> <span class="n">sample_size</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">fs</span> <span class="o">=</span> <span class="n">fs</span>

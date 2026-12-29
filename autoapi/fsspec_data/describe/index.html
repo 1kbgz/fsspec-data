@@ -168,6 +168,11 @@
       
 <ul class="fd-tree">
   <li class="fd-tree-item">
+    <a class="fd-link" href="../_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data._storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../_version/index.html">
       <span class="fd-link-text">fsspec_data._version</span>
     </a>
@@ -446,6 +451,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_tables</span>
     </a>
@@ -591,6 +601,9 @@
     <a href="#fsspec_data.describe.DataSource">DataSource</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.DataSource.storage_options_type">DataSource.storage_options_type</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.DataSource.__init_subclass__">DataSource.__init_subclass__()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -645,7 +658,22 @@
     <a href="#fsspec_data.describe.DataSource.metadata">DataSource.metadata()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.describe.FileDataSourceOptions">FileDataSourceOptions</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.FileDataSourceOptions.fs">FileDataSourceOptions.fs</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.FileDataSourceOptions.sample_size">FileDataSourceOptions.sample_size</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.FileDataSourceOptions.__post_init__">FileDataSourceOptions.__post_init__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.describe.FileDataSource">FileDataSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.FileDataSource.storage_options_type">FileDataSource.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.FileDataSource.fs">FileDataSource.fs</a>
@@ -747,7 +775,10 @@ facets as files; the backend never knows which forms are requested.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.describe.DataSource" title="fsspec_data.describe.DataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSource</span></code></a></p></td>
 <td><p>A backend that describes its nodes. Methods for facets a backend never offers keep</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.describe.FileDataSource" title="fsspec_data.describe.FileDataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FileDataSource</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.describe.FileDataSourceOptions" title="fsspec_data.describe.FileDataSourceOptions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FileDataSourceOptions</span></code></a></p></td>
+<td><p>Wrap an existing filesystem. Sample size limits schema inference.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.describe.FileDataSource" title="fsspec_data.describe.FileDataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FileDataSource</span></code></a></p></td>
 <td><p>Describes any fsspec filesystem: directories are containers, and files with a</p></td>
 </tr>
 </tbody>
@@ -848,6 +879,11 @@ encoding of the raw bytes when they hold the node’s rows, such as a CSV object
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.describe.</span></span><span class="sig-name descname"><span class="pre">DataSource</span></span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#DataSource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.DataSource" title="Link to this definition">¶</a></dt>
 <dd><p>A backend that describes its nodes. Methods for facets a backend never offers keep
 their defaults, which raise <code class="docutils literal notranslate"><span class="pre">FacetNotSupportedError</span></code>.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.describe.DataSource.storage_options_type">
+<span class="sig-name descname"><span class="pre">storage_options_type</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">type</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.describe.DataSource.storage_options_type" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.describe.DataSource.__init_subclass__">
 <em class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">__init_subclass__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#DataSource.__init_subclass__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.DataSource.__init_subclass__" title="Link to this definition">¶</a></dt>
@@ -952,6 +988,28 @@ view does not show the same rows twice.</p>
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.describe.FileDataSourceOptions">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.describe.</span></span><span class="sig-name descname"><span class="pre">FileDataSourceOptions</span></span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#FileDataSourceOptions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.FileDataSourceOptions" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../_storage_options/index.html#fsspec_data._storage_options.Options" title="fsspec_data._storage_options.Options"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec_data._storage_options.Options</span></code></a></p>
+<p>Wrap an existing filesystem. Sample size limits schema inference.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.describe.FileDataSourceOptions.fs">
+<span class="sig-name descname"><span class="pre">fs</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">fsspec_data._storage_options.Live</span><span class="p"><span class="pre">[</span></span><span class="pre">fsspec.AbstractFileSystem</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data.describe.FileDataSourceOptions.fs" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.describe.FileDataSourceOptions.sample_size">
+<span class="sig-name descname"><span class="pre">sample_size</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1048576</span></em><a class="headerlink" href="#fsspec_data.describe.FileDataSourceOptions.sample_size" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.describe.FileDataSourceOptions.__post_init__">
+<span class="sig-name descname"><span class="pre">__post_init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#FileDataSourceOptions.__post_init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.FileDataSourceOptions.__post_init__" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.describe.FileDataSource">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.describe.</span></span><span class="sig-name descname"><span class="pre">FileDataSource</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">fsspec.AbstractFileSystem</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sample_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1024</span> <span class="pre">*</span> <span class="pre">1024</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/describe.html#FileDataSource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.describe.FileDataSource" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#fsspec_data.describe.DataSource" title="fsspec_data.describe.DataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DataSource</span></code></a></p>
@@ -959,6 +1017,11 @@ view does not show the same rows twice.</p>
 recognized data suffix (<code class="docutils literal notranslate"><span class="pre">.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">.parquet</span></code>, …) are tables whose raw bytes are their
 native encoding. Every node has metadata from its file information. CSV and JSONL
 schemas are inferred from the first <code class="docutils literal notranslate"><span class="pre">sample_size</span></code> bytes.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.describe.FileDataSource.storage_options_type">
+<span class="sig-name descname"><span class="pre">storage_options_type</span></span><a class="headerlink" href="#fsspec_data.describe.FileDataSource.storage_options_type" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.describe.FileDataSource.fs">
 <span class="sig-name descname"><span class="pre">fs</span></span><a class="headerlink" href="#fsspec_data.describe.FileDataSource.fs" title="Link to this definition">¶</a></dt>
@@ -1152,6 +1215,9 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.describe.DataSource">DataSource</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.DataSource.storage_options_type">DataSource.storage_options_type</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.DataSource.__init_subclass__">DataSource.__init_subclass__()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -1206,7 +1272,22 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.describe.DataSource.metadata">DataSource.metadata()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.describe.FileDataSourceOptions">FileDataSourceOptions</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.FileDataSourceOptions.fs">FileDataSourceOptions.fs</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.FileDataSourceOptions.sample_size">FileDataSourceOptions.sample_size</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.FileDataSourceOptions.__post_init__">FileDataSourceOptions.__post_init__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.describe.FileDataSource">FileDataSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.describe.FileDataSource.storage_options_type">FileDataSource.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.describe.FileDataSource.fs">FileDataSource.fs</a>

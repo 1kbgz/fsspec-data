@@ -29,6 +29,7 @@ Classes
    fsspec_data.describe.Facet
    fsspec_data.describe.Node
    fsspec_data.describe.DataSource
+   fsspec_data.describe.FileDataSourceOptions
    fsspec_data.describe.FileDataSource
 
 
@@ -122,6 +123,12 @@ Module Contents
 
    A backend that describes its nodes. Methods for facets a backend never offers keep
    their defaults, which raise ``FacetNotSupportedError``.
+
+
+   .. py:attribute:: storage_options_type
+      :type:  ClassVar[type | None]
+      :value: None
+
 
 
    .. py:method:: __init_subclass__(**kwargs)
@@ -220,6 +227,27 @@ Module Contents
    .. py:method:: metadata(path: str) -> dict[str, Any]
 
 
+.. py:class:: FileDataSourceOptions
+
+   Bases: :py:obj:`fsspec_data._storage_options.Options`
+
+
+   Wrap an existing filesystem. Sample size limits schema inference.
+
+
+   .. py:attribute:: fs
+      :type:  fsspec_data._storage_options.Live[fsspec.AbstractFileSystem]
+
+
+   .. py:attribute:: sample_size
+      :type:  int
+      :value: 1048576
+
+
+
+   .. py:method:: __post_init__()
+
+
 .. py:class:: FileDataSource(fs: fsspec.AbstractFileSystem, sample_size: int = 1024 * 1024)
 
    Bases: :py:obj:`DataSource`
@@ -229,6 +257,9 @@ Module Contents
    recognized data suffix (``.csv``, ``.parquet``, ...) are tables whose raw bytes are their
    native encoding. Every node has metadata from its file information. CSV and JSONL
    schemas are inferred from the first ``sample_size`` bytes.
+
+
+   .. py:attribute:: storage_options_type
 
 
    .. py:attribute:: fs

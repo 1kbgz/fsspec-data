@@ -572,6 +572,11 @@ window.runMermaid = runMermaid;</script>
       
 <ul class="fd-tree">
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data._storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/_version/index.html">
       <span class="fd-link-text">fsspec_data._version</span>
     </a>
@@ -850,6 +855,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_tables</span>
     </a>
@@ -954,13 +964,35 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">bisect</span><span class="w"> </span><span class="kn">import</span> <span class="n">bisect_left</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">field</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">lru_cache</span><span class="p">,</span> <span class="n">partial</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">PurePosixPath</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec</span><span class="w"> </span><span class="kn">import</span> <span class="n">AbstractFileSystem</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">._storage_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">Live</span><span class="p">,</span> <span class="n">Options</span><span class="p">,</span> <span class="n">options_model</span><span class="p">,</span> <span class="n">require_type</span>
+
 <span class="n">_INDEX_LIMIT</span> <span class="o">=</span> <span class="mi">8</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span>
 <span class="n">_PAGE_TARGET</span> <span class="o">=</span> <span class="mi">256</span> <span class="o">*</span> <span class="mi">1024</span>
+
+
+<div class="viewcode-block" id="PinnedZarrFilesOptions">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/_zarr_objects/index.html#fsspec_data._zarr_objects.PinnedZarrFilesOptions">[docs]</a>
+<span class="nd">@options_model</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PinnedZarrFilesOptions</span><span class="p">(</span><span class="n">Options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Identify a published Zarr generation using an existing native handle."""</span>
+
+    <span class="n">native</span><span class="p">:</span> <span class="n">Live</span><span class="p">[</span><span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">generation</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">publication</span><span class="p">:</span> <span class="nb">str</span>
+
+<div class="viewcode-block" id="PinnedZarrFilesOptions.__post_init__">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/_zarr_objects/index.html#fsspec_data._zarr_objects.PinnedZarrFilesOptions.__post_init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">require_type</span><span class="p">(</span><span class="s2">"generation"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">generation</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
+        <span class="n">require_type</span><span class="p">(</span><span class="s2">"publication"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">publication</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span></div>
+</div>
+
 
 
 <div class="viewcode-block" id="PinnedZarrFiles">
@@ -969,9 +1001,11 @@ window.runMermaid = runMermaid;</script>
 <span class="w">    </span><span class="sd">"""Resolve logical Zarr keys against a single published index."""</span>
 
     <span class="n">cachable</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">storage_options_type</span> <span class="o">=</span> <span class="n">PinnedZarrFilesOptions</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">native</span><span class="p">,</span> <span class="n">generation</span><span class="p">,</span> <span class="n">publication</span><span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="n">PinnedZarrFilesOptions</span><span class="p">(</span><span class="n">native</span><span class="o">=</span><span class="n">native</span><span class="p">,</span> <span class="n">generation</span><span class="o">=</span><span class="n">generation</span><span class="p">,</span> <span class="n">publication</span><span class="o">=</span><span class="n">publication</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">native</span> <span class="o">=</span> <span class="n">native</span>
         <span class="n">owner</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">generation</span><span class="si">:</span><span class="s2">020</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">publication</span><span class="si">}</span><span class="s2">"</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">index_path</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"parts/</span><span class="si">{</span><span class="n">owner</span><span class="si">}</span><span class="s2">/zarr/index"</span>

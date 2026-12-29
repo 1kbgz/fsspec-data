@@ -27,7 +27,7 @@
     <script src="../../_static/js/custom.js?v=956e5d78"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="fsspec_data._version" href="_version/index.html" />
+    <link rel="next" title="fsspec_data._storage_options" href="_storage_options/index.html" />
     <link rel="prev" title="API Reference" href="../index.html" />
     <script>
       (function () {
@@ -167,6 +167,11 @@
       </summary>
       
 <ul class="fd-tree">
+  <li class="fd-tree-item">
+    <a class="fd-link" href="_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data._storage_options</span>
+    </a>
+  </li>
   <li class="fd-tree-item">
     <a class="fd-link" href="_version/index.html">
       <span class="fd-link-text">fsspec_data._version</span>
@@ -446,6 +451,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="tests/test_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="tests/test_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_tables</span>
     </a>
@@ -611,6 +621,9 @@
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.ZarrDataSource">ZarrDataSource</a>
   </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ZarrDataSource.storage_options_type">ZarrDataSource.storage_options_type</a>
+  </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.AsyncDecodedBatchStream">AsyncDecodedBatchStream</a>
   </li>
@@ -771,6 +784,9 @@
     <a href="#fsspec_data.DataSource">DataSource</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSource.storage_options_type">DataSource.storage_options_type</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.DataSource.__init_subclass__">DataSource.__init_subclass__()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -858,6 +874,9 @@
     <a href="#fsspec_data.FileDataSource">FileDataSource</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.FileDataSource.storage_options_type">FileDataSource.storage_options_type</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.FileDataSource.fs">FileDataSource.fs</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -928,6 +947,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.GrowingZarr">GrowingZarr</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.storage_options_type">GrowingZarr.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.GrowingZarr._s3">GrowingZarr._s3</a>
@@ -1455,6 +1477,9 @@
     <a href="#fsspec_data.DataSourceRegistry._kind">DataSourceRegistry._kind</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSourceRegistry._fallback_storage_options_type">DataSourceRegistry._fallback_storage_options_type()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.DataSourceRegistry.open">DataSourceRegistry.open()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -1507,6 +1532,9 @@
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.S3ParquetSource">S3ParquetSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.S3ParquetSource.storage_options_type">S3ParquetSource.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.S3ParquetSource._bucket">S3ParquetSource._bucket</a>
@@ -2241,6 +2269,9 @@
     <a href="#fsspec_data.DataViewFileSystem.cachable">DataViewFileSystem.cachable</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataViewFileSystem.storage_options_type">DataViewFileSystem.storage_options_type</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.DataViewFileSystem.fs">DataViewFileSystem.fs</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -2493,6 +2524,7 @@
 <h2>Submodules<a class="headerlink" href="#submodules" title="Link to this heading">¶</a></h2>
 <div class="toctree-wrapper compound">
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="_storage_options/index.html">fsspec_data._storage_options</a></li>
 <li class="toctree-l1"><a class="reference internal" href="_version/index.html">fsspec_data._version</a></li>
 <li class="toctree-l1"><a class="reference internal" href="_zarr_objects/index.html">fsspec_data._zarr_objects</a></li>
 <li class="toctree-l1"><a class="reference internal" href="arrays/index.html">fsspec_data.arrays</a></li>
@@ -2957,6 +2989,11 @@
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">ZarrDataSource</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/arrays.html#ZarrDataSource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.ZarrDataSource" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="registration/index.html#fsspec_data.registration._NativeSource" title="fsspec_data.registration._NativeSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec_data.registration._NativeSource</span></code></a></p>
 <p>Read Zarr v2/v3 arrays through an existing raw-file data source.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.ZarrDataSource.storage_options_type">
+<span class="sig-name descname"><span class="pre">storage_options_type</span></span><a class="headerlink" href="#fsspec_data.ZarrDataSource.storage_options_type" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -3232,6 +3269,11 @@ must be asynchronous or operate on a cached cursor without I/O.</p>
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">DataSource</span></span><a class="reference internal" href="../../_modules/fsspec_data/describe.html#DataSource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DataSource" title="Link to this definition">¶</a></dt>
 <dd><p>A backend that describes its nodes. Methods for facets a backend never offers keep
 their defaults, which raise <code class="docutils literal notranslate"><span class="pre">FacetNotSupportedError</span></code>.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.DataSource.storage_options_type">
+<span class="sig-name descname"><span class="pre">storage_options_type</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ClassVar</span><span class="p"><span class="pre">[</span></span><span class="pre">type</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.DataSource.storage_options_type" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.DataSource.__init_subclass__">
 <em class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">__init_subclass__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/describe.html#DataSource.__init_subclass__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DataSource.__init_subclass__" title="Link to this definition">¶</a></dt>
@@ -3400,6 +3442,11 @@ recognized data suffix (<code class="docutils literal notranslate"><span class="
 native encoding. Every node has metadata from its file information. CSV and JSONL
 schemas are inferred from the first <code class="docutils literal notranslate"><span class="pre">sample_size</span></code> bytes.</p>
 <dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.FileDataSource.storage_options_type">
+<span class="sig-name descname"><span class="pre">storage_options_type</span></span><a class="headerlink" href="#fsspec_data.FileDataSource.storage_options_type" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.FileDataSource.fs">
 <span class="sig-name descname"><span class="pre">fs</span></span><a class="headerlink" href="#fsspec_data.FileDataSource.fs" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
@@ -3533,8 +3580,13 @@ encoding of the raw bytes when they hold the node’s rows, such as a CSV object
 <dd><p>Bases: <a class="reference internal" href="describe/index.html#fsspec_data.describe.DataSource" title="fsspec_data.describe.DataSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec_data.describe.DataSource</span></code></a></p>
 <p>Local or S3 Zarr generations published by a create-if-absent manifest.</p>
 <dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.GrowingZarr.storage_options_type">
+<span class="sig-name descname"><span class="pre">storage_options_type</span></span><a class="headerlink" href="#fsspec_data.GrowingZarr.storage_options_type" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.GrowingZarr._s3">
-<span class="sig-name descname"><span class="pre">_s3</span></span><a class="headerlink" href="#fsspec_data.GrowingZarr._s3" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_s3</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">True</span></em><a class="headerlink" href="#fsspec_data.GrowingZarr._s3" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -4476,6 +4528,11 @@ view does not show the same rows twice.</p>
 <dd></dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.DataSourceRegistry._fallback_storage_options_type">
+<span class="sig-name descname"><span class="pre">_fallback_storage_options_type</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">type</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../_modules/fsspec_data/registration.html#DataSourceRegistry._fallback_storage_options_type"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DataSourceRegistry._fallback_storage_options_type" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="fsspec_data.DataSourceRegistry.open">
 <span class="sig-name descname"><span class="pre">open</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="describe/index.html#fsspec_data.describe.DataSource" title="fsspec_data.describe.DataSource"><span class="pre">fsspec_data.describe.DataSource</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/fsspec_data/registration.html#DataSourceRegistry.open"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DataSourceRegistry.open" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
@@ -4575,6 +4632,11 @@ view does not show the same rows twice.</p>
 DataSource operations are unsupported. Recreate after changing configuration or
 effective authorization; requests within this source retain its initial client.
 <code class="docutils literal notranslate"><span class="pre">cache_bytes</span></code> bounds pending and retained shared ranges; zero disables the cache.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.S3ParquetSource.storage_options_type">
+<span class="sig-name descname"><span class="pre">storage_options_type</span></span><a class="headerlink" href="#fsspec_data.S3ParquetSource.storage_options_type" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.S3ParquetSource._bucket">
 <span class="sig-name descname"><span class="pre">_bucket</span></span><a class="headerlink" href="#fsspec_data.S3ParquetSource._bucket" title="Link to this definition">¶</a></dt>
@@ -5897,7 +5959,7 @@ polling waits, but cannot interrupt a synchronous storage call in progress.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.DataViewFileSystem">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">DataViewFileSystem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fo</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_protocol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">fsspec.AbstractFileSystem</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="describe/index.html#fsspec_data.describe.DataSource" title="fsspec_data.describe.DataSource"><span class="pre">fsspec_data.describe.DataSource</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mapping</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">collections.abc.Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">renderers</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="renderers/index.html#fsspec_data.renderers.ViewRendererRegistry" title="fsspec_data.renderers.ViewRendererRegistry"><span class="pre">fsspec_data.renderers.ViewRendererRegistry</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">provided_schema</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">fsspec_data.schema.SchemaInput</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">requested_schema</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">fsspec_data.schema.SchemaInput</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">schema_policy</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="interchange/index.html#fsspec_data.interchange.SchemaPolicy" title="fsspec_data.interchange.SchemaPolicy"><span class="pre">fsspec_data.interchange.SchemaPolicy</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">SchemaPolicy.EXACT</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">renames</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defaults</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">drop</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">casts</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1024</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">row_limit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">byte_limit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spool_max_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">8</span> <span class="pre">*</span> <span class="pre">1024</span> <span class="pre">*</span> <span class="pre">1024</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/view.html#DataViewFileSystem"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DataViewFileSystem" title="Link to this definition">¶</a></dt>
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.</span></span><span class="sig-name descname"><span class="pre">DataViewFileSystem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fo</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">os.PathLike</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_protocol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">fsspec.AbstractFileSystem</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="describe/index.html#fsspec_data.describe.DataSource" title="fsspec_data.describe.DataSource"><span class="pre">fsspec_data.describe.DataSource</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mapping</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">collections.abc.Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">renderers</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="renderers/index.html#fsspec_data.renderers.ViewRendererRegistry" title="fsspec_data.renderers.ViewRendererRegistry"><span class="pre">fsspec_data.renderers.ViewRendererRegistry</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">provided_schema</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">fsspec_data.schema.SchemaInput</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">requested_schema</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">fsspec_data.schema.SchemaInput</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">schema_policy</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="interchange/index.html#fsspec_data.interchange.SchemaPolicy" title="fsspec_data.interchange.SchemaPolicy"><span class="pre">fsspec_data.interchange.SchemaPolicy</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">SchemaPolicy.EXACT</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">renames</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defaults</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">drop</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">casts</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1024</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">row_limit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">byte_limit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spool_max_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">8</span> <span class="pre">*</span> <span class="pre">1024</span> <span class="pre">*</span> <span class="pre">1024</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/fsspec_data/view.html#DataViewFileSystem"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.DataViewFileSystem" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec.implementations.chained.ChainedFileSystem</span></code></p>
 <p>View of a data source, rendering each node’s facets as files.</p>
 <p><code class="docutils literal notranslate"><span class="pre">mapping</span></code> lists the forms to show for each facet, for example
@@ -5945,6 +6007,11 @@ storing this instance.</p></li>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.DataViewFileSystem.cachable">
 <span class="sig-name descname"><span class="pre">cachable</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></em><a class="headerlink" href="#fsspec_data.DataViewFileSystem.cachable" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.DataViewFileSystem.storage_options_type">
+<span class="sig-name descname"><span class="pre">storage_options_type</span></span><a class="headerlink" href="#fsspec_data.DataViewFileSystem.storage_options_type" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -6471,10 +6538,10 @@ view does not show the same rows twice.</p>
       <span class="fd-pagination-title">API Reference</span>
     </span>
   </a>
-  <a class="fd-pagination-card fd-pagination-next" href="_version/index.html" title="Next: fsspec_data._version">
+  <a class="fd-pagination-card fd-pagination-next" href="_storage_options/index.html" title="Next: fsspec_data._storage_options">
     <span class="fd-pagination-text">
       <span class="fd-pagination-label">Next</span>
-      <span class="fd-pagination-title">fsspec_data._version</span>
+      <span class="fd-pagination-title">fsspec_data._storage_options</span>
     </span>
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fd-icon "><path d="m9 18 6-6-6-6"/></svg>
   </a>
@@ -6574,6 +6641,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.ZarrDataSource">ZarrDataSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.ZarrDataSource.storage_options_type">ZarrDataSource.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.AsyncDecodedBatchStream">AsyncDecodedBatchStream</a>
@@ -6735,6 +6805,9 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.DataSource">DataSource</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSource.storage_options_type">DataSource.storage_options_type</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.DataSource.__init_subclass__">DataSource.__init_subclass__()</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -6822,6 +6895,9 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.FileDataSource">FileDataSource</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.FileDataSource.storage_options_type">FileDataSource.storage_options_type</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.FileDataSource.fs">FileDataSource.fs</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
@@ -6892,6 +6968,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.GrowingZarr">GrowingZarr</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.GrowingZarr.storage_options_type">GrowingZarr.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.GrowingZarr._s3">GrowingZarr._s3</a>
@@ -7419,6 +7498,9 @@ view does not show the same rows twice.</p>
     <a href="#fsspec_data.DataSourceRegistry._kind">DataSourceRegistry._kind</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataSourceRegistry._fallback_storage_options_type">DataSourceRegistry._fallback_storage_options_type()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.DataSourceRegistry.open">DataSourceRegistry.open()</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
@@ -7471,6 +7553,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.S3ParquetSource">S3ParquetSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.S3ParquetSource.storage_options_type">S3ParquetSource.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.S3ParquetSource._bucket">S3ParquetSource._bucket</a>
@@ -8203,6 +8288,9 @@ view does not show the same rows twice.</p>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.DataViewFileSystem.cachable">DataViewFileSystem.cachable</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.DataViewFileSystem.storage_options_type">DataViewFileSystem.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.DataViewFileSystem.fs">DataViewFileSystem.fs</a>

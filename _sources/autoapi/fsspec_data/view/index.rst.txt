@@ -11,6 +11,7 @@ Attributes
 
    fsspec_data.view.DEFAULT_MAPPING
    fsspec_data.view._FORMS
+   fsspec_data.view._ViewSchemaInput
 
 
 Classes
@@ -19,6 +20,7 @@ Classes
 .. autoapisummary::
 
    fsspec_data.view.ViewEntry
+   fsspec_data.view.DataViewFileSystemOptions
    fsspec_data.view.DataViewFileSystem
    fsspec_data.view._InvalidatingFile
 
@@ -29,6 +31,7 @@ Functions
 .. autoapisummary::
 
    fsspec_data.view._valid_form
+   fsspec_data.view._require_strings
    fsspec_data.view._validate_mapping
    fsspec_data.view._basename
    fsspec_data.view._scalar
@@ -42,6 +45,8 @@ Module Contents
    :type:  dict[str, list[str]]
 
 .. py:data:: _FORMS
+
+.. py:data:: _ViewSchemaInput
 
 .. py:function:: _valid_form(facet, form, renderers)
 
@@ -74,7 +79,116 @@ Module Contents
 
 
 
-.. py:class:: DataViewFileSystem(fo: str = '', target_protocol: str | None = None, target_options: dict[str, Any] | None = None, fs: fsspec.AbstractFileSystem | None = None, source: fsspec_data.describe.DataSource | None = None, mapping: collections.abc.Mapping[str, collections.abc.Sequence[str]] | None = None, renderers: fsspec_data.renderers.ViewRendererRegistry | None = None, provided_schema: fsspec_data.schema.SchemaInput = None, requested_schema: fsspec_data.schema.SchemaInput = None, schema_policy: fsspec_data.interchange.SchemaPolicy | str = SchemaPolicy.EXACT, renames: collections.abc.Mapping[str, str] | None = None, defaults: collections.abc.Mapping[str, Any] | None = None, drop: collections.abc.Sequence[str] | None = None, casts: collections.abc.Mapping[str, str] | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, spool_max_size: int = 8 * 1024 * 1024, **kwargs: Any)
+.. py:class:: DataViewFileSystemOptions
+
+   Bases: :py:obj:`fsspec_data._storage_options.Options`
+
+
+   Select a source and configure its view.
+
+
+   .. py:attribute:: fo
+      :type:  str | os.PathLike[str]
+      :value: ''
+
+
+
+   .. py:attribute:: target_protocol
+      :type:  str | None
+      :value: None
+
+
+
+   .. py:attribute:: target_options
+      :type:  collections.abc.Mapping[str, Any] | None
+
+
+   .. py:attribute:: fs
+      :type:  fsspec_data._storage_options.Live[fsspec.AbstractFileSystem] | None
+
+
+   .. py:attribute:: source
+      :type:  fsspec_data._storage_options.Live[fsspec_data.describe.DataSource] | None
+
+
+   .. py:attribute:: mapping
+      :type:  collections.abc.Mapping[str, collections.abc.Sequence[str]] | None
+      :value: None
+
+
+
+   .. py:attribute:: renderers
+      :type:  fsspec_data._storage_options.Live[fsspec_data.renderers.ViewRendererRegistry] | None
+      :value: None
+
+
+
+   .. py:attribute:: provided_schema
+      :type:  _ViewSchemaInput
+
+
+   .. py:attribute:: requested_schema
+      :type:  _ViewSchemaInput
+
+
+   .. py:attribute:: schema_policy
+      :type:  fsspec_data.interchange.SchemaPolicy | str
+
+
+   .. py:attribute:: renames
+      :type:  collections.abc.Mapping[str, str] | None
+      :value: None
+
+
+
+   .. py:attribute:: defaults
+      :type:  collections.abc.Mapping[str, Any] | None
+      :value: None
+
+
+
+   .. py:attribute:: drop
+      :type:  collections.abc.Sequence[str] | None
+      :value: None
+
+
+
+   .. py:attribute:: casts
+      :type:  collections.abc.Mapping[str, str] | None
+      :value: None
+
+
+
+   .. py:attribute:: batch_size
+      :type:  int
+      :value: 1024
+
+
+
+   .. py:attribute:: row_limit
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: byte_limit
+      :type:  int | None
+      :value: None
+
+
+
+   .. py:attribute:: spool_max_size
+      :type:  int
+      :value: 8388608
+
+
+
+   .. py:method:: __post_init__()
+
+
+.. py:function:: _require_strings(name, value)
+
+.. py:class:: DataViewFileSystem(fo: str | os.PathLike[str] = '', target_protocol: str | None = None, target_options: dict[str, Any] | None = None, fs: fsspec.AbstractFileSystem | None = None, source: fsspec_data.describe.DataSource | None = None, mapping: collections.abc.Mapping[str, collections.abc.Sequence[str]] | None = None, renderers: fsspec_data.renderers.ViewRendererRegistry | None = None, provided_schema: fsspec_data.schema.SchemaInput = None, requested_schema: fsspec_data.schema.SchemaInput = None, schema_policy: fsspec_data.interchange.SchemaPolicy | str = SchemaPolicy.EXACT, renames: collections.abc.Mapping[str, str] | None = None, defaults: collections.abc.Mapping[str, Any] | None = None, drop: collections.abc.Sequence[str] | None = None, casts: collections.abc.Mapping[str, str] | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, spool_max_size: int = 8 * 1024 * 1024, **kwargs: Any)
 
    Bases: :py:obj:`fsspec.implementations.chained.ChainedFileSystem`
 
@@ -131,6 +245,9 @@ Module Contents
    .. py:attribute:: cachable
       :value: False
 
+
+
+   .. py:attribute:: storage_options_type
 
 
    .. py:attribute:: fs

@@ -10,6 +10,7 @@ Submodules
 .. toctree::
    :maxdepth: 1
 
+   /autoapi/fsspec_data/_storage_options/index
    /autoapi/fsspec_data/_version/index
    /autoapi/fsspec_data/_zarr_objects/index
    /autoapi/fsspec_data/arrays/index
@@ -260,6 +261,9 @@ Package Contents
    Read Zarr v2/v3 arrays through an existing raw-file data source.
 
 
+   .. py:attribute:: storage_options_type
+
+
 .. py:class:: AsyncDecodedBatchStream(schema: pyarrow.Schema, native: Any, identity: fsspec_data.scan_identity.ScanIdentity | None = None)
 
    Demand-driven Arrow batches; use ``aclose`` or an async context manager.
@@ -481,6 +485,12 @@ Package Contents
    their defaults, which raise ``FacetNotSupportedError``.
 
 
+   .. py:attribute:: storage_options_type
+      :type:  ClassVar[type | None]
+      :value: None
+
+
+
    .. py:method:: __init_subclass__(**kwargs)
       :classmethod:
 
@@ -644,6 +654,9 @@ Package Contents
    schemas are inferred from the first ``sample_size`` bytes.
 
 
+   .. py:attribute:: storage_options_type
+
+
    .. py:attribute:: fs
 
 
@@ -758,7 +771,12 @@ Package Contents
    Local or S3 Zarr generations published by a create-if-absent manifest.
 
 
+   .. py:attribute:: storage_options_type
+
+
    .. py:attribute:: _s3
+      :value: True
+
 
 
    .. py:attribute:: _journal
@@ -1535,6 +1553,9 @@ Package Contents
 
 
 
+   .. py:method:: _fallback_storage_options_type(protocol: str) -> type | None
+
+
    .. py:method:: open(url: str, *, options: collections.abc.Mapping[str, Any] | None = None) -> tuple[fsspec_data.describe.DataSource, str]
 
 
@@ -1606,6 +1627,9 @@ Package Contents
    DataSource operations are unsupported. Recreate after changing configuration or
    effective authorization; requests within this source retain its initial client.
    ``cache_bytes`` bounds pending and retained shared ranges; zero disables the cache.
+
+
+   .. py:attribute:: storage_options_type
 
 
    .. py:attribute:: _bucket
@@ -2746,7 +2770,7 @@ Package Contents
 .. py:data:: DEFAULT_MAPPING
    :type:  dict[str, list[str]]
 
-.. py:class:: DataViewFileSystem(fo: str = '', target_protocol: str | None = None, target_options: dict[str, Any] | None = None, fs: fsspec.AbstractFileSystem | None = None, source: fsspec_data.describe.DataSource | None = None, mapping: collections.abc.Mapping[str, collections.abc.Sequence[str]] | None = None, renderers: fsspec_data.renderers.ViewRendererRegistry | None = None, provided_schema: fsspec_data.schema.SchemaInput = None, requested_schema: fsspec_data.schema.SchemaInput = None, schema_policy: fsspec_data.interchange.SchemaPolicy | str = SchemaPolicy.EXACT, renames: collections.abc.Mapping[str, str] | None = None, defaults: collections.abc.Mapping[str, Any] | None = None, drop: collections.abc.Sequence[str] | None = None, casts: collections.abc.Mapping[str, str] | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, spool_max_size: int = 8 * 1024 * 1024, **kwargs: Any)
+.. py:class:: DataViewFileSystem(fo: str | os.PathLike[str] = '', target_protocol: str | None = None, target_options: dict[str, Any] | None = None, fs: fsspec.AbstractFileSystem | None = None, source: fsspec_data.describe.DataSource | None = None, mapping: collections.abc.Mapping[str, collections.abc.Sequence[str]] | None = None, renderers: fsspec_data.renderers.ViewRendererRegistry | None = None, provided_schema: fsspec_data.schema.SchemaInput = None, requested_schema: fsspec_data.schema.SchemaInput = None, schema_policy: fsspec_data.interchange.SchemaPolicy | str = SchemaPolicy.EXACT, renames: collections.abc.Mapping[str, str] | None = None, defaults: collections.abc.Mapping[str, Any] | None = None, drop: collections.abc.Sequence[str] | None = None, casts: collections.abc.Mapping[str, str] | None = None, batch_size: int = 1024, row_limit: int | None = None, byte_limit: int | None = None, spool_max_size: int = 8 * 1024 * 1024, **kwargs: Any)
 
    Bases: :py:obj:`fsspec.implementations.chained.ChainedFileSystem`
 
@@ -2803,6 +2827,9 @@ Package Contents
    .. py:attribute:: cachable
       :value: False
 
+
+
+   .. py:attribute:: storage_options_type
 
 
    .. py:attribute:: fs

@@ -23,6 +23,7 @@ Classes
 
 .. autoapisummary::
 
+   fsspec_data._zarr_objects.PinnedZarrFilesOptions
    fsspec_data._zarr_objects.PinnedZarrFiles
 
 
@@ -49,6 +50,29 @@ Module Contents
 
 .. py:data:: _PAGE_TARGET
    :value: 262144
+
+
+.. py:class:: PinnedZarrFilesOptions
+
+   Bases: :py:obj:`fsspec_data._storage_options.Options`
+
+
+   Identify a published Zarr generation using an existing native handle.
+
+
+   .. py:attribute:: native
+      :type:  fsspec_data._storage_options.Live[object]
+
+
+   .. py:attribute:: generation
+      :type:  int
+
+
+   .. py:attribute:: publication
+      :type:  str
+
+
+   .. py:method:: __post_init__()
 
 
 .. py:class:: PinnedZarrFiles(native, generation, publication)
@@ -90,6 +114,9 @@ Module Contents
    .. py:attribute:: cachable
       :value: False
 
+
+
+   .. py:attribute:: storage_options_type
 
 
    .. py:attribute:: native

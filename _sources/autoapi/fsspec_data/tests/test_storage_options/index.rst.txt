@@ -1,0 +1,72 @@
+fsspec_data.tests.test_storage_options
+======================================
+
+.. py:module:: fsspec_data.tests.test_storage_options
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_storage_options.ExampleOptions
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data.tests.test_storage_options.test_registry_precedence_and_replacement
+   fsspec_data.tests.test_storage_options.test_only_sources_fall_back_to_filesystems
+   fsspec_data.tests.test_storage_options.test_builtin_source_models_keep_connection_objects
+   fsspec_data.tests.test_storage_options.test_pydantic_option_schemas_support_live_objects
+   fsspec_data.tests.test_storage_options.test_view_options_keep_nested_values_and_live_source
+   fsspec_data.tests.test_storage_options.test_pinned_zarr_options_do_not_convert_live_handle
+   fsspec_data.tests.test_storage_options.test_view_model_validates_mapping_forms
+   fsspec_data.tests.test_storage_options.test_view_constructor_accepts_legacy_iterables
+   fsspec_data.tests.test_storage_options.test_growing_zarr_models_follow_protocol_and_kind
+   fsspec_data.tests.test_storage_options.test_growing_zarr_rejects_invalid_s3_options
+   fsspec_data.tests.test_storage_options.test_s3_parquet_rejects_invalid_bucket_and_cache
+   fsspec_data.tests.test_storage_options.test_growing_zarr_factory_keeps_native_wire_options_and_layout
+   fsspec_data.tests.test_storage_options.test_sink_null_layout_infers_publication
+   fsspec_data.tests.test_storage_options.test_growing_zarr_root_model_rejects_unsupported_urls
+
+
+Module Contents
+---------------
+
+.. py:class:: ExampleOptions
+
+   .. py:attribute:: name
+      :type:  str
+
+
+.. py:function:: test_registry_precedence_and_replacement(monkeypatch)
+
+.. py:function:: test_only_sources_fall_back_to_filesystems(monkeypatch)
+
+.. py:function:: test_builtin_source_models_keep_connection_objects()
+
+.. py:function:: test_pydantic_option_schemas_support_live_objects()
+
+.. py:function:: test_view_options_keep_nested_values_and_live_source(tmp_path)
+
+.. py:function:: test_pinned_zarr_options_do_not_convert_live_handle()
+
+.. py:function:: test_view_model_validates_mapping_forms()
+
+.. py:function:: test_view_constructor_accepts_legacy_iterables()
+
+.. py:function:: test_growing_zarr_models_follow_protocol_and_kind()
+
+.. py:function:: test_growing_zarr_rejects_invalid_s3_options(options)
+
+.. py:function:: test_s3_parquet_rejects_invalid_bucket_and_cache()
+
+.. py:function:: test_growing_zarr_factory_keeps_native_wire_options_and_layout(tmp_path)
+
+.. py:function:: test_sink_null_layout_infers_publication(tmp_path)
+
+.. py:function:: test_growing_zarr_root_model_rejects_unsupported_urls(root)
+

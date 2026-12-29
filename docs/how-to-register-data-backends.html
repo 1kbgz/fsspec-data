@@ -166,6 +166,11 @@
       
 <ul class="fd-tree">
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data._storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/_version/index.html">
       <span class="fd-link-text">fsspec_data._version</span>
     </a>
@@ -444,6 +449,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../autoapi/fsspec_data/tests/test_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../autoapi/fsspec_data/tests/test_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_tables</span>
     </a>
@@ -532,6 +542,9 @@
     <a href="#open-a-source-or-sink-by-url">Open a source or sink by URL</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
+    <a href="#inspect-connection-options-before-opening">Inspect connection options before opening</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#register-python-factories">Register Python factories</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
@@ -539,6 +552,9 @@
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#register-a-rust-factory">Register a Rust factory</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#inspect-a-rust-factory-s-connection-options">Inspect a Rust factory’s connection options</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#share-registrations-from-an-extension-module">Share registrations from an extension module</a>
@@ -577,6 +593,40 @@ installed before these URL factories are available.</p>
 suffix. Its data and metadata topics must satisfy the Kafka sink’s existing setup
 requirements. Source URLs retain the filesystem’s partition and window syntax.</p>
 </section>
+<section id="inspect-connection-options-before-opening">
+<h2>Inspect connection options before opening<a class="headerlink" href="#inspect-connection-options-before-opening" title="Link to this heading">¶</a></h2>
+<p>Ask the source or sink registry for the model for a protocol. Lookup can import
+an entry point but does not open the connection. <code class="docutils literal notranslate"><span class="pre">None</span></code> means the selected
+provider has no Python model. An empty dataclass means it takes no connection
+options.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">fields</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">fsspec_data</span><span class="w"> </span><span class="kn">import</span> <span class="n">DEFAULT_SINKS</span><span class="p">,</span> <span class="n">DEFAULT_SOURCES</span>
+
+<span class="n">source_model</span> <span class="o">=</span> <span class="n">DEFAULT_SOURCES</span><span class="o">.</span><span class="n">storage_options_type</span><span class="p">(</span><span class="s2">"growing-zarr"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">source_model</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">assert</span> <span class="n">fields</span><span class="p">(</span><span class="n">source_model</span><span class="p">)</span> <span class="o">==</span> <span class="p">()</span>
+
+<span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"anon"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"region"</span><span class="p">:</span> <span class="s2">"us-east-1"</span><span class="p">}</span>
+<span class="n">sink_model</span> <span class="o">=</span> <span class="n">DEFAULT_SINKS</span><span class="o">.</span><span class="n">storage_options_type</span><span class="p">(</span><span class="s2">"growing-zarr+s3"</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">sink_model</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">assert</span> <span class="s2">"layout"</span> <span class="ow">in</span> <span class="p">{</span><span class="n">field</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">(</span><span class="n">sink_model</span><span class="p">)}</span>
+    <span class="n">sink_model</span><span class="p">(</span><span class="o">**</span><span class="n">options</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Pass the original <code class="docutils literal notranslate"><span class="pre">options</span></code> dictionary to <code class="docutils literal notranslate"><span class="pre">open_sink</span></code> or <code class="docutils literal notranslate"><span class="pre">open_source</span></code>. Omit
+settings you want the provider to choose. Omit <code class="docutils literal notranslate"><span class="pre">layout</span></code> or pass <code class="docutils literal notranslate"><span class="pre">None</span></code> from
+Python to read it from an existing publication. The S3 model uses
+Python booleans and numbers. Native S3 factories also accept their existing
+string forms, such as <code class="docutils literal notranslate"><span class="pre">&quot;true&quot;</span></code> for <code class="docutils literal notranslate"><span class="pre">anon</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;0&quot;</span></code> for <code class="docutils literal notranslate"><span class="pre">max_retries</span></code>.</p>
+<p>With Pydantic v2 installed, <code class="docutils literal notranslate"><span class="pre">TypeAdapter(model).json_schema()</span></code> returns JSON
+Schema for a model. Fields such as an already-open filesystem still require a
+Python object. Without Pydantic, the dataclasses validate options in Python.</p>
+<p>Explicit registrations take precedence over entry points, including when an
+explicit factory supplies no model. <code class="docutils literal notranslate"><span class="pre">replace=True</span></code> makes the replacement’s
+metadata visible. Only an unregistered source falls back to the filesystem
+class’s option model.</p>
+</section>
 <section id="register-python-factories">
 <h2>Register Python factories<a class="headerlink" href="#register-python-factories" title="Link to this heading">¶</a></h2>
 <p>A source factory receives the complete URL and a connection-options dictionary. It
@@ -602,6 +652,10 @@ the same arguments and returns a configured <code class="docutils literal notran
 <p>Use <code class="docutils literal notranslate"><span class="pre">replace=True</span></code> to replace an existing registration. For an isolated registry,
 construct <code class="docutils literal notranslate"><span class="pre">DataSourceRegistry()</span></code> or <code class="docutils literal notranslate"><span class="pre">DataSinkRegistry()</span></code> and call its <code class="docutils literal notranslate"><span class="pre">register</span></code> and
 <code class="docutils literal notranslate"><span class="pre">open</span></code> methods. Set <code class="docutils literal notranslate"><span class="pre">discover_entry_points=False</span></code> to disable package discovery.</p>
+<p>To publish a model, set <code class="docutils literal notranslate"><span class="pre">factory.storage_options_type</span></code> to its dataclass. If the
+same factory serves protocols with different options, set
+<code class="docutils literal notranslate"><span class="pre">factory.storage_options_type_for_protocol</span></code> to a callable that takes a protocol
+and returns the corresponding dataclass or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
 </section>
 <section id="publish-package-entry-points">
 <h2>Publish package entry points<a class="headerlink" href="#publish-package-entry-points" title="Link to this heading">¶</a></h2>
@@ -646,6 +700,52 @@ callback converts a JSON document to the backend’s typed writer options before
 opening a writer. Batch and publication receipts must implement <code class="docutils literal notranslate"><span class="pre">Serialize</span></code>.
 <code class="docutils literal notranslate"><span class="pre">RegisteredWriter::recovery_token()</span></code> returns a serialization result, while backend
 APIs keep their original token types.</p>
+</section>
+<section id="inspect-a-rust-factory-s-connection-options">
+<h2>Inspect a Rust factory’s connection options<a class="headerlink" href="#inspect-a-rust-factory-s-connection-options" title="Link to this heading">¶</a></h2>
+<p>Implement <code class="docutils literal notranslate"><span class="pre">storage_options_schema</span></code> on a factory to publish a JSON Schema.
+<code class="docutils literal notranslate"><span class="pre">DataSourceRegistry::storage_options_schema</span></code> and
+<code class="docutils literal notranslate"><span class="pre">DataSinkRegistry::storage_options_schema</span></code> return <code class="docutils literal notranslate"><span class="pre">Ok(None)</span></code> when no schema is
+available. Discovery follows registry precedence and does not call <code class="docutils literal notranslate"><span class="pre">open</span></code>.</p>
+<div class="highlight-rust notranslate"><div class="highlight"><pre><span></span><span class="k">use</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">sync</span><span class="p">::</span><span class="n">Arc</span><span class="p">;</span>
+<span class="k">use</span><span class="w"> </span><span class="n">fsspec_data</span><span class="p">::{</span><span class="n">DataSource</span><span class="p">,</span><span class="w"> </span><span class="n">DataSourceFactory</span><span class="p">,</span><span class="w"> </span><span class="n">DataSourceRegistry</span><span class="p">,</span><span class="w"> </span><span class="n">FileDataSource</span><span class="p">,</span><span class="w"> </span><span class="n">OpenedSource</span><span class="p">};</span>
+<span class="k">use</span><span class="w"> </span><span class="n">fsspec_rs</span><span class="p">::{</span><span class="n">FsOptions</span><span class="p">,</span><span class="w"> </span><span class="n">MemoryFs</span><span class="p">};</span>
+
+<span class="k">fn</span><span class="w"> </span><span class="nf">open_records</span><span class="p">(</span><span class="n">_url</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="kt">str</span><span class="p">,</span><span class="w"> </span><span class="n">_options</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">FsOptions</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">fsspec_data</span><span class="p">::</span><span class="nb">Result</span><span class="o">&lt;</span><span class="n">OpenedSource</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FileDataSource</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">Arc</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">MemoryFs</span><span class="p">::</span><span class="n">new</span><span class="p">()));</span>
+<span class="w">    </span><span class="nb">Ok</span><span class="p">((</span><span class="n">Arc</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">source</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">Arc</span><span class="o">&lt;</span><span class="k">dyn</span><span class="w"> </span><span class="n">DataSource</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="s">"rows.csv"</span><span class="p">.</span><span class="n">into</span><span class="p">()))</span>
+<span class="p">}</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">Records</span><span class="p">;</span>
+
+<span class="k">impl</span><span class="w"> </span><span class="n">DataSourceFactory</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">Records</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">open</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">url</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="kt">str</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">FsOptions</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">fsspec_data</span><span class="p">::</span><span class="nb">Result</span><span class="o">&lt;</span><span class="n">OpenedSource</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">open_records</span><span class="p">(</span><span class="n">url</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">storage_options_schema</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Option</span><span class="o">&lt;&amp;</span><span class="kt">str</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nb">Some</span><span class="p">(</span><span class="s">r#"{"type":"object","additionalProperties":false}"#</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">fn</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">fsspec_data</span><span class="p">::</span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">()</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">registry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DataSourceRegistry</span><span class="p">::</span><span class="n">new</span><span class="p">();</span>
+<span class="w">    </span><span class="n">registry</span><span class="p">.</span><span class="n">register</span><span class="p">(</span><span class="s">"records"</span><span class="p">,</span><span class="w"> </span><span class="n">Records</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="fm">assert!</span><span class="p">(</span><span class="n">registry</span><span class="p">.</span><span class="n">storage_options_schema</span><span class="p">(</span><span class="s">"records"</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">is_some</span><span class="p">());</span>
+
+<span class="w">    </span><span class="n">registry</span><span class="p">.</span><span class="n">register</span><span class="p">(</span><span class="s">"records"</span><span class="p">,</span><span class="w"> </span><span class="n">open_records</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="fm">assert!</span><span class="p">(</span><span class="n">registry</span><span class="p">.</span><span class="n">storage_options_schema</span><span class="p">(</span><span class="s">"records"</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="n">is_none</span><span class="p">());</span>
+<span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>To inspect the process-default or installed shared registry from Rust, call
+<code class="docutils literal notranslate"><span class="pre">fsspec_data::registry_abi::storage_options_schema(&quot;source&quot;,</span> <span class="pre">protocol)</span></code> or pass
+<code class="docutils literal notranslate"><span class="pre">&quot;sink&quot;</span></code> for a sink. In Python, <code class="docutils literal notranslate"><span class="pre">DEFAULT_SOURCES.storage_options_schema(protocol)</span></code>
+and <code class="docutils literal notranslate"><span class="pre">DEFAULT_SINKS.storage_options_schema(protocol)</span></code> return the decoded native
+schema or <code class="docutils literal notranslate"><span class="pre">None</span></code>. Older registry owners and providers may have no schema to
+return. The schema describes the typed connection settings. <code class="docutils literal notranslate"><span class="pre">FsOptions</span></code> still
+passes connection values as strings.</p>
 </section>
 <section id="share-registrations-from-an-extension-module">
 <h2>Share registrations from an extension module<a class="headerlink" href="#share-registrations-from-an-extension-module" title="Link to this heading">¶</a></h2>
@@ -692,6 +792,9 @@ a native data view using a Python-only provider.</p>
     <a href="#open-a-source-or-sink-by-url">Open a source or sink by URL</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
+    <a href="#inspect-connection-options-before-opening">Inspect connection options before opening</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
     <a href="#register-python-factories">Register Python factories</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
@@ -699,6 +802,9 @@ a native data view using a Python-only provider.</p>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#register-a-rust-factory">Register a Rust factory</a>
+  </li>
+  <li class="fd-toc-item" data-depth="1">
+    <a href="#inspect-a-rust-factory-s-connection-options">Inspect a Rust factory’s connection options</a>
   </li>
   <li class="fd-toc-item" data-depth="1">
     <a href="#share-registrations-from-an-extension-module">Share registrations from an extension module</a>

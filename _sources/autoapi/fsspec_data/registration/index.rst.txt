@@ -115,6 +115,21 @@ Module Contents
    .. py:method:: _options(options: collections.abc.Mapping[str, Any] | None) -> dict[str, Any]
 
 
+   .. py:method:: storage_options_type(protocol: str) -> type | None
+
+      Discover the selected factory's Python option model without opening it.
+
+
+
+   .. py:method:: _fallback_storage_options_type(protocol: str) -> type | None
+
+
+   .. py:method:: storage_options_schema(protocol: str) -> dict | bool | None
+
+      Discover a schema advertised by the shared native registry.
+
+
+
 .. py:class:: DataSourceRegistry(*, discover_entry_points: bool = True, _shared: bool = False)
 
    Bases: :py:obj:`_FactoryRegistry`
@@ -128,6 +143,9 @@ Module Contents
    .. py:attribute:: _kind
       :value: 'source'
 
+
+
+   .. py:method:: _fallback_storage_options_type(protocol: str) -> type | None
 
 
    .. py:method:: open(url: str, *, options: collections.abc.Mapping[str, Any] | None = None) -> tuple[fsspec_data.describe.DataSource, str]

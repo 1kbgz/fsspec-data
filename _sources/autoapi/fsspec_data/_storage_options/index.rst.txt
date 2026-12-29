@@ -1,0 +1,69 @@
+fsspec_data._storage_options
+============================
+
+.. py:module:: fsspec_data._storage_options
+
+.. autoapi-nested-parse::
+
+   Strict dataclasses for connection options, with optional Pydantic v2 diagnostics.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   fsspec_data._storage_options.pydantic
+   fsspec_data._storage_options._PYDANTIC_V2
+   fsspec_data._storage_options._T
+   fsspec_data._storage_options.Live
+
+
+Classes
+-------
+
+.. autoapisummary::
+
+   fsspec_data._storage_options.Options
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   fsspec_data._storage_options.options_model
+   fsspec_data._storage_options.require_type
+   fsspec_data._storage_options.optional_type
+   fsspec_data._storage_options.validate_native_options
+
+
+Module Contents
+---------------
+
+.. py:data:: pydantic
+   :value: None
+
+
+.. py:data:: _PYDANTIC_V2
+
+.. py:data:: _T
+
+.. py:data:: Live
+
+.. py:function:: options_model(cls)
+
+.. py:class:: Options
+
+   .. py:method:: _redact_errors(data, handler)
+      :classmethod:
+
+
+
+.. py:function:: require_type(name, value, expected)
+
+.. py:function:: optional_type(name, value, expected)
+
+.. py:function:: validate_native_options(options)
+

@@ -168,6 +168,11 @@
       
 <ul class="fd-tree">
   <li class="fd-tree-item">
+    <a class="fd-link" href="../_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data._storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../_version/index.html">
       <span class="fd-link-text">fsspec_data._version</span>
     </a>
@@ -446,6 +451,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_tables</span>
     </a>
@@ -549,10 +559,28 @@
     <a href="#fsspec_data._zarr_objects._PAGE_TARGET">_PAGE_TARGET</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions">PinnedZarrFilesOptions</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions.native">PinnedZarrFilesOptions.native</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions.generation">PinnedZarrFilesOptions.generation</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions.publication">PinnedZarrFilesOptions.publication</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions.__post_init__">PinnedZarrFilesOptions.__post_init__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data._zarr_objects.PinnedZarrFiles">PinnedZarrFiles</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data._zarr_objects.PinnedZarrFiles.cachable">PinnedZarrFiles.cachable</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFiles.storage_options_type">PinnedZarrFiles.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data._zarr_objects.PinnedZarrFiles.native">PinnedZarrFiles.native</a>
@@ -648,7 +676,10 @@
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">¶</a></h2>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data._zarr_objects.PinnedZarrFiles" title="fsspec_data._zarr_objects.PinnedZarrFiles"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PinnedZarrFiles</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions" title="fsspec_data._zarr_objects.PinnedZarrFilesOptions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PinnedZarrFilesOptions</span></code></a></p></td>
+<td><p>Identify a published Zarr generation using an existing native handle.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data._zarr_objects.PinnedZarrFiles" title="fsspec_data._zarr_objects.PinnedZarrFiles"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PinnedZarrFiles</span></code></a></p></td>
 <td><p>Resolve logical Zarr keys against a single published index.</p></td>
 </tr>
 </tbody>
@@ -695,6 +726,33 @@
 <dd></dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data._zarr_objects.PinnedZarrFilesOptions">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data._zarr_objects.</span></span><span class="sig-name descname"><span class="pre">PinnedZarrFilesOptions</span></span><a class="reference internal" href="../../../_modules/fsspec_data/_zarr_objects.html#PinnedZarrFilesOptions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../_storage_options/index.html#fsspec_data._storage_options.Options" title="fsspec_data._storage_options.Options"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec_data._storage_options.Options</span></code></a></p>
+<p>Identify a published Zarr generation using an existing native handle.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data._zarr_objects.PinnedZarrFilesOptions.native">
+<span class="sig-name descname"><span class="pre">native</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">fsspec_data._storage_options.Live</span><span class="p"><span class="pre">[</span></span><span class="pre">object</span><span class="p"><span class="pre">]</span></span></em><a class="headerlink" href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions.native" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data._zarr_objects.PinnedZarrFilesOptions.generation">
+<span class="sig-name descname"><span class="pre">generation</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><a class="headerlink" href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions.generation" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data._zarr_objects.PinnedZarrFilesOptions.publication">
+<span class="sig-name descname"><span class="pre">publication</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions.publication" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data._zarr_objects.PinnedZarrFilesOptions.__post_init__">
+<span class="sig-name descname"><span class="pre">__post_init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/_zarr_objects.html#PinnedZarrFilesOptions.__post_init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions.__post_init__" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data._zarr_objects.PinnedZarrFiles">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data._zarr_objects.</span></span><span class="sig-name descname"><span class="pre">PinnedZarrFiles</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">native</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">generation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">publication</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/_zarr_objects.html#PinnedZarrFiles"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data._zarr_objects.PinnedZarrFiles" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec.AbstractFileSystem</span></code></p>
@@ -728,6 +786,11 @@ storing this instance.</p></li>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data._zarr_objects.PinnedZarrFiles.cachable">
 <span class="sig-name descname"><span class="pre">cachable</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></em><a class="headerlink" href="#fsspec_data._zarr_objects.PinnedZarrFiles.cachable" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data._zarr_objects.PinnedZarrFiles.storage_options_type">
+<span class="sig-name descname"><span class="pre">storage_options_type</span></span><a class="headerlink" href="#fsspec_data._zarr_objects.PinnedZarrFiles.storage_options_type" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -932,10 +995,28 @@ which case, the returned dict will include <code class="docutils literal notrans
     <a href="#fsspec_data._zarr_objects._PAGE_TARGET">_PAGE_TARGET</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions">PinnedZarrFilesOptions</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions.native">PinnedZarrFilesOptions.native</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions.generation">PinnedZarrFilesOptions.generation</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions.publication">PinnedZarrFilesOptions.publication</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFilesOptions.__post_init__">PinnedZarrFilesOptions.__post_init__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data._zarr_objects.PinnedZarrFiles">PinnedZarrFiles</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data._zarr_objects.PinnedZarrFiles.cachable">PinnedZarrFiles.cachable</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data._zarr_objects.PinnedZarrFiles.storage_options_type">PinnedZarrFiles.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data._zarr_objects.PinnedZarrFiles.native">PinnedZarrFiles.native</a>

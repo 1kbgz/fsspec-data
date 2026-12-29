@@ -572,6 +572,11 @@ window.runMermaid = runMermaid;</script>
       
 <ul class="fd-tree">
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data._storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/_version/index.html">
       <span class="fd-link-text">fsspec_data._version</span>
     </a>
@@ -850,6 +855,11 @@ window.runMermaid = runMermaid;</script>
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../../autoapi/fsspec_data/tests/test_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_tables</span>
     </a>
@@ -959,15 +969,18 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">bisect</span><span class="w"> </span><span class="kn">import</span> <span class="n">bisect_left</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">replace</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">wraps</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sys</span><span class="w"> </span><span class="kn">import</span> <span class="n">maxsize</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlsplit</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">urllib.request</span><span class="w"> </span><span class="kn">import</span> <span class="n">url2pathname</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">fsspec.implementations.local</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalFileSystem</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">._storage_options</span><span class="w"> </span><span class="kn">import</span> <span class="n">Options</span><span class="p">,</span> <span class="n">optional_type</span><span class="p">,</span> <span class="n">options_model</span><span class="p">,</span> <span class="n">require_type</span><span class="p">,</span> <span class="n">validate_native_options</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._zarr_objects</span><span class="w"> </span><span class="kn">import</span> <span class="n">PinnedZarrFiles</span><span class="p">,</span> <span class="n">upload_stage</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArrayBlock</span><span class="p">,</span> <span class="n">ArrayInfo</span><span class="p">,</span> <span class="n">ZarrDataSource</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.describe</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataSource</span><span class="p">,</span> <span class="n">Facet</span><span class="p">,</span> <span class="n">FileDataSource</span><span class="p">,</span> <span class="n">Node</span>
@@ -977,6 +990,123 @@ window.runMermaid = runMermaid;</script>
 <span class="n">_LAYOUT</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"fsspec_data.growing_zarr.v1"</span>
 <span class="n">_DIGEST_BYTES</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">()</span><span class="o">.</span><span class="n">digest_size</span>
 <span class="n">_OFFSET_BYTES</span> <span class="o">=</span> <span class="mi">4</span>  <span class="c1"># Arrow binary offsets are int32.</span>
+
+
+<div class="viewcode-block" id="_is_s3_root">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr._is_s3_root">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_s3_root</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">storage_options</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">root</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"s3://"</span><span class="p">):</span>
+        <span class="n">parts</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">parts</span><span class="o">.</span><span class="n">netloc</span> <span class="ow">or</span> <span class="n">parts</span><span class="o">.</span><span class="n">query</span> <span class="ow">or</span> <span class="n">parts</span><span class="o">.</span><span class="n">fragment</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"expected an S3 bucket and optional prefix"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="s2">"://"</span> <span class="ow">in</span> <span class="n">root</span> <span class="ow">or</span> <span class="n">storage_options</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"expected a local path or s3:// URL"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">False</span></div>
+
+
+
+<div class="viewcode-block" id="GrowingZarrOptions">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.GrowingZarrOptions">[docs]</a>
+<span class="nd">@options_model</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">GrowingZarrOptions</span><span class="p">(</span><span class="n">Options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Select a local directory or an S3 URL with its native storage options."""</span>
+
+    <span class="n">root</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+    <span class="n">storage_options</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">bool</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<div class="viewcode-block" id="GrowingZarrOptions.__post_init__">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.GrowingZarrOptions.__post_init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">require_type</span><span class="p">(</span><span class="s2">"root"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">))</span>
+        <span class="n">validate_native_options</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">storage_options</span><span class="p">)</span>
+        <span class="n">_is_s3_root</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">fspath</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">storage_options</span><span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="LocalGrowingZarrSourceOptions">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.LocalGrowingZarrSourceOptions">[docs]</a>
+<span class="nd">@options_model</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">LocalGrowingZarrSourceOptions</span><span class="p">(</span><span class="n">Options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The local source takes its directory from the URL."""</span></div>
+
+
+
+<div class="viewcode-block" id="S3GrowingZarrSourceOptions">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.S3GrowingZarrSourceOptions">[docs]</a>
+<span class="nd">@options_model</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">S3GrowingZarrSourceOptions</span><span class="p">(</span><span class="n">Options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Native S3 connection fields. The URL supplies the bucket and prefix."""</span>
+
+    <span class="n">key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"json_schema_extra"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"writeOnly"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}})</span>
+    <span class="n">secret</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"json_schema_extra"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"writeOnly"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}})</span>
+    <span class="n">token</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="p">{</span><span class="s2">"json_schema_extra"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"writeOnly"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}})</span>
+    <span class="n">profile</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">endpoint_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">region</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">anon</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">virtual_hosted_style_request</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">connect_timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">request_timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">max_retries</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">conditional_multipart</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="S3GrowingZarrSourceOptions.__post_init__">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.S3GrowingZarrSourceOptions.__post_init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"key"</span><span class="p">,</span> <span class="s2">"secret"</span><span class="p">,</span> <span class="s2">"token"</span><span class="p">,</span> <span class="s2">"profile"</span><span class="p">,</span> <span class="s2">"endpoint_url"</span><span class="p">,</span> <span class="s2">"region"</span><span class="p">):</span>
+            <span class="n">optional_type</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">),</span> <span class="nb">str</span><span class="p">)</span>
+        <span class="n">require_type</span><span class="p">(</span><span class="s2">"anon"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">anon</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
+        <span class="n">require_type</span><span class="p">(</span><span class="s2">"virtual_hosted_style_request"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">virtual_hosted_style_request</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
+        <span class="n">optional_type</span><span class="p">(</span><span class="s2">"conditional_multipart"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">conditional_multipart</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span>
+        <span class="n">optional_type</span><span class="p">(</span><span class="s2">"max_retries"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_retries</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_retries</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_retries</span> <span class="o">&lt;=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">maxsize</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"max_retries must fit in usize"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"connect_timeout"</span><span class="p">,</span> <span class="s2">"request_timeout"</span><span class="p">):</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="nb">int</span><span class="p">))</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mf">0.5e-9</span> <span class="o">&lt;=</span> <span class="n">value</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="o">**</span><span class="mi">64</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must be representable as a positive duration"</span><span class="p">)</span>
+        <span class="n">credentials</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">secret</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">token</span><span class="p">))</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">profile</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">profile</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">anon</span> <span class="ow">or</span> <span class="n">credentials</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"profile must be nonempty and cannot be combined with anonymous or static credentials"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">anon</span> <span class="ow">and</span> <span class="n">credentials</span> <span class="ow">and</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">key</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">secret</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"S3 credentials require both key and secret"</span><span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="LocalGrowingZarrSinkOptions">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.LocalGrowingZarrSinkOptions">[docs]</a>
+<span class="nd">@options_model</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">LocalGrowingZarrSinkOptions</span><span class="p">(</span><span class="n">Options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Use an explicit array layout or infer it from an existing publication."""</span>
+
+    <span class="n">layout</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="LocalGrowingZarrSinkOptions.__post_init__">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.LocalGrowingZarrSinkOptions.__post_init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">optional_type</span><span class="p">(</span><span class="s2">"layout"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">layout</span><span class="p">,</span> <span class="p">(</span><span class="n">Mapping</span><span class="p">,</span> <span class="nb">str</span><span class="p">))</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="S3GrowingZarrSinkOptions">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.S3GrowingZarrSinkOptions">[docs]</a>
+<span class="nd">@options_model</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">S3GrowingZarrSinkOptions</span><span class="p">(</span><span class="n">S3GrowingZarrSourceOptions</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""S3 connection fields and an optional layout for a growing Zarr sink."""</span>
+
+    <span class="n">layout</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="S3GrowingZarrSinkOptions.__post_init__">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.S3GrowingZarrSinkOptions.__post_init__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">__post_init__</span><span class="p">()</span>
+        <span class="n">optional_type</span><span class="p">(</span><span class="s2">"layout"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">layout</span><span class="p">,</span> <span class="p">(</span><span class="n">Mapping</span><span class="p">,</span> <span class="nb">str</span><span class="p">))</span></div>
+</div>
+
 
 
 <div class="viewcode-block" id="_schema">
@@ -1076,18 +1206,15 @@ window.runMermaid = runMermaid;</script>
 <span class="k">class</span><span class="w"> </span><span class="nc">GrowingZarr</span><span class="p">(</span><span class="n">DataSource</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Local or S3 Zarr generations published by a create-if-absent manifest."""</span>
 
+    <span class="n">storage_options_type</span> <span class="o">=</span> <span class="n">GrowingZarrOptions</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">storage_options</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
         <span class="n">root</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">fspath</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_s3</span> <span class="o">=</span> <span class="n">root</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"s3://"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_s3</span> <span class="o">=</span> <span class="n">_is_s3_root</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">storage_options</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_s3</span><span class="p">:</span>
-            <span class="n">parts</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">parts</span><span class="o">.</span><span class="n">netloc</span> <span class="ow">or</span> <span class="n">parts</span><span class="o">.</span><span class="n">query</span> <span class="ow">or</span> <span class="n">parts</span><span class="o">.</span><span class="n">fragment</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"expected an S3 bucket and optional prefix"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">=</span> <span class="n">root</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
             <span class="n">journal</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">+</span> <span class="s2">"/journal"</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">if</span> <span class="s2">"://"</span> <span class="ow">in</span> <span class="n">root</span> <span class="ow">or</span> <span class="n">storage_options</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"expected a local path or s3:// URL"</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
             <span class="n">journal</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"journal"</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_journal</span> <span class="o">=</span> <span class="n">ManifestTable</span><span class="p">(</span><span class="n">journal</span><span class="p">,</span> <span class="n">storage_options</span><span class="o">=</span><span class="n">storage_options</span><span class="p">)</span>
@@ -1339,6 +1466,16 @@ window.runMermaid = runMermaid;</script>
 
 
 
+<div class="viewcode-block" id="_source_options_type">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr._source_options_type">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_source_options_type</span><span class="p">(</span><span class="n">protocol</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"growing-zarr"</span><span class="p">:</span> <span class="n">LocalGrowingZarrSourceOptions</span><span class="p">,</span> <span class="s2">"growing-zarr+s3"</span><span class="p">:</span> <span class="n">S3GrowingZarrSourceOptions</span><span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">protocol</span><span class="p">)</span></div>
+
+
+
+<span class="n">source_from_url</span><span class="o">.</span><span class="n">storage_options_type_for_protocol</span> <span class="o">=</span> <span class="n">_source_options_type</span>
+
+
 <div class="viewcode-block" id="sink_from_url">
 <a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr.sink_from_url">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">sink_from_url</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">options</span><span class="p">):</span>
@@ -1346,11 +1483,21 @@ window.runMermaid = runMermaid;</script>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">remote</span> <span class="ow">and</span> <span class="n">options</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"layout"</span><span class="p">}:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"growing-zarr sinks accept only the layout option"</span><span class="p">)</span>
     <span class="n">dataset</span> <span class="o">=</span> <span class="n">_dataset_from_url</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">!=</span> <span class="s2">"layout"</span><span class="p">})</span>
-    <span class="k">if</span> <span class="s2">"layout"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">options</span><span class="p">:</span>
+    <span class="n">layout</span> <span class="o">=</span> <span class="n">options</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"layout"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">layout</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">dataset</span><span class="o">.</span><span class="n">sink</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">snapshot</span><span class="p">()</span><span class="o">.</span><span class="n">layout</span><span class="p">)</span>
-    <span class="n">layout</span> <span class="o">=</span> <span class="n">options</span><span class="p">[</span><span class="s2">"layout"</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">dataset</span><span class="o">.</span><span class="n">sink</span><span class="p">(</span><span class="n">ArrayInfo</span><span class="p">(</span><span class="o">**</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">layout</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">layout</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">layout</span><span class="p">)))</span></div>
 
+
+
+<div class="viewcode-block" id="_sink_options_type">
+<a class="viewcode-back" href="../../autoapi/fsspec_data/growing_zarr/index.html#fsspec_data.growing_zarr._sink_options_type">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_sink_options_type</span><span class="p">(</span><span class="n">protocol</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"growing-zarr"</span><span class="p">:</span> <span class="n">LocalGrowingZarrSinkOptions</span><span class="p">,</span> <span class="s2">"growing-zarr+s3"</span><span class="p">:</span> <span class="n">S3GrowingZarrSinkOptions</span><span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">protocol</span><span class="p">)</span></div>
+
+
+
+<span class="n">sink_from_url</span><span class="o">.</span><span class="n">storage_options_type_for_protocol</span> <span class="o">=</span> <span class="n">_sink_options_type</span>
 
 
 <div class="viewcode-block" id="_coordinate_bytes">

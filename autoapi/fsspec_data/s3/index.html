@@ -168,6 +168,11 @@
       
 <ul class="fd-tree">
   <li class="fd-tree-item">
+    <a class="fd-link" href="../_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data._storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../_version/index.html">
       <span class="fd-link-text">fsspec_data._version</span>
     </a>
@@ -446,6 +451,11 @@
     </a>
   </li>
   <li class="fd-tree-item">
+    <a class="fd-link" href="../tests/test_storage_options/index.html">
+      <span class="fd-link-text">fsspec_data.tests.test_storage_options</span>
+    </a>
+  </li>
+  <li class="fd-tree-item">
     <a class="fd-link" href="../tests/test_tables/index.html">
       <span class="fd-link-text">fsspec_data.tests.test_tables</span>
     </a>
@@ -537,7 +547,25 @@
     <a href="#module-contents">Module Contents</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.s3.S3ParquetSourceOptions">S3ParquetSourceOptions</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.s3.S3ParquetSourceOptions.bucket">S3ParquetSourceOptions.bucket</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.s3.S3ParquetSourceOptions.storage_options">S3ParquetSourceOptions.storage_options</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.s3.S3ParquetSourceOptions.cache_bytes">S3ParquetSourceOptions.cache_bytes</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.s3.S3ParquetSourceOptions.__post_init__">S3ParquetSourceOptions.__post_init__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.s3.S3ParquetSource">S3ParquetSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.s3.S3ParquetSource.storage_options_type">S3ParquetSource.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.s3.S3ParquetSource._bucket">S3ParquetSource._bucket</a>
@@ -587,7 +615,10 @@
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">¶</a></h2>
 <table class="autosummary longtable docutils align-default">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.s3.S3ParquetSource" title="fsspec_data.s3.S3ParquetSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3ParquetSource</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#fsspec_data.s3.S3ParquetSourceOptions" title="fsspec_data.s3.S3ParquetSourceOptions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3ParquetSourceOptions</span></code></a></p></td>
+<td><p>Select a bucket and configure the retained S3 client and range cache.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#fsspec_data.s3.S3ParquetSource" title="fsspec_data.s3.S3ParquetSource"><code class="xref py py-obj docutils literal notranslate"><span class="pre">S3ParquetSource</span></code></a></p></td>
 <td><p>Async Parquet source retaining one native client and credential-context identity.</p></td>
 </tr>
 </tbody>
@@ -595,6 +626,33 @@
 </section>
 <section id="module-contents">
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">¶</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="fsspec_data.s3.S3ParquetSourceOptions">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.s3.</span></span><span class="sig-name descname"><span class="pre">S3ParquetSourceOptions</span></span><a class="reference internal" href="../../../_modules/fsspec_data/s3.html#S3ParquetSourceOptions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.s3.S3ParquetSourceOptions" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="../_storage_options/index.html#fsspec_data._storage_options.Options" title="fsspec_data._storage_options.Options"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fsspec_data._storage_options.Options</span></code></a></p>
+<p>Select a bucket and configure the retained S3 client and range cache.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.s3.S3ParquetSourceOptions.bucket">
+<span class="sig-name descname"><span class="pre">bucket</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></em><a class="headerlink" href="#fsspec_data.s3.S3ParquetSourceOptions.bucket" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.s3.S3ParquetSourceOptions.storage_options">
+<span class="sig-name descname"><span class="pre">storage_options</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">bool</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></em><a class="headerlink" href="#fsspec_data.s3.S3ParquetSourceOptions.storage_options" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.s3.S3ParquetSourceOptions.cache_bytes">
+<span class="sig-name descname"><span class="pre">cache_bytes</span></span><em class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></em><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">67108864</span></em><a class="headerlink" href="#fsspec_data.s3.S3ParquetSourceOptions.cache_bytes" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="fsspec_data.s3.S3ParquetSourceOptions.__post_init__">
+<span class="sig-name descname"><span class="pre">__post_init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/s3.html#S3ParquetSourceOptions.__post_init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.s3.S3ParquetSourceOptions.__post_init__" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="fsspec_data.s3.S3ParquetSource">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">fsspec_data.s3.</span></span><span class="sig-name descname"><span class="pre">S3ParquetSource</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bucket</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">storage_options</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">collections.abc.Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">bool</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cache_bytes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">64</span> <span class="pre">*</span> <span class="pre">1024</span> <span class="pre">*</span> <span class="pre">1024</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/fsspec_data/s3.html#S3ParquetSource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#fsspec_data.s3.S3ParquetSource" title="Link to this definition">¶</a></dt>
@@ -604,6 +662,11 @@
 DataSource operations are unsupported. Recreate after changing configuration or
 effective authorization; requests within this source retain its initial client.
 <code class="docutils literal notranslate"><span class="pre">cache_bytes</span></code> bounds pending and retained shared ranges; zero disables the cache.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="fsspec_data.s3.S3ParquetSource.storage_options_type">
+<span class="sig-name descname"><span class="pre">storage_options_type</span></span><a class="headerlink" href="#fsspec_data.s3.S3ParquetSource.storage_options_type" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
 <dl class="py attribute">
 <dt class="sig sig-object py" id="fsspec_data.s3.S3ParquetSource._bucket">
 <span class="sig-name descname"><span class="pre">_bucket</span></span><a class="headerlink" href="#fsspec_data.s3.S3ParquetSource._bucket" title="Link to this definition">¶</a></dt>
@@ -686,7 +749,25 @@ effective authorization; requests within this source retain its initial client.
     <a href="#module-contents">Module Contents</a>
   </li>
   <li class="fd-toc-item" data-depth="2">
+    <a href="#fsspec_data.s3.S3ParquetSourceOptions">S3ParquetSourceOptions</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.s3.S3ParquetSourceOptions.bucket">S3ParquetSourceOptions.bucket</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.s3.S3ParquetSourceOptions.storage_options">S3ParquetSourceOptions.storage_options</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.s3.S3ParquetSourceOptions.cache_bytes">S3ParquetSourceOptions.cache_bytes</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.s3.S3ParquetSourceOptions.__post_init__">S3ParquetSourceOptions.__post_init__()</a>
+  </li>
+  <li class="fd-toc-item" data-depth="2">
     <a href="#fsspec_data.s3.S3ParquetSource">S3ParquetSource</a>
+  </li>
+  <li class="fd-toc-item" data-depth="3">
+    <a href="#fsspec_data.s3.S3ParquetSource.storage_options_type">S3ParquetSource.storage_options_type</a>
   </li>
   <li class="fd-toc-item" data-depth="3">
     <a href="#fsspec_data.s3.S3ParquetSource._bucket">S3ParquetSource._bucket</a>
